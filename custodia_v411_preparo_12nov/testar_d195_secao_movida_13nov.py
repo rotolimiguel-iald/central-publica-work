@@ -50,7 +50,21 @@ seal = N.index("## The seal")
 prov = N.index("## Proved on three supports")
 caso("no novo: «Proved on three supports» (%d) < a seção (%d) < «## The seal» (%d)" % (prov, in_, seal), prov < in_ < seal and N[in_ + len(sn):].startswith("## The seal"))
 caso("a seção inteira está nos 100.000 primeiros caracteres (termina em %d)" % (in_ + len(sn)), in_ + len(sn) <= 100000)
-caso("o README renderizado é o mesmo, byte a byte", (D / "README_renderizado_antes.md").read_bytes() == (D / "README_renderizado_depois.md").read_bytes())
+# AO LADO (13/11/2026, depois da publicação da v411; pedido da gerência c1): o README publicado É o renderizado de antes (byte a byte). O renderizado de agora pode diferir
+# só na linha do último commit de custódia publicado (que avançou com o push da custódia) e no sha16 do PRIMORDIAL que dela decorre.
+_ra, _rn = (D / "README_renderizado_antes.md").read_bytes(), (D / "README_renderizado_depois.md").read_bytes()
+if _ra == _rn:
+    caso("o README renderizado é o mesmo, byte a byte", True)
+else:
+    _TB = Path(r"C:\IALD\Artigo\the_boundary")
+    _git = lambda *a: subprocess.run(["git", "-C", str(_TB), *a], capture_output=True, text=True).stdout.strip()
+    _c11 = _git("log", "-1", "--format=%h %ad", "--abbrev=8", "--date=short", "--grep=^custodia(v411):").split()
+    _nor = lambda t: re.sub(r"Latest published custody commit: `custodia\(v\d+\)` `[0-9a-f]{8}` \(\d{4}-\d{2}-\d{2}\)", "<COMMIT>",
+                            re.sub(r"fonte PRIMORDIAL\.json sha16 [0-9a-f]{16}", "<PRIM>", t))
+    _ta, _tn = _ra.decode("utf-8"), _rn.decode("utf-8")
+    caso("o README publicado é o renderizado de antes, byte a byte", (_TB / "README.md").read_bytes() == _ra)
+    caso("o renderizado de agora = o de antes, exceto a linha do último commit de custódia (agora `custodia(v411)` %s) e o sha16 do PRIMORDIAL" % _c11[:1],
+         len(_c11) == 2 and _nor(_ta) == _nor(_tn) and ("Latest published custody commit: `custodia(v411)` `%s` (%s)" % (_c11[0], _c11[1])) in _tn, _c11)
 fa, fn = sorted(t for _, t in h0dn.f67(A)), sorted(t for _, t in h0dn.f67(N))
 caso("a F67 da página: o mesmo conjunto antes e depois (%d achados)" % len(fn), fa == fn, (len(fa), len(fn)))
 # o que saiu dos 100.000 primeiros caracteres

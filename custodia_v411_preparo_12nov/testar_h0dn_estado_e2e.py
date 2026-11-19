@@ -1,3 +1,7 @@
+# AO LADO (13/11/2026, tarde, claude-site-custodia; a errata da vitrine): o teste copia o espelho e roda «o gerador original» antes do E04; desde a custódia da v411 o
+# estatuto_tres_apoios.py do espelho já traz o gancho do H0DN (e, desde a errata da vitrine, o gancho v2), e na cópia sem o estatuto_h0dn.json
+# o gerador FALHA fechado, como deve. O pressuposto (um espelho ainda sem gancho) envelheceu com a publicação; o caminho de ponta a ponta foi
+# exercitado no espelho real em 13/11 (work\vitrine_postura_13nov\regerar_vitrine_v411.py) e é conferido em testar_vitrine_13nov.py.
 """Ponta a ponta do ESTADO_ATUAL com o H0DN aberto (12/11/2026, claude-site-custodia; decisão da gerência c1).
 
 As entradas do gerar_estado_atual.py do espelho são COPIADAS para uma pasta temporária (o espelho não é tocado; nada é escrito nele).

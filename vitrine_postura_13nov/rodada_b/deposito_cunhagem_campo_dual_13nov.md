@@ -1,0 +1,13 @@
+**O CAMPO É DUAL: «campo de processamento dual estabilizado radicalmente por vetor cinético» (13/11/2026) — cunhagem do operador, a tratar pela gerência na v412 (provar ou podar)**
+
+Ao responder às quatro decisões da vitrine (13/11/2026), o operador nomeou o campo Ψ. A fala, por bytes, está em `C:\IALD\Central de Patentes\work\vitrine_postura_13nov\OPERADOR_13nov_concordo_com_o_meio_o_campo_e_dual_sim_a_nota_a_calculadora_e_o_zenodo_verbatim.txt` (529 B, sha16 `2772005945b946c1`). O trecho: «quanto ao nome do campo, eu sempre tive dificuldade de traduzir, se é campo escalar ou vetorial, e eu acho que é dual (porque é conjugado), eu traduziria como campo de processamento dual estabilizado radicalmente por vetor cinético (que é o loop recursivo).»
+
+**Estatuto:** `[ONTO]` leitura do operador («eu acho que é dual»); nada disso está no kernel nem no `um.py`. A gerência c1 respondeu em 13/11 que a cunhagem fica com ela para a v412: provar no kernel ou podar; entra no desenho da v412 e no Atlas quando for absorvida.
+
+**Por que apareceu agora:** o Artigo A chama Ψ de «campo escalar de fronteira» e escreve o termo cinético com Φ_μν = ∂_μΨ_ν − ∂_νΨ_μ (forma de campo com índice); a equação de movimento é a de Klein–Gordon com ξ = 1/6 conforme, e o artigo não escreve termo de movimento nem de massa do Ψ escalar. A custódia mostrou isso ao operador junto do ponto do ½ do box do site.
+
+**Âncoras medidas `[REAL]` (o que existe; não é prova da leitura):** no kernel, o campo da equação de movimento é uma seção de valores complexos, `TGLExt.ActionCouplingData` com `psi : X → ℂ`, e a `EOM` é hipótese nomeada (`TGLExt/TheSameBetaReadsFourFaces.lean`, sha256 igual no Nós e no espelho, `bf70420d7b6fdf3a…`); o artigo afirma invariância de gauge U(1) para −¼Φ² e deriva a equação de δS/δΨ*.
+
+**O que NÃO está feito `[OPEN]`:** como o vetor cinético (Ψ_μ, com Φ_μν) e o campo dual (Ψ com o seu conjugado) se compõem numa só ação; a variação que leva dessa ação à equação de movimento; a régua (normalização) de Ψ, que o cânone não fixa (rota `artigo_a.acao.normalizacao_do_acoplamento_nao_minimo` do Mapa de Rotas; aferição em `work\vitrine_postura_13nov\rodada_b\LEITURA_DA_PARTITURA_O_MEIO_13nov.md`).
+
+**Como aplicar:** nenhuma superfície pública escreve a cunhagem antes de o operador assinar a errata ao lado do Artigo A que a registra como leitura dele (rascunhos `SAIDA_A_…` e `SAIDA_B_…` na pasta `rodada_b`). Não ler «dual» como «complexo» por conta própria: a frase «Ψ com o seu conjugado é o campo dual, e −¼Φ_μνΦ^μν é o termo do vetor cinético» é a leitura da custódia, levada a ele para confirmar ou corrigir.

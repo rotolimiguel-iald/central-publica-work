@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+# AO LADO (13/11/2026, tarde, claude-site-custodia; a errata da vitrine): o E04 passou a exigir também os marcadores da vitrine (h0dn.MARCADORES_VITRINE: as trocas de chave, as superfícies e os textos lidos por id
+# do estatuto_h0dn.json v2) e a ler a URL do ESTADO_ATUAL.md do TUNEL.json; a fixture deste teste (os onze ESTATUTO_* de 12/11, numa cópia sem
+# TUNEL.json) PARA no primeiro passo, com a mensagem certa (os marcadores que faltam, pelo nome). O E04 v2 foi exercitado no espelho real em
+# 13/11 (work\vitrine_postura_13nov\regerar_vitrine_v411.py e04) e é conferido em testar_vitrine_13nov.py, seção 4.
 """Teste do estatuto do H0DN aberto no E04 da G1 (12/11/2026, claude-site-custodia). O espelho NÃO é tocado: os dois geradores
 (estatuto_tres_apoios.py, gerar_estado_atual.py) são COPIADOS para uma pasta temporária e remendados lá; o core e o selo de ensaio da pasta
 temporária são mínimos (o registro de ensaio do construtor, TESTE_H0DN_OFFLINE_v411_registro.json). Os onze textos são de ENSAIO (não publicar).

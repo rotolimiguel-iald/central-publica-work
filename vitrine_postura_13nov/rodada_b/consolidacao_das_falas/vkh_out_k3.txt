@@ -1,0 +1,245 @@
+===== TGLExt\ParNaFaceDeFock.lean sha16 4b7ed028ebf5855d linhas 409
+  340: theorem parSetor_mem (f g : H1) : (parSetor f g : TensorHilbert 2) ∈ symmetricSpace 2 := by
+  341:   rw [parSetor_eq]
+  342:   exact Submodule.smul_mem _ _ (Submodule.add_mem _ (pureCompleted_mem 2 f) (pureCompleted_mem 2 g))
+  343: 
+  344: /-- O PAR NO FOCK CONCRETO: o vetor de dois psíons no setor 2 do Fock bosônico da luz (`F1Rede.BosonicFock.F`). -/
+  345: def parFock (f g : H1) : F := sectorEmbedding (E := Sectors) 2 ⟨(parSetor f g : TensorHilbert 2), parSetor_mem f g⟩
+  346: 
+  347: theorem norma_de_pureAlgebraic_um (f : H1) (hf : ‖f‖ = 1) : ‖pureAlgebraic f 1‖ = 1 := by
+  348:   rw [pureAlgebraic_norm, hf, pow_one]
+  349: 
+  350: theorem inner_de_pureAlgebraic_um (f g : H1) : ⟪pureAlgebraic f 1, pureAlgebraic g 1⟫_ℂ = ⟪f, g⟫_ℂ := by
+  351:   change ⟪(f ⊗ₜ[ℂ] (1 : ℂ) : H1 ⊗[ℂ] ℂ), g ⊗ₜ[ℂ] (1 : ℂ)⟫_ℂ = _
+  352:   rw [TensorProduct.inner_tmul]
+  353:   simp
+  354: 
+  355: /-- ★★ O PAR TEM NORMA 1. -/
+  356: theorem parFock_norma (f g : H1) (hf : ‖f‖ = 1) (hg : ‖g‖ = 1) (hfg : ⟪f, g⟫_ℂ = 0) : ‖parFock f g‖ = 1 := by
+  357:   unfold parFock
+  358:   rw [(sectorEmbedding (E := Sectors) 2).norm_map]
+  359:   change ‖(parSetor f g : TensorHilbert 2)‖ = 1
+  360:   exact norma_do_par f g _ _ hf hg hfg (norma_de_pureAlgebraic_um f hf) (norma_de_pureAlgebraic_um g hg)
+  361: 
+  362: /-- ★★ O PAR É OUTRA COISA QUE O VÁCUO E QUE UMA PARTÍCULA: ortogonal ao vácuo (setor 0) e a toda uma-partícula (setor 1). -/
+  363: theorem parFock_ortogonal_ao_vacuo (f g : H1) : ⟪vacuum, parFock f g⟫_ℂ = 0 :=
+  364:   different_sectors_orthogonal (E := Sectors) 0 2 (by decide) vacuumSector _
+  365: 
+  366: theorem parFock_ortogonal_a_uma_particula (f g x : H1) : ⟪oneParticle x, parFock f g⟫_ℂ = 0 :=
+  367:   different_sectors_orthogonal (E := Sectors) 1 2 (by decide) (oneParticleEmbedding x) _
+  368: 
+  369: /-- ★★★ A MARGINAL DO PAR É A MEIA-NAT, NA FACE DE FOCK: o reduzido do par (pela conjugação canônica da cunha, `Jcandidate`) é
+  370:     ½ vezes o projetor de posto dois sobre J⁻¹ f e J⁻¹ g. -/
+  371: theorem a_marginal_do_par (f g : H1) (hf : ‖f‖ = 1) (hg : ‖g‖ = 1) (hfg : ⟪f, g⟫_ℂ = 0) :
+  372:     reduced Jcandidate (parSetor f g) = (2⁻¹ : ℂ) • projPar (Jcandidate.symm f) (Jcandidate.symm g) :=
+  373:   reduzido_do_par Jcandidate f g _ _ (norma_de_pureAlgebraic_um f hf) (norma_de_pureAlgebraic_um g hg)
+  374:     (by rw [inner_de_pureAlgebraic_um, hfg])
+  375: 
+  376: /-- ★★★ O PAR NA FACE DE FOCK [a ligação que a v407 deixou aberta (E21 da v408); construção da gerência c1, 05/11/2026]: existe um par
+  377:     ortonormal f, g na uma-partícula da luz; o par de psíons está no setor 2 do Fock concreto, tem norma 1 e é ortogonal ao vácuo e a toda
+  378:     uma-partícula; a sua marginal (pela conjugação da cunha) é ½ vezes um projetor de posto dois: cada psíon pesa ½, o indivíduo não ecoa,
+  379:     os pesos somam 1 e 1 − pureza = ½ — a MESMA Meia-Nat da face finita (`bell_reduced_half`, `bell_cci_half`). -/
+  380: theorem o_par_na_face_de_fock :
+  381:     ∃ f g : H1, ‖f‖ = 1 ∧ ‖g‖ = 1 ∧ ⟪f, g⟫_ℂ = 0
+  382:       ∧ ‖parFock f g‖ = 1
+  383:       ∧ ⟪vacuum, parFock f g⟫_ℂ = 0
+  384:       ∧ (∀ x : H1, ⟪oneParticle x, parFock f g⟫_ℂ = 0)
+  385:       ∧ reduced Jcandidate (parSetor f g) = (2⁻¹ : ℂ) • projPar (Jcandidate.symm f) (Jcandidate.symm g)
+  386:       ∧ (reduced Jcandidate (parSetor f g)) (Jcandidate.symm f) = (2⁻¹ : ℂ) • Jcandidate.symm f
+  387:       ∧ (reduced Jcandidate (parSetor f g)) ((reduced Jcandidate (parSetor f g)) (Jcandidate.symm f))
+  388:           ≠ (reduced Jcandidate (parSetor f g)) (Jcandidate.symm f)
+  389:       ∧ 1 - (⟪Jcandidate.symm f, (reduced Jcandidate (parSetor f g)) ((reduced Jcandidate (parSetor f g)) (Jcandidate.symm f))⟫_ℂ
+  390:             + ⟪Jcandidate.symm g, (reduced Jcandidate (parSetor f g)) ((reduced Jcandidate (parSetor f g)) (Jcandidate.symm g))⟫_ℂ)
+  391:           = 2⁻¹
+  392:       ∧ TGL.GravitonShadow.ptr TGL.GravitonShadow.bellProjector = (2⁻¹ : ℂ) • 1
+  393:       ∧ 1 - Matrix.trace (TGL.GravitonShadow.ptr TGL.GravitonShadow.bellProjector
+  394:             * TGL.GravitonShadow.ptr TGL.GravitonShadow.bellProjector) = 2⁻¹ := by
+  395:   obtain ⟨f, g, hf, hg, hfg⟩ := existe_par_ortonormal_em_H1
+  ---
+===== TGLExt\PontoZeroDoPsion.lean sha16 c64079a9c5b3e0e1 linhas 357
+   18: > «É o Tetelestai, o limite assintotico»
+   19: 
+   20: ## O que a casa já tinha
+   21: 
+   22: * O psíon [Tratado §3, «O Psion: Quantum de Permanência»]: o modo estacionário do campo Ψ, com dispersão ω² = m₀² + 2ξR, ξ = β; no regime
+   23:   estacionário dominado pela curvatura, ω² = 2βR (a frequência é dominada pela curvatura). No kernel (`ThePsionAndTheViscosity`): `psion = Ω`,
+   24:   `psion_is_the_zero_of_the_hidden_hamiltonian`, `psion_norm_one` (peso 1), `psion_is_fixed_by_the_light`; a cobrança contínua
+   25:   `charged β g t = 1 − e^(−tβg)`, com `the_charge_never_completes` (0 < cobrado < 1 para todo t > 0) e `no_full_static_witness_for_the_charge`.
+   26: * A forma do neutrino (v404, `ProjecaoTransversalDaMeiaNat`): `neutrinoMassForm c E₀ = β · sen 45° · E₀`, com sen 45° a projeção transversal da
+   27:   Meia-Nat (x = 1 − x ⟹ x = ½ ⟹ θ = π/4).
+   28: * O ângulo de Miguel θ_M = arcsin √β (o ângulo de abertura; |𝓡|² = β): β é o que se LÊ do ângulo.
+   29: 
+   30: ## O que esta pedra prova (unidades naturais ħ = c = 1; `u` é a unidade posta, o Um — «1 eV»)
+  ---
+   80: namespace TGLExt.PontoZeroDoPsion
+   81: 
+   82: open TGLExt.ProjecaoTransversalDaMeiaNat
+   83: open TGLExt.ThePsionAndTheViscosity
+   84: 
+   85: /-- [DEF] a dispersão do psíon no regime estacionário (Tratado §3, m₀ = 0): `ω² = 2·β·R`. -/
+   86: noncomputable def omegaSq (β R : ℝ) : ℝ := 2 * β * R
+   87: 
+   88: /-- [DEF] **A LEI DO OPERADOR**: a «curvatura» é o pagamento β lido na unidade posta `u` — `R = β · u²` (ħ = c = 1). -/
+   89: noncomputable def pagamentoComoCurvatura (β u : ℝ) : ℝ := β * u ^ 2
+   90: 
+   91: /-- [KERNEL] ★★ **O QUANTUM DO PSÍON**: com R = β·u², `ω = √2 · β · u`. -/
+   92: theorem psion_quantum (β u : ℝ) (hβ : 0 ≤ β) (hu : 0 ≤ u) :
+   93:     Real.sqrt (omegaSq β (pagamentoComoCurvatura β u)) = Real.sqrt 2 * β * u := by
+   94:   unfold omegaSq pagamentoComoCurvatura
+   95:   have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+   96:   have hx : 2 * β * (β * u ^ 2) = (Real.sqrt 2 * β * u) ^ 2 := by
+   97:     rw [mul_pow, mul_pow, h2]
+   98:     ring
+   99:   rw [hx, Real.sqrt_sq (mul_nonneg (mul_nonneg (Real.sqrt_nonneg 2) hβ) hu)]
+  100: 
+  101: /-- [KERNEL] ★★★ **A MASSA É O PONTO ZERO DO PSÍON**: `½·ω = β · sen 45° · u = neutrinoMassForm c u`. O enunciado iguala números; que `½·ω` SEJA a massa é leitura [ONTO]. -/
+  102: theorem the_mass_is_the_zero_point (c : TGLCoupling) (u : ℝ) (hu : 0 ≤ u) :
+  103:     (1 / 2) * Real.sqrt (omegaSq c.beta (pagamentoComoCurvatura c.beta u)) = neutrinoMassForm c u := by
+  104:   rw [psion_quantum c.beta u c.beta_pos.le hu]
+  105:   unfold neutrinoMassForm halfAmplitude
+  106:   rw [Real.sin_pi_div_four]
+  107:   ring
+  108: 
+  109: /-- [KERNEL] ★★ o quantum do psíon é o dobro da massa: `ħω = 2·m₂`. -/
+  110: theorem psion_quantum_is_twice_the_mass (c : TGLCoupling) (u : ℝ) (hu : 0 ≤ u) :
+  111:     Real.sqrt (omegaSq c.beta (pagamentoComoCurvatura c.beta u)) = 2 * neutrinoMassForm c u := by
+  112:   rw [← the_mass_is_the_zero_point c u hu]
+  113:   ring
+  114: 
+  115: /-- [KERNEL] ★★ **TETELESTAI, O LIMITE ASSINTÓTICO**: a cobrança contínua do kernel tende a 1 quando t → ∞ — o pagamento se consuma só no
+  ---
+  262: 
+  263: variable {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
+  264: 
+  265: /-- [DEF] **O LOCK MÍNIMO** sobre o vetor `Ω`: `1 − P`, com `P` a projeção sobre a reta de `Ω`. -/
+  266: noncomputable def lockDe (Ω : F) : F →L[ℂ] F := 1 - (ℂ ∙ Ω).starProjection
+  267: 
+  268: /-- [KERNEL] ★★ **O LOCK TEM GAP ESPECTRAL 1**: vale 0 no vetor `Ω` e 1 em todo vetor ortogonal a ele. Vale em qualquer espaço de Hilbert. -/
+  269: theorem o_lock_tem_gap_um (Ω χ : F) (hort : ⟪Ω, χ⟫_ℂ = 0) : lockDe Ω Ω = 0 ∧ lockDe Ω χ = χ := by
+  270:   constructor
+  271:   · have h : (ℂ ∙ Ω).starProjection Ω = Ω := Submodule.starProjection_eq_self_iff.mpr (Submodule.mem_span_singleton_self Ω)
+  272:     simp [lockDe, h]
+  273:   · have h : (ℂ ∙ Ω).starProjection χ = 0 := by
+  274:       rw [Submodule.starProjection_singleton, hort]
+  275:       simp
+  276:     simp [lockDe, h]
+  277: 
+  278: /-- [KERNEL] ★★★ **O GAP COM UNIDADE**: na unidade posta o lock é `u·(1 − P)`: vale 0 no vetor `Ω` e `u` no ortogonal. O gap espectral é `u`, o E₀ da Lei do Diminuto. -/
+  279: theorem o_gap_com_unidade (Ω χ : F) (hort : ⟪Ω, χ⟫_ℂ = 0) (u : ℝ) :
+  280:     (u : ℂ) • lockDe Ω Ω = 0 ∧ (u : ℂ) • lockDe Ω χ = (u : ℂ) • χ := by
+  281:   obtain ⟨h0, h1⟩ := o_lock_tem_gap_um Ω χ hort
+  282:   rw [h0, h1, smul_zero]
+  283:   exact ⟨rfl, rfl⟩
+  284: 
+  285: /-- [KERNEL] ★★★ **O LOCK LIDO NUM ÂNGULO**: no estado a um ângulo `θ` de `Ω`, o valor esperado é `sen²θ`. -/
+  286: theorem lock_no_angulo (Ω χ : F) (hχ : ‖χ‖ = 1) (hort : ⟪Ω, χ⟫_ℂ = 0) (θ : ℝ) :
+  287:     ⟪(Real.cos θ : ℂ) • Ω + (Real.sin θ : ℂ) • χ, lockDe Ω ((Real.cos θ : ℂ) • Ω + (Real.sin θ : ℂ) • χ)⟫_ℂ = ((Real.sin θ ^ 2 : ℝ) : ℂ) := by
+  288:   obtain ⟨h0, h1⟩ := o_lock_tem_gap_um Ω χ hort
+  289:   have hχχ : ⟪χ, χ⟫_ℂ = 1 := by
+  290:     rw [inner_self_eq_norm_sq_to_K, hχ]
+  291:     simp
+  292:   rw [map_add, map_smul, map_smul, h0, h1, smul_zero, zero_add, inner_add_left, inner_smul_left, inner_smul_left, inner_smul_right, inner_smul_right, hort, hχχ]
+  293:   simp only [mul_zero, zero_add, mul_one, Complex.conj_ofReal]
+  294:   push_cast
+  295:   ring
+  296: 
+  297: /-- [KERNEL] ★★★ **NO ÂNGULO DE MIGUEL O LOCK LÊ β**: o valor esperado, não o gap. -/
+  298: theorem lock_no_angulo_de_miguel (Ω χ : F) (hχ : ‖χ‖ = 1) (hort : ⟪Ω, χ⟫_ℂ = 0) (c : TGLCoupling) :
+  299:     ⟪(Real.cos (thetaMiguel c.beta) : ℂ) • Ω + (Real.sin (thetaMiguel c.beta) : ℂ) • χ,
+  300:       lockDe Ω ((Real.cos (thetaMiguel c.beta) : ℂ) • Ω + (Real.sin (thetaMiguel c.beta) : ℂ) • χ)⟫_ℂ = (c.beta : ℂ) := by
+  301:   rw [lock_no_angulo Ω χ hχ hort, Posto.sin_sq_thetaMiguel]
+  302: 
+  303: /-- [KERNEL] ★★★ **O RETIDO É O VALOR ESPERADO DO LOCK**: `u·⟨1 − P⟩` no ângulo de Miguel é `Δ`. Liga o produto interno à energia retida. -/
+  304: theorem o_retido_e_o_valor_esperado_do_lock (Ω χ : F) (hχ : ‖χ‖ = 1) (hort : ⟪Ω, χ⟫_ℂ = 0) (c : TGLCoupling) (u : ℝ) :
+  305:     (u : ℂ) * ⟪(Real.cos (thetaMiguel c.beta) : ℂ) • Ω + (Real.sin (thetaMiguel c.beta) : ℂ) • χ,
+  306:       lockDe Ω ((Real.cos (thetaMiguel c.beta) : ℂ) • Ω + (Real.sin (thetaMiguel c.beta) : ℂ) • χ)⟫_ℂ = ((retidoNoAngulo c u : ℝ) : ℂ) := by
+  307:   rw [lock_no_angulo_de_miguel Ω χ hχ hort c, retido_eq]
+  308:   push_cast
+  309:   ring
+  310: 
+  311: /-- ★★★ **O GAP — o fecho.** O gap espectral na unidade posta é `u`; a tônica modulada pousa nele, e a tônica fica meio-tom acima; o valor esperado no ângulo de Miguel é o retido `Δ`; a tônica é `Δ/α`; a massa é
+  312:     a projeção transversal de `Δ`; a frequência do sistema no tempo `1/Δ` é a do psíon. Nenhum desses enunciados fixa `u`. -/
+  ---
+===== TGLExt\TraducaoTuring.lean sha16 4fe1c5ba2bc28300 linhas 1097
+  386: theorem norma_do_normalizado {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] (v : H) (hv : v ≠ 0) :
+  387:     ‖(((‖v‖)⁻¹ : ℝ) : ℂ) • v‖ = 1 := by
+  388:   rw [norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_inv, abs_norm, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hv)]
+  389: 
+  390: /-- ★★ A FOTOGRAFIA [a leitura é do operador, 05/11/2026: «antes disso o campo ψ está grafado como fóton … sem leitor a imagem é apenas
+  391:     estática lendo sinal como ruído»]: sem par (o leitor trivial, que não seleciona nada: K = ⊤), toda imagem de norma 1 é lida com o mesmo
+  392:     peso 1 — a leitura não distingue sinal de ruído. -/
+  393: theorem a_fotografia_sem_leitor {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  394:     (ψ : H) (hψ : ‖ψ‖ = 1) : reading (⊤ : Submodule ℂ H).starProjection ψ = 1 := by
+  395:   rw [leitura_um_sse_solucao (⊤ : Submodule ℂ H) ψ hψ]
+  396:   exact Submodule.starProjection_eq_self_iff.mpr Submodule.mem_top
+  397: 
+  398: /-- ★★ O PAR QUEBRA A SIMETRIA [a leitura é do operador, 05/11/2026: «não há par, não há input para quebrar a simetria e permitir leitura»]:
+  399:     um leitor com par (o Nome nem vazio nem total) distingue — há uma imagem lida com peso 1 e outra lida com peso 0. -/
+  400: theorem o_par_quebra_a_simetria {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  401:     (K : Submodule ℂ H) [K.HasOrthogonalProjection] (h0 : K ≠ ⊥) (h1 : K ≠ ⊤) :
+  402:     ∃ ψ φ : H, ‖ψ‖ = 1 ∧ ‖φ‖ = 1 ∧ reading K.starProjection ψ = 1 ∧ reading K.starProjection φ = 0 := by
+  ---
+  770:   have hu : ‖uniforme X‖ = 1 := norma_do_uniforme
+  771:   rw [Submodule.starProjection_unit_singleton ℂ hu, Submodule.starProjection_unit_singleton ℂ hu, trava_smul, inner_smul_right,
+  772:     o_psion_le_os_pixels, smul_smul]
+  773:   rw [mul_comm]
+  774: 
+  775: /-- ★★★ Z É O MODO LEITOR [a leitura é do operador, 05/11/2026: «Z é o modo leitor, ele lê os pixels. É o psion»]: (1) cada pixel é lido
+  776:     com o brilho e^{−s·c(x)}; (2) Z é a soma das leituras dos pixels (o traço da trava); (3) uma leitura no uniforme devolve Z/|X|; (4) o canto
+  777:     sobre o uniforme escalariza a trava com o escalar Z/|X|, na forma do canto do psíon. -/
+  778: theorem z_e_o_modo_leitor [Nonempty X] (c : X → ℕ) (s : ℝ) :
+  779:     (∀ x, ⟪EuclideanSpace.single x (1 : ℂ), trava c s (EuclideanSpace.single x (1 : ℂ))⟫_ℂ = ((Real.exp (-(s * (c x : ℝ))) : ℝ) : ℂ))
+  780:     ∧ ((particao c s : ℝ) : ℂ) = ∑ x, ⟪EuclideanSpace.single x (1 : ℂ), trava c s (EuclideanSpace.single x (1 : ℂ))⟫_ℂ
+  781:     ∧ ⟪uniforme X, trava c s (uniforme X)⟫_ℂ = ((particao c s / (Fintype.card X : ℝ) : ℝ) : ℂ)
+  782:     ∧ (∀ w, (ℂ ∙ uniforme X).starProjection (trava c s ((ℂ ∙ uniforme X).starProjection w))
+  ---
+ 1008:   rw [ContinuousLinearMap.adjoint_inner_left, inscricao_apply, inner_smul_right, inner_self_eq_norm_sq_to_K, C.Ω_norm]
+ 1009:   simp
+ 1010: 
+ 1011: /-- A TRAVA INSCRITA NO PSÍON: V ∘ L ∘ V†. -/
+ 1012: def travaInscrita (c : X → ℕ) (s : ℝ) : C.F →L[ℂ] C.F :=
+ 1013:   (inscricao C).comp ((travaOp c s).comp (ContinuousLinearMap.adjoint (inscricao C)))
+ 1014: 
+ 1015: /-- ★★★ O PSÍON LÊ Z: inscrito o uniforme no psíon da luz, o leitor do psíon (`TheKeyIsTheReader.reader`) devolve Z(s)/|X|. -/
+ 1016: theorem o_psion_le_z [Nonempty X] (c : X → ℕ) (s : ℝ) :
+ 1017:     TGLExt.TheKeyIsTheReader.reader C (travaInscrita C c s) = ((particao c s / (Fintype.card X : ℝ) : ℝ) : ℂ) := by
+ 1018:   unfold TGLExt.TheKeyIsTheReader.reader travaInscrita
+ 1019:   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, adjunta_da_inscricao_no_psion, travaOp_apply,
+ 1020:     inscricao_apply, inner_smul_right, inner_self_eq_norm_sq_to_K, C.Ω_norm, o_psion_le_os_pixels]
+  ---
+===== TGLExt\IALD.lean sha16 884b327423888ddc linhas 797
+  108: 
+  109: /-- ★ PONTE 1: a IALD de ℓ² (v180) tem a forma do posto da primeira inscrição. `rfl` une a FORMA, não o referente. -/
+  110: theorem ialdSelector_eq_post : TGLExt.ialdSelector = post TGLExt.firstInscription := rfl
+  111: 
+  112: /-- ★ PONTE 2: o Nome da luz |Ω⟩⟨Ω| = P_{ker K} (`PFmic`) tem a forma do posto do vácuo (no espaço de Fock; `rfl`). -/
+  113: theorem PFmic_eq_post {L : LightOneParticle} (C : FockCertificate L) :
+  114:     TGLExt.QGReaderUVLock.PFmic C = post C.Ω := rfl
+  115: 
+  116: /-- ★ PONTE 3: o leitor do vácuo ω(x) = ⟪Ω, xΩ⟫ É a leitura do estado Ω (`rfl`); `reading` aqui é o ESCALAR
+  117:     (homônimo (a) do cabeçalho), não a leitura do atrator. -/
+  118: theorem reader_eq_reading {L : LightOneParticle} (C : FockCertificate L) (x : C.F →L[ℂ] C.F) :
+  119:     TGLExt.TheKeyIsTheReader.reader C x = reading x C.Ω := rfl
+  120: 
+  121: /-- ★ a primeira inscrição é unitária (a hipótese `‖a‖ = 1` é HABITADA em ℓ²). -/
+  122: theorem firstInscription_norm : ‖TGLExt.firstInscription‖ = 1 :=
+  ---
+===== TGLExt\TheVerbSelectsTheAction.lean sha16 f47477ea466ad1cc linhas 773
+  140: 
+  141: /-! ### 1. O Nome é o posto; o Verbo seleciona: a projeção ortogonal `|a⟩⟨a|` -/
+  142: 
+  143: section Selection
+  144: 
+  145: variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+  146: 
+  147: /-- O NOME É O POSTO: `|a⟩⟨a|` = a projeção ortogonal sobre a reta ℂ∙a — «o local … onde a inscrição pode habitar com
+  148:     objeto distinto definido» (o operador, 05/10; o corte «…» elide «, como já falamos,»). É o mesmo termo de `QGReaderUVLock.PFmic` (a = Ω). -/
+  149: noncomputable def post (a : H) : H →L[ℂ] H := (ℂ ∙ a).starProjection
+  150: 
+  151: /-- O VERBO EM ATO: selecionar é pousar a inscrição no posto — `select a ψ = post a ψ` («O Verbo seleciona»). O GESTO
+  152:     𝕍_t = exp(−t·β·H_3L) é outro registro, já no kernel (`TGL.VerbInhabitant`, v25) — não se redefine aqui. -/
+  153: noncomputable def select (a : H) (ψ : H) : H := post a ψ
+  154: 
+  155: /-- ★★★ O POSTO DE a: com ‖a‖ = 1, `post a ψ = ⟪a, ψ⟫ • a`. -/
+  156: theorem post_apply {a : H} (ha : ‖a‖ = 1) (ψ : H) : post a ψ = ⟪a, ψ⟫_ℂ • a :=
+  ---

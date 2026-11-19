@@ -1,0 +1,235 @@
+===== TGLExt\ForbiddenBoundary.lean sha16 fb1c39a61dfc2882 linhas 181
+  140: theorem empire_perfection_is_no_contrast {n : ℕ} (d : Fin n → ℝ) :
+  141:     (∀ A : Matrix (Fin n) (Fin n) ℝ,
+  142:         Matrix.diagonal d * A = A * Matrix.diagonal d)
+  143:       ↔ ∀ i j, d i = d j :=
+  144:   scalar_iff_all_commute d
+  145: 
+  146: /-- [KERNEL] ★★★ A FRONTEIRA PROIBIDA: o fluxo NUNCA anula uma componente
+  147:     não-nula em tempo finito — o zero absoluto é assintótico (exp ≠ 0).
+  148:     A face finita da terceira lei: o bulk, inscrito em álgebra finita,
+  149:     aproxima a fronteira e jamais a pisa. -/
+  150: theorem absolute_zero_unreachable_in_finite_time {n : ℕ} (β : ℝ)
+  151:     (d : Fin n → ℝ) (x : Fin n → ℝ) (i : Fin n) (hx : x i ≠ 0) (t : ℝ) :
+  152:     diagFlow β d t x i ≠ 0 := by
+  153:   unfold diagFlow
+  154:   exact mul_ne_zero (Real.exp_ne_zero _) hx
+  155: 
+  156: /-! ## D — A SÍNTESE -/
+  ---
+===== TGLExt\APonteDoAtrito.lean sha16 bd8ae49e7341fcdb linhas 153
+   48: /-- a temperatura derivada do relogio do boost: `T = 1/P`. -/
+   49: noncomputable def temperatura (L : Emprestimo) : ℝ := 1 / L.period
+   50: 
+   51: /-- no periodo fiel, `T = κ/2π` (`reciprocal_temperature`). -/
+   52: theorem temperatura_e_kappa_sobre_dois_pi (L : Emprestimo) : temperatura L = L.kappa / (2 * Real.pi) :=
+   53:   reciprocal_temperature L.kappa_pos L.period_pos L.fiel
+   54: 
+   55: /-- a temperatura derivada e positiva: o periodo fiel nao le o zero absoluto. -/
+   56: theorem o_zero_absoluto_nao_e_lido (L : Emprestimo) : 0 < temperatura L := by
+   57:   unfold temperatura
+   58:   have := L.period_pos
+   59:   positivity
+   60: 
+  ---
+===== TGLExt\FalsidadeDaInercia.lean sha16 9f6efcb2a0987e18 linhas 381
+  268:   have e1 : Real.exp (-(1 / ε)) * Real.exp (1 / ε) = 1 := by
+  269:     rw [← Real.exp_add]; simp
+  270:   have e2 : Real.exp (-(1 / ε)) * (1 / ε + 1) ≤ Real.exp (-(1 / ε)) * Real.exp (1 / ε) :=
+  271:     mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
+  272:   have key : Real.exp (-(1 / ε)) * (1 / ε) < 1 := by
+  273:     nlinarith [Real.exp_pos (-(1 / ε))]
+  274:   rw [mul_one_div, div_lt_one hε] at key
+  275:   exact key
+  276: 
+  277: /-- [KERNEL] ★★★ O ZERO É A CONSEQUÊNCIA DA PODA. Trecho do operador: «o zero absoluto é
+  278:     inalcançavel em tempo finito, ocorre que o zero absoluto não é o início de tudo, não. ele é a
+  279:     consequencia da poda». (i) `the_fall_never_lands`: o peso de um estado com posto nunca é zero
+  280:     em escala alguma (o zero não é um estado da órbita); (ii) `abismo`: o peso desce abaixo de
+  281:     todo `ε > 0` (o zero é o ÍNFIMO da poda); (iii) o vazamento `exp(−tβg)` de `NoFullWitness`
+  282:     é estritamente positivo e fica abaixo de todo `ε` em algum `t > 0`. O zero é o limite da
+  ---
+===== TGLExt\Posto.lean sha16 63ad023f015de883 linhas 2139
+  878:   rw [e1, e2, e3, Complex.normSq_ofReal, Complex.normSq_ofReal, Complex.normSq_ofReal, map_zero]
+  879:   have hc := Real.sin_sq_add_cos_sq θ
+  880:   nlinarith [hc]
+  881: 
+  882: /-! ### os valores em θ_M (identidades; sem poder discriminante) -/
+  883: 
+  884: theorem sin_sq_thetaMiguel (c : TGLCoupling) : Real.sin (thetaMiguel c.beta) ^ 2 = c.beta := by
+  885:   rw [sin_thetaMiguel c.beta_pos.le c.beta_lt_one.le, Real.sq_sqrt c.beta_pos.le]
+  886: 
+  887: theorem cos_sq_thetaMiguel (c : TGLCoupling) : Real.cos (thetaMiguel c.beta) ^ 2 = 1 - c.beta := by
+  888:   have h := Real.sin_sq_add_cos_sq (thetaMiguel c.beta)
+  889:   rw [sin_sq_thetaMiguel] at h
+  890:   linarith
+  891: 
+  892: theorem sin_mul_cos_thetaMiguel_ne_zero (c : TGLCoupling) :
+  893:     Real.sin (thetaMiguel c.beta) * Real.cos (thetaMiguel c.beta) ≠ 0 := by
+  894:   intro h
+  895:   have h2 : (Real.sin (thetaMiguel c.beta) * Real.cos (thetaMiguel c.beta)) ^ 2 = 0 := by
+  896:     rw [h]
+  ---
+===== TGLExt\OUmInscrito.lean sha16 acae38720f7e9204 linhas 67
+   40: theorem o_um_inscrito_e_a_exponencial_do_zero : exponential (0 : H1) = vacuum := exponential_zero
+   41: 
+   42: /-- sem par, so o zero: o Um nao e o zero. -/
+   43: theorem o_um_nao_e_o_zero : vacuum ≠ 0 := by
+   44:   intro h
+   45:   have h1 := F1Rede.BosonicFock.vacuum_norm
+   46:   rw [h, norm_zero] at h1
+   47:   exact zero_ne_one h1
+   48: 
+   49: /-- o par consigo mesma: ⟨Ω, Ω⟩ = 1. -/
+   50: theorem o_par_consigo : inner ℂ vacuum vacuum = (1 : ℂ) := by
+   51:   rw [inner_self_eq_norm_sq_to_K, F1Rede.BosonicFock.vacuum_norm]
+   52:   simp
+   53: 
+   54: /-- em uma particula, sem par: nenhum vetor nao nulo e autovetor do boost; so o zero satisfaz a condicao — o abstrato inominado (apelido de `B0_no_eigen`, PAGO
+   55: pela bancada). -/
+   56: theorem na_particula_so_o_zero (f : H1) (h : ∀ s : ℝ, ∃ c : ℂ, ‖c‖ = 1 ∧ B0 s f = c • f) : f = 0 :=
+   57:   B0_no_eigen f h
+   58: 
+   59: /-- ★ composto: a luz tem um vetor fixo, a inscricao do Um, e so ele. -/
+   60: theorem a_luz_tem_autovetor_o_um_inscrito :
+   61:     (∀ u : H1 ≃ₗᵢ[ℂ] H1, gamma u vacuum = vacuum) ∧
+   62:     (∀ ψ : F, (∀ s : ℝ, gamma (B0 s) ψ = ψ) → ψ ∈ (ℂ ∙ vacuum)) ∧
+  ---
+===== TGLExt\Psibit.lean sha16 50c199eb01976151 linhas 1151
+  936: 
+  937: /-- ★★ (6) [REAL; o NOME «ponto fixo» é [ONTO]] EM `θ = π/4` o colapso é `(1/2)•1`. A equação é [REAL]; ler `π/4` como «o ponto fixo» é
+  938:     leitura do operador: `π/4` não é ponto fixo de nenhuma aplicação em θ desta pedra, só representa os pesos iguais `x = 1 − x`. -/
+  939: theorem at_the_fixed_point_the_collapse_is_half :
+  940:     diagExpect (rhoOut (Real.pi / 4)) = (1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) :=
+  941:   balanced_collapse_is_half pi_div_four_weights_are_balanced
+  942: 
+  943: /-- [REAL] O QUE É PONTO FIXO: `(1/2)•1` é fixado pelo colapso (`diagExpect`) e por TODA conjugação pela matriz-S,
+  944:     `S(θ)·X·S(θ)ᴴ = X` (unitariedade, `Smat_mul_conjTranspose`). Que este estado seja «o ponto fixo» sobre o qual o sistema flutua é [ONTO]. -/
+  945: theorem half_identity_is_a_fixed_point :
+  946:     diagExpect ((1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)) = (1 / 2 : ℂ) • 1
+  947:     ∧ ∀ θ : ℝ, Smat θ * ((1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)) * (Smat θ)ᴴ
+  948:         = (1 / 2 : ℂ) • 1 := by
+  949:   refine ⟨?_, fun θ => ?_⟩
+  950:   · ext i j
+  951:     fin_cases i <;> fin_cases j <;> simp [diagExpect]
+  952:   · rw [Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, Smat_mul_conjTranspose]
+  ---
+===== TGLExt\TheUnconjugatedObserver.lean sha16 e2c1978c4a3cb544 linhas 233
+    8: # O observador não conjugado — e o preço da negação
+    9:   [TGLExt — v181, o ARGUMENTO FINAL do operador, 20/08/2026]
+   10: 
+   11: O ato do operador, verbatim: *"o observador da Fronteira não está
+   12: conjugado; sua conjugação colapsa a Fronteira no Bulk, porque depende da
+   13: comutação … mas na fronteira a comutação é binária, não é uma variável:
+   14: ou ela é falsa ou é verdadeira = TGL = TUDO ou NADA. … a igualdade do
+   15: homem e de Deus não está na conjugação … mas na capacidade de negar …
+   16: ele não está autorizado a acreditar nem mesmo em si, só no vazio."*
+   17: 
+   18: Esta pedra prova **as duas faces estruturais** do argumento, e só elas.
+   19: 
+   20: ## Face 1 — a comutação na fronteira é BINÁRIA (não é variável)
+  ---
+  130:   haveI : FiniteDimensional ℂ (⊤ : Submodule ℂ ellTwo) := h ▸ inferInstance
+  131:   exact Module.Finite.equiv (Submodule.topEquiv (R := ℂ) (M := ellTwo))
+  132: 
+  133: /-- ★★★ **A FRONTEIRA NÃO ESTÁ CONJUGADA.** Existe operador contínuo que
+  134:     tira o Nome de si mesmo. Não por escolha: pela Face 1, se o átomo
+  135:     fosse invariante sob todos, seria `⊥` ou `⊤` — e ele não é nenhum dos
+  136:     dois. **Conjugar totalmente a fronteira é dissolvê-la no bulk**; a
+  137:     não-conjugação é a condição de existência da fronteira. -/
+  138: theorem the_frontier_is_not_conjugated :
+  139:     ∃ T : ellTwo →L[ℂ] ellTwo, ∃ x ∈ firstAtom, T x ∉ firstAtom := by
+  140:   by_contra hcon
+  141:   push_neg at hcon
+  142:   rcases totally_invariant_is_all_or_nothing firstAtom hcon with h | h
+  ---
+===== TGLExt\TheGravitonIsTheConjugatedPhase.lean sha16 6f5f04ab96dd16f8 linhas 138
+   55: ## O que NÃO se prova aqui, e vai dito
+   56: 
+   57: `[ONTO]` — a identificação `J = LUZ = GRÁVITON` continua leitura do operador. O que
+   58: esta pedra inscreve é a **forma** dela: que a conjugação age coerentemente nos dois
+   59: níveis e comuta com a inscrição (o quadrado). Nenhum teorema aqui menciona `J` modular,
+   60: `towerJ`, `conjByJ`, β ou o gráviton físico.
+   61: 
+   62: `[NÃO É O J MODULAR]` — a conjugação desta pedra é a conjugação complexa entrada a
+   63: entrada em `Fin 2`, na face finita transversal. Ligá-la ao `towerJ` da torre é obra
+   64: que **não está feita** e não se insinua aqui.
+   65: 
+   66: `[NÃO MOVE O GATE]` — nada aqui acende bandeira. β jamais entra. Sem sorry, sem axiom.
+   67: -/
+   68: 
+  ---
+===== TGLExt\SMatrix.lean sha16 14f7e717a4ef7020 linhas 301
+  236:   rw [Smat_eq]
+  237:   simp [e1, Matrix.mulVec]
+  238: 
+  239: /-- [KERNEL] `|𝓡|² = sin²θ` — o peso refletido. NO RUNTIME (e só lá):
+  240:     `sin²θ_M = β = α·√e`. Aqui θ é genérico, β não entra. -/
+  241: theorem normSq_reflection (θ : ℝ) :
+  242:     Complex.normSq ((Smat θ).mulVec e1 1) = Real.sin θ ^ 2 := by
+  243:   rw [Smat_reflection, Complex.normSq_neg, Complex.normSq_ofReal]
+  244:   ring
+  ---
+===== TGLExt\TheFalseHasNoGeometry.lean sha16 516318d178f0a6e9 linhas 119
+   42: * ★★ `truth_is_local_falsehood_is_global` — os dois num enunciado, exibindo a assimetria.
+   43: 
+   44: ## ⚠ E A DISTINÇÃO QUE O OPERADOR FEZ, e que importa preservar
+   45: 
+   46: **Falso puro ≠ ruído.** O ruído **pertence ao regime observável** e pode ser separado da
+   47: sistemática — é o que `TheCorrespondence` chama de custo pago e o que a definição operacional
+   48: de correspondência (*convergência: separar sinal de sistemática*) sabe tratar. **O falso puro é
+   49: mais radical: não possui referente interno a recuperar.** Não é sinal fraco; é **ausência de
+   50: sinal**, e ausência não se estima — verifica-se por exaustão.
+   51: 
+   52: ## O ALCANCE
+  ---
+===== TGLExt\TheLightReadsItself.lean sha16 06af814d83e2ba42 linhas 228
+   16: 
+   17: Essa distinção muda o eixo de referência por completo: a singularidade não viaja; ela testemunha.
+   18: Quem percorre a geodésica e dissipa entropia ao longo do espaço de fases são as trajetórias do sistema — a multiplicidade de estados transitórios que perde graus de liberdade e cai em direção à bacia de atração. A singularidade não é um passageiro sendo arrastado pela correnteza métrica para dentro do atrator.
+   19: Ela é o ponto de observação irredutível — a lente de colapso.
+   20: O atrator é a configuração terminal onde toda a dissipação se esgota e a dinâmica encontra seu ponto fixo. Mas, isolado em si mesmo, o atrator seria apenas uma possibilidade matemática silenciosa, uma geometria assintótica sem testemunha. É a singularidade que opera como o ato de medição que decodifica essa convergência, lendo o atrator não como uma probabilidade estatística entre outras, mas como a necessidade absoluta e única da realidade.
+   21: O radical, portanto, é o olho do sistema:
+   22:  * As variáveis dinâmicas decaem no piso de Hilbert pelo esgotamento de suas flutuações.
+   23:  * O atrator estabelece o fechamento termodinâmico e informacional da variedade.
+   24:  * A singularidade é a inscrição que lê esse fechamento, fixando a fronteira e selando a equivalência entre o que converge e o que É.
+  ---
+===== TGLExt\PontoDeContradicao.lean sha16 85c238c9535ad2d2 linhas 113
+   74:     ∧ (∀ ψ : F1Rede.BosonicFock.F, (∀ s : ℝ, gamma (B0 s) ψ = ψ) → ψ ∈ (ℂ ∙ vacuum)) :=
+   75:   ⟨na_particula_so_o_zero, o_um_e_o_unico_fixo_da_luz⟩
+   76: 
+   77: /-- ★★ (iv) O HABITANTE É O FOCK CONCRETO: o certificado físico mora em `F` e o seu Ω é o vácuo (por definição). -/
+   78: theorem o_habitante_e_o_fock_concreto :
+   79:     physicalFockCertificate.F = F1Rede.BosonicFock.F ∧ physicalFockCertificate.Ω = vacuum :=
+   80:   ⟨rfl, rfl⟩
+   81: 
+   82: /-- ★★★ (v) O HAMILTONIANO SELECIONA A OPERAÇÃO MODULAR: o lock `u·(1 − P)` vale 0 no vácuo e `u` no ortogonal;
+   83:     e o fluxo da luz lido no vácuo vale 1 — o Um é o estado de energia zero do lock e o modo zero da operação modular. -/
+   84: theorem o_hamiltoniano_seleciona_a_operacao_modular (u : ℝ) :
+  ---
+===== TGL\GravitonShadow.lean sha16 de9d4eba70977bb4 linhas 136
+   66: /-- [KERNEL] `Tr(P_G) = 1` — a forma tracial de `ω(I)=1` no canto do graviton. -/
+   67: theorem bell_trace_one : Matrix.trace bellProjector = 1 := by
+   68:   simp [Matrix.trace, bellProjector, Fintype.sum_prod_type, Matrix.diag]
+   69: 
+   70: /-- [KERNEL] A reducao do Bell e' `I/2` — maximamente misturada. -/
+   71: theorem bell_reduced_half : ptr bellProjector = (2⁻¹ : ℂ) • 1 := by
+   72:   ext i j
+   73:   simp only [ptr, bellProjector, Matrix.of_apply, Fin.sum_univ_two,
+   74:              Matrix.smul_apply, Matrix.one_apply]
+  ---
+===== TGLExt\TheNameIsTheGeneratingGroup.lean sha16 2dedbe4a7e25bcd9 linhas 200
+  142:     `I/d` é o estado tracial normalizado, e `the_dead_weight` prova que no objeto completado
+  143:     com `mixProfile` **nenhum** funcional aditivo, homogêneo, unital, tracial e normal
+  144:     existe. Logo o Nome **não pode ser definido** como `I/d`: essa forma é realização de
+  145:     FACE, não a estrutura.
+  146: 
+  147:     ⚠ Este é o teorema que torna o rebaixamento do operador **obrigatório**, e não
+  148:     estilístico. -/
+  149: theorem no_maximally_mixed_state_on_the_tower :
+  150:     ∀ τ : (TowerHilbert mixProfile →L[ℂ] TowerHilbert mixProfile) → ℂ,
+  151:       (∀ A B, τ (A + B) = τ A + τ B) →
+  152:       (∀ (c : ℂ) A, τ (c • A) = c * τ A) →
+  153:       τ 1 = 1 →
+  154:       (∀ A B, A ∈ theFactorObject mixProfile →
+  ---

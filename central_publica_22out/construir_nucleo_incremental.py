@@ -45,7 +45,11 @@ FORA_RE = [(re.compile(r"^patents/[^/]+/docket\.yaml$"), "docket (prazos e proto
            (re.compile(r"^patents/[^/]+/notes/"), "notas de patente (ao operador)"),
            (re.compile(r"(?i)(^|/)[^/]*pendenc"), "pendências (notas ao operador)"),
            (re.compile(r"(?i)(^|/)prazos"), "prazos (notas ao operador)"),
-           (re.compile(r"Informações sobre o Depósito Internacional PCT/"), "protocolo do PCT/EPCT")]
+           (re.compile(r"Informações sobre o Depósito Internacional PCT/"), "protocolo do PCT/EPCT"),
+           # AO LADO (16/11/2026, claude-site-custodia; ordem do operador, verbatim em work\vitrine_postura_13nov\
+           # OPERADOR_16nov_pode_fazer_a_correcao_do_commit_da_central_o_controle_por_patente_nao_precisa_ser_publico_verbatim.txt):
+           # o acompanhamento por patente (INPI e ePCT) é interno: «isso não precisa ser informação publica»
+           (re.compile(r"^patents/[^/]+/andamentos/"), "andamentos por patente (acompanhamento interno do operador)")]
 DOC_FORA_NOME = re.compile(r"(?i)(comprovante|recibo|\bgru\b|\bpix\b|procura[cç]|peti[cç]|formul|guia|boleto|pagamento|dep[oó]sito|protocolo|"
                            r"notifica|despacho|exig[eê]ncia|\btaxa|\bfee\b|receipt|invoice|epct)")
 

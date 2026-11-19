@@ -154,7 +154,22 @@ caso("pedra nova na v411 com a semântica nova: pass", r11.get("pass") is True, 
 caso("os dois céticos reprovam na v411", (r11.get("ceticos") or {}).get("1_reprovou") is True and (r11.get("ceticos") or {}).get("2_reprovou") is True, r11.get("ceticos"))
 caso("o S14 da v411 diz o contrato", "SEM_PEDRA_NOVA" in str(((r11.get("checks") or {}).get("S14_cunhagens") or {}).get("esperado")))
 ra11 = CG_A.medir_custodia_generica(OC, "v411", "v410")
-caso("a pedra anterior na v411 reproduz a parada (S14 e S15)", sorted(k for k, x in (ra11.get("checks") or {}).items() if not x["ok"]) == ["S14_cunhagens", "S15_semantica"])
+# AO LADO (13/11/2026, depois da publicação da v411; pedido da gerência c1): depois de a C3 regerar o cofre com a regra par_igual_zero, a pedra anterior (que não a conhece)
+# reprova só no S14 com o SEMANTICA do cofre; a parada da C4 (S14 e S15) se reproduz com o SEMANTICA de antes, o do cofre movido para C:\t.
+_f11 = sorted(k for k, x in (ra11.get("checks") or {}).items() if not x["ok"])
+# AO LADO (13/11/2026, mais tarde; condição da gerência c1, ressalva (b) do verificador das ferramentas): o SEMANTICA de antes é lido da
+# FIXTURE em work\ (cópia de bytes do de C:\t, sha16 cc756eec9e79fb9b, guardas passadas antes: fixture_semantica_antiga_d197_13nov.py), não
+# mais de C:\t. Sem a fixture, ou com outra no lugar (o regerado, por exemplo), o caso abaixo REPROVA.
+_S0p = Path(__file__).resolve().parent / "fixtures" / "SEMANTICA_CUSTODIA_v411_antes_d197.json"
+import hashlib as _hl  # noqa: E402
+caso("a fixture é o SEMANTICA de antes (sha16 cc756eec9e79fb9b)", _S0p.is_file() and _hl.sha256(_S0p.read_bytes()).hexdigest().startswith("cc756eec9e79fb9b"))
+if S_vault["blocos"]["cunhagens_v411"]["campos"] == S_new["blocos"]["cunhagens_v411"]["campos"] and _S0p.is_file():
+    _ra0 = CG_A.medir_custodia_generica(OC, "v411", "v410", semantica_dada=json.loads(_S0p.read_text(encoding="utf-8")))
+    _f0 = sorted(k for k, x in (_ra0.get("checks") or {}).items() if not x["ok"])
+    caso("a pedra anterior na v411: com o SEMANTICA de antes (a fixture de work) reproduz a parada (S14 e S15); com o regerado reprova no S14",
+         _f0 == ["S14_cunhagens", "S15_semantica"] and _f11 == ["S14_cunhagens"] and ra11.get("pass") is False, (_f0, _f11))
+else:
+    caso("a pedra anterior na v411 reproduz a parada (S14 e S15)", _f11 == ["S14_cunhagens", "S15_semantica"])
 print("4. a camada dos 16 (o core do Nós; cada versão contra o seu cofre)")
 core_nos = json.loads(Path(r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós\um_absoluto.json").read_text(encoding="utf-8"))["core"]
 selo_nos = json.loads(Path(r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós\um_absoluto_selo.json").read_text(encoding="utf-8"))

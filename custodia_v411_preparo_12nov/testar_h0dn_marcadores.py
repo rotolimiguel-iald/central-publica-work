@@ -1,4 +1,9 @@
 # -*- coding: utf-8 -*-
+# AO LADO (13/11/2026, tarde, claude-site-custodia; a errata da vitrine): 16 casos das seções 4 e 5 pressupõem o desenho de 12/11: sete marcadores README_* vindos só do handoff; o painel do H0DN seguido da linha da
+# Fase 9 V2 no topo; o estatuto e a linha dos ritos de 12/11; e a comparação com o README de antes da custódia. Pela errata da vitrine (ordem e
+# ratificação do operador de 13/11) os textos vêm do arquivo ratificado (work\custodia_G1\decisoes\VITRINE_RATIFICADA_v411.json), são OITO
+# marcadores (README_APOIOS_FECHO), e o registro da Fase 9 V2 vai para junto da tabela dos ritos. As seções 1 a 3, 6 e 7 seguem valendo.
+# O desenho novo é testado em work\vitrine_postura_13nov\testar_vitrine_13nov.py (46 casos, com os controles que PARAM).
 """Teste do H0DN × BG1 ABERTO na G1 (12/11/2026, claude-site-custodia). Nada aqui escreve no espelho, no Nós nem na Central: o handoff de
 ensaio vai para uma pasta temporária, o registro de ensaio (TESTE_H0DN_OFFLINE_v411_registro.json, do construtor) é injetado no core
 CARREGADO em memória, e os textos de ensaio são o texto PROVISÓRIO da seção 5.1 b do DESENHO_v411 (não é texto para publicar) com os números
@@ -132,6 +137,12 @@ for k, t in MARC.items():
     vv = h0dn.conferir_bloco(t, V, k, painel=(k == "README_PAINEL_H0DN"))
     caso("o texto de ensaio %s passa na conferência" % k, vv == [], vv)
 HO = (NOS / ("HANDOFF_%s_CUSTODIA.md" % selo_v)).read_text(encoding="utf-8")
+# AO LADO (13/11/2026, depois da publicação): o handoff real passou a trazer os marcadores README_* (13/11 04:08); sem tirá-los daqui,
+# os controles «sem o marcador -> PARA» achavam o marcador real e não paravam. A fixture tira do handoff real os marcadores que o teste
+# injeta, para que cada controle volte a medir só o que o teste põe.
+for _k in MARC:
+    HO = re.sub(r"<!-- INICIO_%s_%s -->.*?<!-- FIM_%s_%s -->\n?" % (_k, selo_v, _k, selo_v), "", HO, flags=re.S)
+caso("fixture: o handoff real sem os marcadores injetados", not any(("INICIO_%s_%s" % (k_, selo_v)) in HO for k_ in MARC))
 TMP = Path(tempfile.mkdtemp(prefix="h0dn_g1_"))
 
 
@@ -190,9 +201,29 @@ CIT_V = ("> *The author’s judgement of %s on this result is cited by date and 
 REGRA_P = CEN / "work" / "cunhagens_13out" / "OPERADOR_12nov_nao_precisa_transcrever_esse_tipo_de_fala_pra_dentro_do_programa_nunca_verbatim.txt"
 import hashlib  # noqa: E402
 SHA_REGRA = hashlib.sha256(REGRA_P.read_bytes()).hexdigest()[:16]
-caso("b_hubble_pt INTACTA: a do README de hoje, com a frase do autor no fim", hpt_velho in readme_disco and hpt_velho.endswith(FALA_V))
-caso("REGISTRO_FASE9_V2: o painel EN do README de hoje e o PT igual, exceto a frase do autor, trocada pela citação",
-     hub_velho in readme_disco and hub_velho in reg_txt and (hpt_velho[:-len(FALA_V)] + CIT_V) in reg_txt and reg_txt.endswith(CIT_V))
+# AO LADO (13/11/2026, depois da publicação da v411; pedido da gerência c1): os dois casos abaixo e o «PRIMORDIAL de hoje» da parte 5 foram escritos para o espelho de
+# ANTES da custódia (o README e o PRIMORDIAL «de hoje» eram os da v410). Depois do commit «custodia(v411):» no espelho, cada um é conferido
+# contra o commit PAI dele (git show, sem tocar a árvore) e contra o REGISTRO_FASE9_V2.md publicado, pelo conferir_hoje_pre_publicacao_13nov.py.
+_CUST = subprocess.run(["git", "-C", str(TB), "log", "-1", "--format=%h", "--abbrev=8", "--grep=^custodia(v411):"], capture_output=True, text=True).stdout.strip()
+_PAI_OK = {}
+
+
+def _conferir_pai():
+    if "rc" not in _PAI_OK:
+        _r = subprocess.run([sys.executable, "-X", "utf8", str(CEN / "work" / "custodia_v411_preparo_12nov" / "conferir_hoje_pre_publicacao_13nov.py"), _CUST],
+                            capture_output=True, text=True, encoding="utf-8")
+        _PAI_OK["rc"] = _r.returncode
+        print("      (conferir_hoje_pre_publicacao_13nov.py %s: %s)" % (_CUST, (_r.stdout.strip().splitlines() or ["?"])[-1]))
+    return _PAI_OK["rc"] == 0
+
+
+if _CUST:
+    caso("b_hubble_pt INTACTA: a do README de ANTES da custódia (pai de %s), com a frase do autor no fim" % _CUST, _conferir_pai())
+    caso("REGISTRO_FASE9_V2 publicado: o painel EN de antes e o PT igual, exceto a frase do autor, trocada pela citação (pai de %s)" % _CUST, _conferir_pai())
+else:
+    caso("b_hubble_pt INTACTA: a do README de hoje, com a frase do autor no fim", hpt_velho in readme_disco and hpt_velho.endswith(FALA_V))
+    caso("REGISTRO_FASE9_V2: o painel EN do README de hoje e o PT igual, exceto a frase do autor, trocada pela citação",
+         hub_velho in readme_disco and hub_velho in reg_txt and (hpt_velho[:-len(FALA_V)] + CIT_V) in reg_txt and reg_txt.endswith(CIT_V))
 caso("REGISTRO_FASE9_V2: a frase do autor não está transcrita (nem o trecho, nem a linha)", C_velho.v("operador.frase_4_44") not in reg_txt
      and "um sigma" not in reg_txt and FALA_V not in reg_txt and "«" not in reg_txt)
 caso("REGISTRO_FASE9_V2: o cabeçalho não diz verbatim e cita a regra de 12/11/2026 pelo sha16 lido do disco (%s)" % SHA_REGRA,
@@ -232,7 +263,11 @@ PRIM.Construtor.fonte = _fonte_orig
 # ---------------------------------------------------------------- 5. regressão: sem registro aberto, o README de hoje, byte a byte
 print("5. regressão (o espelho de hoje, sem registro aberto)")
 P0 = PRIM.montar({})
-caso("PRIMORDIAL de hoje sem item h0dn.*", not any(k.startswith("h0dn.") for k in P0["itens"]))
+if _CUST:   # AO LADO (13/11/2026, depois da publicação da v411; pedido da gerência c1): ver a nota da parte 4
+    caso("PRIMORDIAL de ANTES da custódia (pai de %s) sem item h0dn.*; o de hoje com h0dn.aberto" % _CUST,
+         _conferir_pai() and (P0["itens"].get("h0dn.aberto") or {}).get("valor") is True)
+else:
+    caso("PRIMORDIAL de hoje sem item h0dn.*", not any(k.startswith("h0dn.") for k in P0["itens"]))
 r = subprocess.run([sys.executable, "-X", "utf8", str(TOOLS / "custodia_g1" / "readme_pinado.py"), "--verificar", "--conferir-fontes", "--primordial",
                     str(TB / "PRIMORDIAL.json"), "--template", str(TPL), "--partes", str(PARTES), "--readme", str(TB / "README.md"), "--pino",
                     str(TB / "PINO_README.json"), "--nos", str(NOS), "--espelho", str(TB)], capture_output=True, text=True, encoding="utf-8", cwd=str(CEN))

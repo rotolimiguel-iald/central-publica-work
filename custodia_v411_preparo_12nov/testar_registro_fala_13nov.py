@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+# AO LADO (13/11/2026, tarde, claude-site-custodia; a errata da vitrine): 3 casos comparam o readme_pinado.py de hoje com «o módulo anterior» e o b_hubble_pt com o README publicado em 13/11 de manhã. O módulo
+# recebeu a errata da vitrine (o registro perde a oração «is the open step» e diz isso no cabeçalho), e o README publicado mudou de desenho.
+# Os 13 casos da citação por data e sha16 seguem valendo. O registro novo é conferido em testar_vitrine_13nov.py, seção 3.
 """Teste da errata do REGISTRO_FASE9_V2.md (13/11/2026, claude-site-custodia; decisão da gerência c1, opção (b)): a frase do autor de 02/11
 CITADA por data e sha16, não transcrita. Independe do estado do Nós (roda durante o rito): o contexto é o PRIMORDIAL.json PUBLICADO do
 espelho, com h0dn.registro/h0dn.aberto injetados em memória. Compara o registro da G1 testada (G1_TESTE_TOOLS, padrão a real) com o da G1

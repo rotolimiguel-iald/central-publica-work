@@ -79,6 +79,30 @@ def fora_inteira(rel):
     return None
 
 
+# AO LADO (19/11/2026, claude-site-custodia; ordem do operador de 18/11, verbatim pinado por sha256 na decisão): o acompanhamento de
+# patentes de 13/11 fica SÓ na partição privada. ACOMPANHAMENTO_SO_PRIVADO.json diz (a) o que fica FORA do público e (b) os arquivos
+# cuja mudança é só a ligação com ele: o público MANTÉM a versão já publicada (sha256 conferido no índice). Ordem com sha divergente = PARAR.
+# E toda pasta proibida do conferidor (conferir_preparos.PASTA_PROIBIDA: state, sessões, segredos...) fica fora já aqui, na mescla:
+# antes só o conferidor do delta a barrava, e a rodada parava (v412: um diário de operação do Codex em .../operacao/state/journal/).
+_DEC = W / "ACOMPANHAMENTO_SO_PRIVADO.json"
+FORA_DEC, MANTER = {}, {}
+if _DEC.is_file():
+    _d = json.loads(_DEC.read_text(encoding="utf-8"))
+    _vb = Path(_d["ordem"]["arquivo"])
+    if not _vb.is_file() or hashlib.sha256(_vb.read_bytes()).hexdigest() != _d["ordem"]["sha256"]:
+        raise SystemExit("ACOMPANHAMENTO_SO_PRIVADO.json: a fala do operador não confere por sha256 — PARAR")
+    FORA_DEC = (_d.get("fora") or {}).get(TIPO) or {}
+    MANTER = (_d.get("manter_versao_publica") or {}).get(TIPO) or {}
+import ast as _ast  # noqa: E402
+_src_conf = (W / "conferir_preparos.py").read_text(encoding="utf-8")
+_no = [n for n in _ast.parse(_src_conf).body if isinstance(n, _ast.Assign) and any(getattr(t, "id", "") == "PASTA_PROIBIDA" for t in n.targets)]
+assert len(_no) == 1, "PASTA_PROIBIDA não achada (uma vez) no conferir_preparos.py — PARAR"
+_ns = {"re": re}
+exec(compile(_ast.Module(body=_no, type_ignores=[]), "conferir_preparos.py (PASTA_PROIBIDA)", "exec"), _ns)
+PASTA_PROIBIDA = _ns["PASTA_PROIBIDA"]
+MOTIVO_PASTA = "pasta proibida (estado, perfil, login, segredo, sessão, terceiros)"
+
+
 def tirar(rel, motivo):
     p = longo(D, rel)
     if os.path.exists(p):
@@ -109,6 +133,20 @@ for a in ti["arquivos"]:
         cont["nome reservado do Windows (fora)"] += 1; continue
     if rel in ja_fora:
         cont["mantido fora (exclusão anterior)"] += 1; continue
+    if rel in FORA_DEC:
+        if rel in por:
+            tirar(rel, FORA_DEC[rel])
+        else:
+            local.setdefault(FORA_DEC[rel], []).append(rel); novos_fora[FORA_DEC[rel]] += 1
+        cont["fora (acompanhamento só no privado)"] += 1; continue
+    if rel in MANTER:
+        ant = por.get(rel)
+        if not ant or ant["sha256"] != MANTER[rel]["sha256_publicado"]:
+            raise SystemExit("manter a versão pública de %s: o índice não tem o sha256 publicado da decisão — PARAR" % rel)
+        cont["mantida a versão pública (acompanhamento só no privado)"] += 1; continue
+    if rel not in por and any(PASTA_PROIBIDA.match(c) for c in rel.split("/")[:-1]):
+        local.setdefault(MOTIVO_PASTA, []).append(rel); novos_fora[MOTIVO_PASTA] += 1
+        cont["fora (pasta proibida)"] += 1; continue
     b = open(longo(T, rel), "rb").read()
     assert hashlib.sha256(b).hexdigest() == a["sha256"] and len(b) == a["bytes"], ("a rodada não confere", rel)
     ant = por.get(rel)
