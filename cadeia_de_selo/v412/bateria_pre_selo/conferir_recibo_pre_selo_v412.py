@@ -1,11 +1,12 @@
 # -*- coding: utf-8 -*-
-# [A ADAPTAR v412] SUBIDA MECANICA DE ROTULO (v411->v412) do molde v411/bateria_pre_selo/conferir_recibo_pre_selo_v411.py; o CORPO e' o da v411 (versao SEM modulo novo, registro com funcao h0dn_bg1_v411): o que depende de bundle nao vazio se adapta pelo molde v410/v409; nada rodou; ver bump/bateria_pre_selo__conferir_recibo_pre_selo_v412.py.diff
+# [ADAPTADO v412, 19/11/2026, claude-site-custodia (construtor), a serviço da gerência c1] molde v411 (o corpo: entradas e saida em OUTB, lido do delta) com os rotulos da v412 (o anterior = v412\base_v411, a copia de bytes da v411 selada; pinos de v411\); caso COM modulo como a v410: nada aqui depende do bundle. (Revisao de 19/11: o texto dizia v411\base_v411, que nao existe.)
+#   Mais: o esboco e' o R3.6 (pino esboco_R3_6); o controle «selo anterior errado» usa a v410, guardada em v411\base_v410 (a subida deixara v411\base_v409, que nao existe); o delta lido e' o vigente, delta_v412_r7.py (o delta_v412.py, do contrato R4, nao carrega com o bundle de hoje).
 # [ADAPTADO v411, 12/11/2026, claude-construtor-v411 (retomada, fork B)] o controle «selo anterior errado» com a v409 (v410\base_v409; a subida deixara v410\base_v408, que nao existe); o anterior = v411\base_v410; esboco e bateria lidos dos pinos da v410; as entradas e a saida em OUTB (no ensaio do topo proposto, a pasta de ensaio)
-# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida de versao a versao) molde v411/bateria_pre_selo/conferir_recibo_pre_selo_v411.py (rotulos subidos por _bump_copia_v412.py; diff em bump/). Adaptado (v412, 12/11/2026, fork B): o controle negativo «selo anterior errado» usa o selo da versao ANTES da anterior: na v412 e' a v409, guardada em v411\base_v409
-# (a subida mecanica deixara `v411\base_v408`, que nao existe); o controle chama-se selo_anterior_e_o_da_v409_nao_o_pinado. O resto nao depende de bundle nem de contagem de modulos (tudo e' LIDO do recibo, dos pinos e da producao).
+# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida de versao a versao) molde v410/bateria_pre_selo/conferir_recibo_pre_selo_v410.py (rotulos subidos por _bump_copia_v411.py; diff em bump/). Adaptado (v411, 12/11/2026, fork B): o controle negativo «selo anterior errado» usa o selo da versao ANTES da anterior: na v411 e' a v409, guardada em v410\base_v409
+# (a subida mecanica deixara `v410\base_v408`, que nao existe); o controle chama-se selo_anterior_e_o_da_v409_nao_o_pinado. O resto nao depende de bundle nem de contagem de modulos (tudo e' LIDO do recibo, dos pinos e da producao).
 """conferir_recibo_pre_selo_v412.py -- SO LEITURA. Confere o recibo pre_selo do ensaio (ensaio_1) PELO MESMO CAMINHO que o B(n) pos_selo da v412 usara:
-conferir_recibo_pre_selo(...) do esboco R3.5 contra a Bancada de PRODUCAO (estado_anterior, so leitura), com o sha do recibo pinado, o selo e o manifesto do kernel da v411
-(--selo-anterior / --kernel-manifesto-anterior: as copias de bytes de v412/base_v411) e SEM cadeia de selos (nao ha salto: a Bancada pina a v411 e o Nos e a v411).
+conferir_recibo_pre_selo(...) do esboco R3.6 (a funcao e' a da R3.5: pelo RESULTADO_R3_6.md, so' verificar_kernel_recibo difere) contra a Bancada de PRODUCAO (estado_anterior, so leitura), com o sha do recibo pinado, o selo e o manifesto do kernel da v411
+(--selo-anterior / --kernel-manifesto-anterior: as copias de bytes de v412/base_v411) e SEM cadeia de selos (nao ha salto: a Bancada pina a v411 e o ensaio leu o Nos na v411).
 ja_sincronizada=False: no B(n) o Nos sera a v412 e a Bancada ainda pinara a v411. Alem da funcao do esboco, repete por script cada condicao da regra (nome, observado, esperado)
 e roda cinco controles negativos (recibo adulterado / pino errado), que a funcao do esboco tem de recusar. Esboco e bateria sao os PINADOS (path e sha256 lidos dos pinos, conferidos
 contra o disco). Nada e' escrito na producao nem no Nos; so' grava conferencia_pelo_esboco_v412.json ao lado do ensaio e as copias adulteradas em C:\\t\\vb23\\ctl.
@@ -25,9 +26,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 V = os.path.dirname(HERE)                                   # ...\cadeia_de_selo\v412
 V14 = os.path.join(os.path.dirname(V), "v411")
 def _saida_pre_selo():
-    """(v412) onde a bateria grava: no ensaio do topo proposto (V412_ENSAIO_TOPO_PROPOSTO=1, lido pelo delta_v412) a pasta de ensaio, fora de work; no real, esta pasta e v412\\ (como na v411)."""
+    """(v412) onde a bateria grava, lido do delta VIGENTE (delta_v412_r7.py, o do candidato selado): o caminho do ensaio do topo proposto e' o herdado da v411, mas o delta da v412 fixa
+    ENSAIO_TOPO_PROPOSTO=False e SAIDA = a pasta da cadeia; logo, esta pasta e v412\\ (como na v411)."""
     import importlib.util as _u
-    _s = _u.spec_from_file_location("delta_v412_pre_selo", os.path.join(V, "delta_v412.py")); _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
+    _s = _u.spec_from_file_location("delta_v412_r7_pre_selo", os.path.join(V, "delta_v412_r7.py")); _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
     return (os.path.join(_m.SAIDA, "bateria_pre_selo") if _m.ENSAIO_TOPO_PROPOSTO else HERE), _m.SAIDA, _m
 
 
@@ -44,17 +46,17 @@ def lj(p):
     return json.load(open(p, encoding="utf-8"))
 
 
-# os pinos do esboco R3.5 e da bateria da v411: path e sha256 LIDOS dos pinos e conferidos contra o disco
+# os pinos do esboco R3.6 e da bateria da v411: path e sha256 LIDOS dos pinos e conferidos contra o disco
 pbn = lj(os.path.join(V14, "PINOS_BN_v411.json"))
 pbat = lj(os.path.join(V14, "bateria_pos_selo", "PINOS_BATERIA_v411.json"))
-ESB, ESB_SHA = pbn["esboco_R3_5"]["path"], pbn["esboco_R3_5"]["sha256"]
+ESB, ESB_SHA = pbn["esboco_R3_6"]["path"], pbn["esboco_R3_6"]["sha256"]
 BAT, BAT_SHA = pbat["bateria"]["path"], pbat["bateria"]["sha256"]
-assert sha(ESB) == ESB_SHA, "o esboco R3.5 em disco nao e o pinado"
+assert sha(ESB) == ESB_SHA, "o esboco R3.6 em disco nao e o pinado"
 assert sha(BAT) == BAT_SHA, "a bateria da v411 em disco nao e a pinada"
 
-spec = importlib.util.spec_from_file_location("sincronizar_bancada_r35", ESB)
+spec = importlib.util.spec_from_file_location("sincronizar_bancada_r36", ESB)
 MOD = importlib.util.module_from_spec(spec)
-sys.modules["sincronizar_bancada_r35"] = MOD
+sys.modules["sincronizar_bancada_r36"] = MOD
 spec.loader.exec_module(MOD)
 
 ENS = os.path.join(OUTB, "ensaio_1")
@@ -70,9 +72,9 @@ rc_lancador = int([l for l in out_txt if l.startswith("ETAPA1_RC=")][-1].split("
 
 SELO_ANT = os.path.join(V, "base_v411", "um_absoluto_selo.json")
 KM_ANT = os.path.join(V, "base_v411", "tgl_kernel_proof_manifest.json")
-SELO_V409 = os.path.join(V14, "base_v409", "um_absoluto_selo.json")      # o selo da versao ANTES da anterior (a v409, guardada em v411\base_v409): o controle negativo "selo anterior errado"
-KM_V409 = os.path.join(V14, "base_v409", "tgl_kernel_proof_manifest.json")
-assert os.path.isfile(SELO_V409) and os.path.isfile(KM_V409), "a base v409 (o selo da versao antes da anterior) nao esta em v411\\base_v409"
+SELO_V410 = os.path.join(V14, "base_v410", "um_absoluto_selo.json")      # o selo da versao ANTES da anterior (a v410, guardada em v411\base_v410): o controle negativo "selo anterior errado"
+KM_V410 = os.path.join(V14, "base_v410", "tgl_kernel_proof_manifest.json")
+assert os.path.isfile(SELO_V410) and os.path.isfile(KM_V410), "a base v410 (o selo da versao antes da anterior) nao esta em v411\\base_v410"
 
 canon, _pin = MOD.carregar_canonical(MOD.PRODUCAO)
 ant = MOD.estado_anterior(MOD.PRODUCAO, canon)      # so leitura da producao, como o B(n) faz
@@ -150,8 +152,8 @@ def controle(nome, esperado_prefixo, ok_recusou, recusa_txt):
 
 ok, rec_t, _ = conferir(RP, "0" * 64, SELO_ANT, KM_ANT)
 controle("sha_do_recibo_errado", "RECIBO_PRE_SELO_SHA_DIVERGE", ok, rec_t)
-ok, rec_t, _ = conferir(RP, RSHA, SELO_V409, KM_V409)
-controle("selo_anterior_e_o_da_v409_nao_o_pinado", "SELO_ANTERIOR_NAO_E_O_PINADO", ok, rec_t)
+ok, rec_t, _ = conferir(RP, RSHA, SELO_V410, KM_V410)
+controle("selo_anterior_e_o_da_v410_nao_o_pinado", "SELO_ANTERIOR_NAO_E_O_PINADO", ok, rec_t)
 
 
 def mutado(nome, fn):
@@ -188,7 +190,7 @@ controle("um_py_do_recibo_nao_e_o_pinado", "RECIBO_PRE_SELO_NAO_CORRESPONDE", ok
 
 motivos = [c["nome"] + ": observado %r, esperado %r" % (c["observado"], c["esperado"]) for c in checks if not c["ok"]]
 if not aceito:
-    motivos.append("conferir_recibo_pre_selo do esboco R3.5 RECUSOU: %s" % recusa)
+    motivos.append("conferir_recibo_pre_selo do esboco R3.6 RECUSOU: %s" % recusa)
 motivos += ["controle negativo nao recusou como esperado: " + c["nome"] for c in controles if not c["como_esperado"]]
 utilizavel = (not motivos)
 
@@ -200,7 +202,7 @@ if res is not None:
 
 conf = {
     "contrato": "CONFERENCIA_PELO_ESBOCO_RECIBO_PRE_SELO_v412",
-    "como": ("conferir_recibo_pre_selo do esboco R3.5 com ja_sincronizada=False (no B(n) da v412 o Nos sera a v412 e a Bancada ainda pinara a v411), sem cadeia de selos, "
+    "como": ("conferir_recibo_pre_selo do esboco R3.6 com ja_sincronizada=False (no B(n) da v412 o Nos sera a v412 e a Bancada ainda pinara a v411), sem cadeia de selos, "
              "selo e manifesto do kernel anteriores = copias de bytes v412/base_v411; producao so lida"),
     "script": {"path": os.path.abspath(__file__), "sha256": sha(os.path.abspath(__file__))},
     "esboco": {"path": ESB, "sha256": ESB_SHA, "revisao": getattr(MOD, "REVISAO", None)},

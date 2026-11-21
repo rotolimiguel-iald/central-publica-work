@@ -1,10 +1,12 @@
-# [A ADAPTAR v412] SUBIDA MECANICA DE ROTULO (v411->v412) do molde v411/bancada_B3_servico/recibo_religamento_v411.py; o CORPO e' o da v411 (versao SEM modulo novo, registro com funcao h0dn_bg1_v411): o que depende de bundle nao vazio se adapta pelo molde v410/v409; nada rodou; ver bump/bancada_B3_servico__recibo_religamento_v412.py.diff
-# [ADAPTADO v411, 12/11/2026, claude-construtor-v411 (retomada, fork B)] a ORDEM da v411 e' a fala do operador de 12/11/2026 (OPERADOR_12nov_otimo_vamos_rodar_tudo_pode_abrir_chegou_a_hora_da_v411_verbatim.txt; D169): o arquivo e' so' a fala, que e' LIDA inteira do arquivo (nunca digitada), o sha16 calculado na hora, a data 12/11/2026 no AUT; o resto do corpo (o passo B20, o recibo do religamento da v410 como ultimo conhecido, as chaves do recibo REAL da v410) ja' era o certo: nada de bundle nem de hash digitado
-# (historico: o molde e' v411/bancada_B3_servico/recibo_religamento_v411.py, adaptado na v411 a ordem da v411; a copia subiu por rotulo em _bump_copia_v412.py, diff em bump/; o corpo vem da adaptacao da v408 [fork C], conferido de versao a versao; na v412 so' a ORDEM muda, e as datas das ordens anteriores nao ficam no script porque o conferidor estatico as recusa)
+# [ADAPTADO v412, 19/11/2026, claude-site-custodia (construtor), a servico da gerencia c1] sobre a subida mecanica de rotulo v411 -> v412 (a copia de bytes dela fica ao lado: recibo_religamento_v412.py.bak_20261119_bump). A ORDEM da v412 e' a autorizacao do operador ao ciclo da Bancada, registrada no evento 1687 do quadro (AVISO_AUTORIZACAO_RECEBIDA, v412, F0.6):
+# a subida mecanica apontava para um arquivo de fala com o rotulo v412 que NAO existe; agora o evento e' lido do livro do quadro pela seq, o recibo da resposta e' o arquivo que o evento nomeia, conferido pelo sha256 que o evento registra, e a resposta inteira, o sha16 do recibo e a data do evento sao LIDOS na hora (nada digitado).
+# Ao lado do evento 1687 (que segue conferido inteiro, sem nada afrouxado), a ORDEM DIRETA do operador do mesmo dia, a fala que manda executar o evento 1687 (o arquivo em work\iald_v412_20261119\bench e' so' a fala): lida inteira do arquivo, o sha16 calculado na hora; a fala tem de nomear o evento e a v412, e a fala inteira e o sha16 tem de estar no texto passado, que o recibo guarda em autorizacao_do_operador.
+# O resto do corpo e' o do molde com os rotulos subidos, conferido linha a linha (o passo B21, a geracao anterior lida do recibo do B(n) da v411, a versao servida v412, o deployment B<n>-v412-<data>-R1 do APLICAR, as chaves do recibo REAL da v411): nada de bundle nem de hash digitado.
+# (historico: o molde e' v411/bancada_B3_servico/recibo_religamento_v411.py, cujo corpo vem da adaptacao da v408 [fork C], conferido de versao a versao; as datas das ordens anteriores nao ficam no script porque o conferidor estatico as recusa; diffs desta adaptacao em v412/revisao_19nov/)
 # O resto (geracao B<n> lida do recibo do B(n), deployment B<n>-v412-<data>-R1, versao servida v412, manifesto e um.py conferidos) e' generico e nao tem bundle, contagem de modulos nem hash digitado.
 """10-ter da v412: recibo do religamento do servico da Bancada Um, no molde do recibo_religamento_v411.py + completar_recibos.py.
 Confere a identidade servida contra o Nos (sha do um.py lido na hora) e contra o recibo do 10-bis (manifesto novo lido do arquivo). Passo da Bancada: B21 (a producao pinava B20-v411-20261113-R1); o deployment servido tem de ser o que o APLICAR deixou (B21-v412-<data>-R1, lido do recibo do B(n)).
-A autorizacao e' a ORDEM da v412, do operador, de 12/11/2026 (a ordem de abrir e a ordem da v412, D169; a fala inteira e' lida do arquivo e conferida contra o texto passado pelo orquestrador)."""
+A autorizacao e' a do operador ao ciclo da Bancada, de 19/11/2026 (evento 1687 do quadro: a resposta e' lida do recibo que o evento nomeia e conferida contra o texto passado pela gerencia), citada ao lado da ordem direta do operador do mesmo dia (a fala lida do arquivo)."""
 import datetime
 import glob
 import hashlib
@@ -17,13 +19,47 @@ import urllib.request
 D = os.path.dirname(os.path.abspath(__file__))
 AUT = os.environ.get("V412_AUTORIZACAO_OPERADOR", "").strip()
 assert AUT, "defina V412_AUTORIZACAO_OPERADOR com a ordem do operador que cobre este ato (data e texto): o script nao presume autorizacao"
-# a autorizacao tem de ser a ORDEM da v412, de 12/11/2026 (a ordem de abrir e a ordem da v412, D169; nao a da v411 nem as anteriores): o sha16 da fala vem do ARQUIVO lido agora (nunca digitado), a fala INTEIRA e' lida do arquivo
-# (o arquivo e' so' a fala do operador) e tem de estar no texto passado pelo orquestrador, com a data
-ORDEM = os.path.join(D, "..", "..", "..", "cunhagens_13out", "OPERADOR_12nov_otimo_vamos_rodar_tudo_pode_abrir_chegou_a_hora_da_v412_verbatim.txt")
+# a autorizacao tem de ser a do operador ao ciclo da Bancada da v412 (o evento 1687, AVISO_AUTORIZACAO_RECEBIDA, F0.6; nao a ordem da v411 nem as anteriores): o evento e' LIDO do livro do quadro pela seq; o recibo da resposta e' o arquivo que o evento
+# nomeia, conferido pelo sha256 que o evento registra; a resposta inteira, o sha16 do recibo, a data do evento e o numero dele (lidos agora, nunca digitados) tem de estar no texto passado pela gerencia
+QUADRO = r"C:\IALD\PROGRAMA_IALD\eventos.jsonl"
+SEQ_ORDEM = 1687
+
+
+def evento(seq):
+    """o evento `seq` do livro do quadro, lido agora: uma e so' uma linha com essa seq (linha que nao le como JSON nao conta)."""
+    achados = []
+    with open(QUADRO, encoding="utf-8") as fh:
+        for linha in fh:
+            linha = linha.strip()
+            if not linha.startswith("{"):
+                continue
+            try:
+                e_ = json.loads(linha)
+            except ValueError:
+                continue
+            if e_.get("seq") == seq:
+                achados.append(e_)
+    assert len(achados) == 1, ("o evento %r nao esta uma (e so' uma) vez no livro do quadro" % (seq,), len(achados))
+    return achados[0]
+
+
+EV = evento(SEQ_ORDEM)
+DD = EV.get("dados") or {}
+assert EV.get("tipo") == "AVISO_AUTORIZACAO_RECEBIDA" and DD.get("versao") == "v412" and DD.get("unidade") == "F0.6" and DD.get("recibo") and DD.get("sha256"), ("o evento %d nao e' o aviso da autorizacao do operador ao ciclo da Bancada da v412 (F0.6)" % SEQ_ORDEM, EV.get("tipo"), DD.get("versao"), DD.get("unidade"))
+ORDEM = DD["recibo"]   # o recibo da resposta do operador: o arquivo que o evento nomeia (lido do evento, nunca digitado aqui)
 ORDEM_BYTES = open(ORDEM, "rb").read()
+assert hashlib.sha256(ORDEM_BYTES).hexdigest() == DD["sha256"], "o recibo da resposta do operador diverge do sha256 que o evento %d registra" % SEQ_ORDEM
 ORDEM_SHA16 = hashlib.sha256(ORDEM_BYTES).hexdigest()[:16]
-FRASE_DA_ORDEM = ORDEM_BYTES.decode("utf-8").strip()   # a fala inteira, LIDA do arquivo (nunca digitada aqui)
-assert FRASE_DA_ORDEM in ORDEM_BYTES.decode("utf-8") and len(FRASE_DA_ORDEM) >= 20 and FRASE_DA_ORDEM in AUT and ORDEM_SHA16 in AUT and "12/11/2026" in AUT, "a autorizacao passada nao e' a ordem do operador de 12/11/2026 (a ordem da v412: o sha16 da fala lido do arquivo e a fala inteira no texto, com a data)"
+FRASE_DA_ORDEM = str(json.loads(ORDEM_BYTES.decode("utf-8"))["bench"]["answer"]).strip()   # a resposta inteira do operador, LIDA do recibo (nunca digitada aqui)
+ORDEM_DATA = "%s/%s/%s" % (EV["quando"][8:10], EV["quando"][5:7], EV["quando"][0:4])   # a data do evento, lida do livro
+assert FRASE_DA_ORDEM in ORDEM_BYTES.decode("utf-8") and len(FRASE_DA_ORDEM) >= 20 and FRASE_DA_ORDEM in AUT and ORDEM_SHA16 in AUT and ORDEM_DATA in AUT and ("evento %d" % SEQ_ORDEM) in AUT, "a autorizacao passada nao e' a do operador ao ciclo da Bancada (o evento %d: o sha16 do recibo lido do arquivo, a resposta inteira, a data e o numero do evento no texto)" % SEQ_ORDEM
+# a ORDEM DIRETA do operador, do mesmo dia, citada AO LADO do evento (nao o substitui: a conferencia do evento, acima, segue inteira): o arquivo e' so' a fala, LIDA inteira (nunca digitada aqui), e o sha16 sai do arquivo;
+# a fala tem de nomear o mesmo evento e a v412, e a fala inteira e o sha16 tem de estar no texto passado pela gerencia
+ORDEM_DIRETA = os.path.join(D, "..", "..", "..", "iald_v412_20261119", "bench", "OPERADOR_19nov_execute_o_evento_1687_e_devolva_o_recibo_da_B21_verbatim.txt")
+ORDEM_DIRETA_BYTES = open(ORDEM_DIRETA, "rb").read()
+ORDEM_DIRETA_SHA16 = hashlib.sha256(ORDEM_DIRETA_BYTES).hexdigest()[:16]
+FALA_DIRETA = ORDEM_DIRETA_BYTES.decode("utf-8").strip()   # a fala inteira da ordem direta, LIDA do arquivo (nunca digitada aqui)
+assert len(FALA_DIRETA) >= 20 and ("evento %d" % SEQ_ORDEM) in FALA_DIRETA and "v412" in FALA_DIRETA and FALA_DIRETA in AUT and ORDEM_DIRETA_SHA16 in AUT, "a autorizacao passada nao cita a ordem direta do operador ao lado do evento %d (a fala inteira, lida do arquivo, e o sha16 dele no texto; a fala tem de nomear o evento e a v412)" % SEQ_ORDEM
 NOS = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós"
 um_sha = hashlib.sha256(open(os.path.join(NOS, "um.py"), "rb").read()).hexdigest()
 rb = sorted(glob.glob(os.path.join(D, "..", "bancada_B3", "RECIBO_SINCRONIZACAO_v412_*.json")))

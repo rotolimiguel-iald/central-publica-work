@@ -4,7 +4,7 @@
 observados nos `#print axioms` do log — recibo. «trio» = `[propext, Classical.choice, Quot.sound]` em todos os
 teoremas do arquivo; exceções nomeadas. Hashes computados na hora, não de memória.]
 
-## As onze pedras (RC 0, sem sorry, sem axioma novo)
+## As quinze pedras (RC 0, sem sorry, sem axioma novo)
 
 1. **OResumoEPsiBit** — o resumo da leitura é exato e mora na fronteira: a soma lida inteira se obtém das células
    da fronteira (perda zero), e a parede existe (há fórmula cuja fronteira é o universo). —
@@ -51,6 +51,32 @@ teoremas do arquivo; exceções nomeadas. Hashes computados na hora, não de mem
     núcleo do operador do custo); a coordenada no Nome passa pela trava sem mudar em todo tempo; a leitura tende
     ao Nome; e a conta é reconhecida como a carga. —
     `1ee6e6383f23b656022611eaf7dc3a422e4c37ad16af440eaf078476b9109d33` — trio — `RESULTADO_AIdentidadePreservada.json`
+12. **APropostaDaTensao** — a proposta nasce da tensão: `SAT φ` sse existe um valor do nome partilhado sob o qual
+    o resíduo é satisfazível; nos dois blocos, sob o mesmo valor; a tensão é o par (os dois lados admitem os dois
+    valores); e a irresolúvel é o inominado (um bloco força, o outro nega — UNSAT). —
+    `95be88472a0609d8cd15a7e0dacbee2d44c75a16fb30aed479d9a7ca32557ef7` — trio; `restringe`/`estende` sem axiomas;
+    `a_tensao_irresoluvel_e_o_inominado` só `[propext]` — `RESULTADO_APropostaDaTensao.json`
+13. **ONomeEBeta** — o nome é β = α·√e: a constante da estrutura fina vezes o radical entrópico, tipada no kernel
+    por `TGLCoupling` (`TheSameBetaReadsThreeFaces`); o nome é anterior a toda fórmula; e a resolução da tensão é
+    pelo passo do nome (`1 − β`, `k > n·ln 2 / β`) para toda fórmula. —
+    `fa026cb786d27291bce8b85e37568d3b800b90a6aaf9ff26921928e808d57c76` — trio — `RESULTADO_ONomeEBeta.json`
+14. **APonteDeCookLevin** — a máquina da casa roda na fita: depois de `|φ|` passos o registro tem exatamente o custo
+    da atribuição e os movimentos são exatamente as letras da fórmula na fita (literais + um terminador por
+    cláusula); a decisão é a mesma da máquina da casa; a ponte é polinomial de grau 1 na entrada. Cook–Levin entra
+    por citação; a ligação ao TM2 do Mathlib é a próxima construção. (Nota do laço: `List.get?` não existe nesta
+    versão — o acesso é `φ[c.pos]?`.) —
+    `0b95795836d2585429782d98e7934ad27411faa32266816b0f522f0f7e133e6e` — principais `[propext, Quot.sound]`;
+    quatro auxiliares só `[propext]` — `RESULTADO_APonteDeCookLevin.json`
+15. **APonteAoTM2** — a ponte ao modelo padrão do Mathlib: a verificação da casa lida da fita É a verificação da
+    casa; a fita tem exatamente as letras da irmã (pedra 14); a verificação é recursiva primitiva (`Primrec₂`),
+    logo Turing-computável (`Computable₂`); e o alvo que resta na régua do Instituto — a máquina TM2 polinomial —
+    fica nomeado [OPEN] como `ObjetivoTM2Polinomial` (nota honesta: o Mathlib só habita a identidade e tem a
+    composição `proof_wanted`). Auxiliares do laço: `o_bit_da_fita_e_o_da_casa`, `custo_zero_sse_toda_satisfeita`,
+    `beq_option_agree` (a ponte das duas instâncias de `BEq (Option Bool)`), `passoLiteral_primrec`,
+    `passoClausula_primrec`. —
+    `82ab2c6c6c05a3c9b7b6fe244903b1442c44a09d6f9e55d48d78da95532eca0b` — RC 0; dentro do trio: os dois Primrec com
+    o trio; `o_bit`/`beq_option_agree` só `[propext]`; os outros três `[propext, Quot.sound]` —
+    `RESULTADO_APonteAoTM2.json`
 
 ## Sondas (não são candidatas; apoio formal)
 
@@ -70,5 +96,8 @@ teoremas do arquivo; exceções nomeadas. Hashes computados na hora, não de mem
 14. **NOTA_PADRAO_NEZERO_18nov.md** — nomear `(0 : Fin L)` numa assinatura pede a instância `[NeZero L]` (a
     `instOfNat` do núcleo a exige). Custou o laço da pedra 7. —
     `fdc4bc09a399c1274c0e526cf470b0a048325c2f96d91905e7e24120c8ec1e0f`
+15. **NOTA_GETELEM_19nov.md** — `List.get?` não existe nesta versão: o acesso opcional é `l[i]?`; a conversão é
+    `getElem?_eq_getElem` e o vazio é `getElem?_eq_none`. Custou o laço da pedra 14. —
+    `f72c41f024787d29f7caf2b32be0b5da89f84935c2b7b272f71c28a81b9c5e01`
 
 Sem sorry em nenhuma linha; axiomas nunca além do trio; os logs estão em `build\<nome>.log` no formato da casa.

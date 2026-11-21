@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-# [A ADAPTAR v412] SUBIDA MECANICA DE ROTULO (v411->v412) do molde v411/bateria_pre_selo/limpar_sandbox_vb22.py; o CORPO e' o da v411 (versao SEM modulo novo, registro com funcao h0dn_bg1_v411): o que depende de bundle nao vazio se adapta pelo molde v410/v409; nada rodou; ver bump/bateria_pre_selo__limpar_sandbox_vb23.py.diff
+# [ADAPTADO v412, 19/11/2026, claude-site-custodia (construtor), a serviço da gerência c1] molde v411 (o corpo: o recibo da limpeza em OUTB, lido do delta) com o sandbox curto da v412 (C:\t\vb23); nao depende de versao nem de modulo (como na v410);
+#   o delta lido e' o vigente, delta_v412_r7.py (o delta_v412.py, do contrato R4, nao carrega com o bundle de hoje); a nota herdada abaixo volta ao texto da v411 (a subida reescrevera as datas e os construtores).
 # [ADAPTADO v411, 12/11/2026, claude-construtor-v411 (retomada, fork B)] apaga so' C:\t\vb22 depois de provar que nao ha juncao nem link (nao depende de versao); o recibo da limpeza em OUTB (no ensaio do topo proposto, a pasta de ensaio)
 # [ADAPTADO v410, 06/11/2026, claude-construtor-v410] apaga so' C:\t\vb21 depois de provar que nao ha juncao nem link; nao depende de versao; conferido e adaptado em 06/11/2026 pelo fork B do claude-construtor-v410 (_adapt_forkB_*_v410.py)
-# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida em 05/11/2026 pelo fork B do claude-construtor-v411 e em 06/11/2026 pelo fork B do claude-construtor-v411, com os rotulos subidos; na v412, adaptado em 12/11/2026 pelo fork B do claude-construtor-v412, retomada) molde v411/bateria_pre_selo/limpar_sandbox_vb23.py (rotulos subidos por _bump_copia_v412.py; diff em bump/); conferido em 04/11/2026: o corpo nao depende de modulos nem de versao: apaga so' C:\t\vb23, depois de provar que nao ha juncao nem link
+# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida em 05/11/2026 pelo fork B do claude-construtor-v410 e em 06/11/2026 pelo fork B do claude-construtor-v410, com os rotulos subidos; na v411, adaptado em 12/11/2026 pelo fork B do claude-construtor-v411, retomada) molde v410/bateria_pre_selo/limpar_sandbox_vb22.py (rotulos subidos por _bump_copia_v411.py; diff em bump/); conferido em 04/11/2026: o corpo nao depende de modulos nem de versao: apaga so' C:\t\vb22, depois de provar que nao ha juncao nem link
 """limpar_sandbox_vb23.py -- apaga o sandbox curto C:\\t\\vb23 (so' o que a preparacao da v412 criou: fotografias, copias adulteradas do conferidor, scripts de leitura), DEPOIS de provar
 que nao ha juncao nem link simbolico dentro dele (um rmtree seguiria uma juncao para fora). Confere que a pasta-mae C:\\t nao perde nenhum outro filho. Grava LIMPEZA_SANDBOX_vb23.json ao lado.
 Recusa (SystemExit) se o caminho nao for exatamente C:\\t\\vb23, se achar qualquer juncao/link, ou se a pasta-mae mudar. uso: python -I -B -X utf8 limpar_sandbox_vb23.py"""
@@ -16,9 +17,10 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 V = os.path.dirname(HERE)
 def _saida_pre_selo():
-    """(v412) onde a bateria grava: no ensaio do topo proposto (V412_ENSAIO_TOPO_PROPOSTO=1, lido pelo delta_v412) a pasta de ensaio, fora de work; no real, esta pasta e v412\\ (como na v411)."""
+    """(v412) onde a bateria grava, lido do delta VIGENTE (delta_v412_r7.py, o do candidato selado): o caminho do ensaio do topo proposto e' o herdado da v411, mas o delta da v412 fixa
+    ENSAIO_TOPO_PROPOSTO=False, SAIDA = a pasta da cadeia e MARCA_ENSAIO = {}; logo, esta pasta e v412\\ (como na v411)."""
     import importlib.util as _u
-    _s = _u.spec_from_file_location("delta_v412_pre_selo", os.path.join(V, "delta_v412.py")); _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
+    _s = _u.spec_from_file_location("delta_v412_r7_pre_selo", os.path.join(V, "delta_v412_r7.py")); _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
     return (os.path.join(_m.SAIDA, "bateria_pre_selo") if _m.ENSAIO_TOPO_PROPOSTO else HERE), _m.SAIDA, _m
 
 

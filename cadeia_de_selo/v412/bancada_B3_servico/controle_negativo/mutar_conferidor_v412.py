@@ -1,24 +1,25 @@
 # -*- coding: utf-8 -*-
-# [A ADAPTAR v412] SUBIDA MECANICA DE ROTULO (v411->v412) do molde v411/bancada_B3_servico/controle_negativo/mutar_conferidor_v411.py; o CORPO e' o da v411 (versao SEM modulo novo, registro com funcao h0dn_bg1_v411): o que depende de bundle nao vazio se adapta pelo molde v410/v409; nada rodou; ver bump/bancada_B3_servico__controle_negativo__mutar_conferidor_v412.py.diff
-# [ADAPTADO v411, 12/11/2026, claude-construtor-v411 (retomada, fork B)] a ORDEM da v411 (12/11/2026): M4, M5 (a data da ordem da v410, 06/11/2026, de volta no script) e M6 (o nome da fala de 12/11 com um rotulo enfiado) e as condicoes esperadas com o texto novo do conferidor; a copia do conferidor roda sem a variavel do ensaio (grava so' na pasta temporaria); no ensaio do topo proposto o resultado vai a pasta de ensaio
-# [ADAPTADO v410, 06/11/2026, claude-construtor-v410] controle negativo do conferidor do servico: M4 a M6 sobre a ORDEM da v410 (06/11/2026); M5 com a data da ordem da v409 (05/11/2026); conferido e adaptado em 06/11/2026 pelo fork B do claude-construtor-v410 (_adapt_forkB_*_v410.py)
-# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida de versao a versao) molde v411/bancada_B3_servico/controle_negativo/mutar_conferidor_v411.py (rotulos subidos por _bump_copia_v412.py; diff em bump/). Adaptado (v412, 12/11/2026, fork B): M4 e M6 falam da ORDEM da v412 (fala de 12/11); M5 volta a data da autorizacao anterior (06/11/2026, a da v411) como texto; o sandbox curto C:\t\vb23 que esta corrida cria
-# so' para as pastas temporarias e' REMOVIDO no fim se ficou vazio (o molde o deixava vazio, e o B(n) pre-selo recusa rodar com C:\t\vb23 existente: a ordem das etapas da cadeia ficava refem disso); o resultado registra isso em `sandbox_curto`.
-"""mutar_conferidor_v412.py -- CONTROLE NEGATIVO do conferidor estatico (conferir_exigencias_servico_v412.py). NADA do servico e' executado e nenhum script real e' alterado.
-Adaptado em 04/11/2026 da v411 (que o herdou da v406): cada mutacao roda SOZINHA numa pasta TEMPORARIA nova (copia dos tres scripts derivados da v412 + a mutacao + uma copia do conferidor apontada para elas); antes, o controle sem mutacao (os tres scripts reais) tem de dar rc 0,
+# [ADAPTADO v412, 19/11/2026, claude-site-custodia (construtor), a servico da gerencia c1] sobre a subida mecanica de rotulo v411 -> v412 (a copia de bytes dela fica ao lado: mutar_conferidor_v412.py.bak_20261119_bump), reapontado ao conferir_exigencias_servico_v412.py adaptado em 19/11/2026:
+# M4 tira a conferencia da ordem do evento (o assert com a resposta e o ORDEM_SHA16), e a condicao esperada e' a do nome novo ("a ordem de ..."); M5 poe no recibo do religamento a data da ordem da v411 (12/11/2026); M6 enfia um rotulo no nome do arquivo da ORDEM DIRETA que o recibo da parada abre (o nome e' lido do texto do script, nunca digitado aqui).
+# M1, M2 e M3 seguem como estavam (os alvos foram conferidos no texto dos scripts adaptados). Sem o delta (o modo de ensaio do topo proposto era da v411): o resultado vai sempre ao lado. Exige V412_AUTORIZACAO_OPERADOR no ambiente (o MESMO texto que a gerencia passa aos recibos):
+# sem ele o controle sem mutacao reprova no AUT e nada se prova. A copia do conferidor que termina sem gravar a saida e' falha VISIVEL, com o stderr dela (antes era um traceback do json.load).
+# (historico: molde v411/bancada_B3_servico/controle_negativo/mutar_conferidor_v411.py, que herdou o corpo da v410 e da v406; da v411 vem a remocao, no fim, do sandbox curto C:\t\vb23 que esta corrida cria, se ficou vazio: o B(n) pre-selo recusa rodar com ele existente)
+"""mutar_conferidor_v412.py -- CONTROLE NEGATIVO do conferidor (conferir_exigencias_servico_v412.py). NADA do servico e' executado e nenhum script real e' alterado.
+Cada mutacao roda SOZINHA numa pasta TEMPORARIA nova (copia dos tres scripts derivados da v412 + a mutacao + uma copia do conferidor apontada para elas); antes, o controle sem mutacao (os tres scripts reais) tem de dar rc 0,
 e depois o conferidor tem de FALHAR (rc 1) em cada mutacao, e a condicao que falha tem de ser a que aquela mutacao fere:
   M1  recibo_parada_v412.py      : o `assert AUT` passa para DEPOIS da criacao do socket (E/S antes da exigencia da autorizacao);
   M2  recibo_religamento_v412.py : a leitura da variavel de ambiente volta a V411_AUTORIZACAO_OPERADOR (nome da versao anterior sobrando);
   M3  evento_c1_b3_v412.py       : o `assert os.path.isfile(ESP)` passa para o FIM, depois do subprocess.run que anota no quadro;
-  M4  recibo_parada_v412.py      : sai a conferencia da ordem de 12/11 (a ordem da v412: o assert com a fala e o ORDEM_SHA16): qualquer texto de autorizacao passaria;
-  M5  recibo_religamento_v412.py : volta a data da ordem anterior (06/11/2026, a da v411) como texto no script (autorizacao anterior sobrando).
-  M6  recibo_parada_v412.py      : o caminho do arquivo da fala de 12/11 vira um nome que NAO existe (um rotulo de versao enfiado no nome: o tipo de defeito que uma subida mecanica de rotulo introduz).
-Grava RESULTADO_CONTROLE_NEGATIVO_v412.json ao lado (no modo de ensaio do topo proposto, em <pasta de ensaio>\\bancada_B3_servico\\controle_negativo, fora de work; nao sobrescreve) com os diffs das mutacoes e as condicoes que falharam. Nao deixa nenhum script mutado em disco (as pastas temporarias somem).
-uso: python -I -B -X utf8 mutar_conferidor_v412.py   (a variavel V412_MUTAR_TEMP muda a pasta temporaria; o padrao e' o sandbox curto da cadeia, C:\\t\\vb23, que a cadeia limpa depois)"""
+  M4  recibo_parada_v412.py      : sai a conferencia da ordem do evento (o assert com a resposta, o ORDEM_SHA16, a data e o numero do evento): qualquer texto de autorizacao passaria;
+  M5  recibo_religamento_v412.py : volta como texto no script a data de uma ordem anterior (12/11/2026, a da v411);
+  M6  recibo_parada_v412.py      : o caminho do arquivo da ORDEM DIRETA vira um nome que NAO existe (um rotulo de versao enfiado no nome: o tipo de defeito que uma subida mecanica de rotulo introduz).
+Grava RESULTADO_CONTROLE_NEGATIVO_v412.json ao lado (nao sobrescreve) com os diffs das mutacoes e as condicoes que falharam. Nao deixa nenhum script mutado em disco (as pastas temporarias somem).
+uso: V412_AUTORIZACAO_OPERADOR=<o texto que a gerencia passa aos recibos> python -I -B -X utf8 mutar_conferidor_v412.py   (a variavel V412_MUTAR_TEMP muda a pasta temporaria; o padrao e' o sandbox curto da cadeia, C:\\t\\vb23, que a cadeia limpa depois)"""
 import difflib
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,6 +34,7 @@ V14 = os.path.join(os.path.dirname(V), "v411")
 sha = lambda b: hashlib.sha256(b).hexdigest()
 NOMES = ("evento_c1_b3_v412.py", "recibo_parada_v412.py", "recibo_religamento_v412.py")
 TEMP_DIR = os.environ.get("V412_MUTAR_TEMP") or "C:" + os.sep + "t" + os.sep + "vb23"   # o sandbox curto da cadeia (some ao sair do with)
+assert os.environ.get("V412_AUTORIZACAO_OPERADOR", "").strip(), "defina V412_AUTORIZACAO_OPERADOR com o MESMO texto que a gerencia passa aos recibos: sem ele o controle sem mutacao reprova no AUT do conferidor e nada se prova"
 
 
 def ler(p):
@@ -67,29 +69,32 @@ def m3(t):   # o assert do ESPERADOS no fim
     return t.replace(linha, "") + linha
 
 
-def m4(t):   # sai a conferencia da ordem de 12/11 (a ordem da v412)
+def m4(t):   # sai a conferencia da ordem do evento (o assert com a resposta, o ORDEM_SHA16, a data e o numero do evento)
     return t.replace(so_uma_linha(t, "assert FRASE_DA_ORDEM in ORDEM_BYTES"), "")
 
 
-def m5(t):   # a data da ordem anterior de volta, como texto
+def m5(t):   # a data de uma ordem anterior (a da v411) de volta, como texto
     a = '"""10-ter da v412'
     assert t.count(a) == 1
-    return t.replace(a, a + " (autorizacao de 06/11/2026)", 1)
+    return t.replace(a, a + " (autorizacao de 12/11/2026)", 1)
 
 
-def m6(t):   # o nome do arquivo da fala vira um inexistente (um rotulo de versao enfiado no nome), o tipo de defeito que uma subida mecanica de rotulo introduz
-    a = '"cunhagens_13out", "OPERADOR_12nov_otimo_vamos_rodar_tudo_pode_abrir_chegou_a_hora_da_v412_verbatim.txt")'   # (so' o caminho que o script ABRE)
-    assert t.count(a) == 1
-    return t.replace(a, a.replace("OPERADOR_12nov_", "OPERADOR_12nov_v412_"), 1)
+RX_DIRETA = re.compile(r'("iald_v412_20261119", "bench", ")(OPERADOR_\d\d[a-z]{3}_)([^"]*")')   # (so' o caminho que o script ABRE: ORDEM_DIRETA = os.path.join(D, ..., "bench", "<nome>"))
 
 
-# (nome, script, funcao, o pedaco do nome da condicao do conferidor que aquela mutacao fere)
+def m6(t):   # o nome do arquivo da ORDEM DIRETA vira um inexistente (um rotulo de versao enfiado no nome), o tipo de defeito que uma subida mecanica de rotulo introduz
+    achados = RX_DIRETA.findall(t)
+    assert len(achados) == 1, ("o caminho da ordem direta nao esta uma (e so' uma) vez no script", len(achados))
+    return RX_DIRETA.sub(lambda m_: m_.group(1) + m_.group(2) + "v412_" + m_.group(3), t, count=1)
+
+
+# (nome, script, funcao, o comeco do nome da condicao do conferidor que aquela mutacao fere)
 MUTACOES = [("M1_assert_AUT_depois_do_socket", "recibo_parada_v412.py", m1, "recibo_parada_v412.py: nenhuma chamada de E/S antes do assert AUT"),
             ("M2_nome_da_versao_anterior_na_variavel", "recibo_religamento_v412.py", m2, "recibo_religamento_v412.py: ha a atribuicao AUT"),
             ("M3_assert_do_ESPERADOS_depois_do_subprocess", "evento_c1_b3_v412.py", m3, "evento: assert os.path.isfile(ESP)"),
-            ("M4_sem_a_conferencia_da_ordem_de_12nov", "recibo_parada_v412.py", m4, "recibo_parada_v412.py: a ordem de 12/11 (a ordem da v412) e' conferida"),
-            ("M5_data_da_ordem_de_06nov_no_script", "recibo_religamento_v412.py", m5, "recibo_religamento_v412.py: nenhum texto, data ou hash de autorizacao anterior"),
-            ("M6_arquivo_da_fala_inexistente_no_caminho", "recibo_parada_v412.py", m6, "recibo_parada_v412.py: o arquivo da fala que o script abre (ORDEM) existe")]
+            ("M4_sem_a_conferencia_da_ordem_do_evento", "recibo_parada_v412.py", m4, "recibo_parada_v412.py: a ordem de "),
+            ("M5_data_da_ordem_da_v411_no_script", "recibo_religamento_v412.py", m5, "recibo_religamento_v412.py: nenhum texto, data ou hash de autorizacao anterior"),
+            ("M6_arquivo_da_ordem_direta_inexistente_no_caminho", "recibo_parada_v412.py", m6, "recibo_parada_v412.py: a ordem direta do operador e' citada")]
 CONF = ler(os.path.join(SRV, "conferir_exigencias_servico_v412.py"))
 a = "V = os.path.dirname(HERE)\n"
 assert CONF.count(a) == 1
@@ -106,9 +111,11 @@ def rodar(tmp, nome_do_script=None, novo=None):
     if nome_do_script:
         gravar(os.path.join(tmp, nome_do_script), novo)
     gravar(os.path.join(tmp, "conferir_mut.py"), CONF)
-    env_ = {k_: v_ for k_, v_ in os.environ.items() if k_ != "V412_ENSAIO_TOPO_PROPOSTO"}   # (v412) a copia do conferidor grava na pasta temporaria, nunca na de ensaio
-    r = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", os.path.join(tmp, "conferir_mut.py")], capture_output=True, text=True, encoding="utf-8", env=env_)
-    saida = json.load(open(os.path.join(tmp, "CONFERENCIA_EXIGENCIAS_SERVICO_v412.json"), encoding="utf-8"))
+    r = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", os.path.join(tmp, "conferir_mut.py")], capture_output=True, text=True, encoding="utf-8", env=dict(os.environ))   # (o AUT do ambiente vai a copia do conferidor; ela grava so' na pasta temporaria)
+    saida_p = os.path.join(tmp, "CONFERENCIA_EXIGENCIAS_SERVICO_v412.json")
+    if not os.path.isfile(saida_p):
+        raise SystemExit("a copia do conferidor terminou sem gravar a saida (rc %r) em %s; stderr: %s" % (r.returncode, tmp, (r.stderr or "")[-1500:]))
+    saida = json.load(open(saida_p, encoding="utf-8"))
     return r.returncode, [{"nome": x["nome"], "observado": x["observado"]} for x in saida["condicoes"] if not x["ok"]], saida["n_condicoes"], saida["n_condicoes_ok"]
 
 
@@ -138,10 +145,7 @@ res = {"contrato": "RESULTADO_CONTROLE_NEGATIVO_v412", "sandbox_curto": SANDBOX,
        "falhas_por_mutacao": {k: [f["nome"] for f in v["condicoes_que_falharam"]] for k, v in resultados.items()},
        "toda_mutacao_foi_pega": rc0 == 0 and all(v["pegou"] for v in resultados.values()),
        "diffs_das_mutacoes": diffs, "escopo": "nada do servico foi executado; nenhum script real foi alterado; as pastas temporarias foram apagadas; NOT_FALSIFIED nao e creditacao; o gate nao se move"}
-import importlib.util as _ilu
-_sp_dl = _ilu.spec_from_file_location("delta_v412_mutar", os.path.join(V, "delta_v412.py")); _DLM = _ilu.module_from_spec(_sp_dl); _sp_dl.loader.exec_module(_DLM)
-OUT_DIR = os.path.join(_DLM.SAIDA, "bancada_B3_servico", "controle_negativo") if _DLM.ENSAIO_TOPO_PROPOSTO else HERE   # (v412) no ensaio do topo proposto, a saida vai a pasta de ensaio
-os.makedirs(OUT_DIR, exist_ok=True); res.update(_DLM.MARCA_ENSAIO)
+OUT_DIR = HERE   # (v412) sem o delta: o modo de ensaio do topo proposto era da v411; o resultado vai sempre ao lado
 dest = os.path.join(OUT_DIR, "RESULTADO_CONTROLE_NEGATIVO_v412.json")
 if os.path.exists(dest):
     raise SystemExit("ja existe, nao sobrescrevo: " + dest)

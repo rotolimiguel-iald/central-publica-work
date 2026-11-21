@@ -1,17 +1,20 @@
 # -*- coding: utf-8 -*-
-# [A ADAPTAR v412] SUBIDA MECANICA DE ROTULO (v411->v412) do molde v411/bateria_pre_selo/gerar_pino_recibo_pre_selo_v411.py; o CORPO e' o da v411 (versao SEM modulo novo, registro com funcao h0dn_bg1_v411): o que depende de bundle nao vazio se adapta pelo molde v410/v409; nada rodou; ver bump/bateria_pre_selo__gerar_pino_recibo_pre_selo_v412.py.diff
+# [ADAPTADO v412, 19/11/2026, claude-site-custodia (construtor), a serviço da gerência c1] molde v411 (o corpo: entradas em OUTB, os dois JSON em OUTV, a marca do ensaio) com os rotulos da v412 (anterior = v411; pinos de v411\); caso COM modulo como a v410: nada aqui depende do bundle.
+#   Mais: o esboco e' o R3.6 (pino esboco_R3_6); o delta lido e' o vigente, delta_v412_r7.py (o delta_v412.py, do contrato R4, nao carrega com o bundle de hoje); os limites dizem que o T17 do pos_selo segue o caminho da versao COM pedra (contratos R3_2/R3_4).
+#   Revisao de 19/11 (gerencia c1; defeito herdado do molde): sai 1 se o pino nao e' utilizavel ou a producao nao esta' intacta (o molde saia 0); o recibo tem de ser DESTA rodada: o inicio_utc dele cai entre a fotografia antes e a depois.
 # [ADAPTADO v411, 12/11/2026, claude-construtor-v411 (retomada, fork B)] le tudo do recibo do ensaio, do stdout, dos pinos da v410 e das fotografias (nada de bundle); as entradas em OUTB e os dois JSON em OUTV (no real: bateria_pre_selo\ e v411\, como na v410; no ensaio do topo proposto: a pasta de ensaio, com a marca do ensaio)
 # [ADAPTADO v410, 06/11/2026, claude-construtor-v410] le tudo do recibo do ensaio, do stdout, dos pinos (os da v409) e das fotografias; nada de bundle; os nomes e rotulos v410/v409 conferidos no diff do bump; conferido e adaptado em 06/11/2026 pelo fork B do claude-construtor-v410 (_adapt_forkB_*_v410.py)
-# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida em 05/11/2026 pelo fork B do claude-construtor-v411 e em 06/11/2026 pelo fork B do claude-construtor-v411, com os rotulos subidos; na v412, adaptado em 12/11/2026 pelo fork B do claude-construtor-v412, retomada) molde v411/bateria_pre_selo/gerar_pino_recibo_pre_selo_v411.py (rotulos subidos por _bump_copia_v412.py; diff em bump/); conferido em 04/11/2026: a lista `esta_tarefa_escreveu_so_em` diz o que o rodar_bn_pre_selo_v412.sh escreve de fato;
+# (nota herdada da adaptacao da v408 [fork C, 04/11/2026], reconferida em 05/11/2026 pelo fork B do claude-construtor-v410 e em 06/11/2026 pelo fork B do claude-construtor-v410, com os rotulos subidos; na v411, adaptado em 12/11/2026 pelo fork B do claude-construtor-v411, retomada) molde v410/bateria_pre_selo/gerar_pino_recibo_pre_selo_v410.py (rotulos subidos por _bump_copia_v411.py; diff em bump/); conferido em 04/11/2026: a lista `esta_tarefa_escreveu_so_em` diz o que o rodar_bn_pre_selo_v411.sh escreve de fato;
 # O resto nao depende de bundle nem de contagem de modulos: tudo e' LIDO do recibo do ensaio, do stdout, dos pinos e das fotografias da producao.
 """gerar_pino_recibo_pre_selo_v412.py -- gera PINO_RECIBO_PRE_SELO_v412.json e PROVA_PRODUCAO_INTACTA_v412_pre_selo.json (em v412\\) a partir do recibo do ensaio, do stdout, do lancador,
 dos pinos do esboco e da bateria, da conferencia pelo esboco (conferencia_pelo_esboco_v412.json) e das fotografias da producao (antes / depois / final). TUDO LIDO dos arquivos, por script;
 nada digitado de memoria. Nao grava na Bancada, no Nos nem no tunel: escreve so' os dois JSON em v412\\ e copia as listas de arquivos para v412\\bateria_pre_selo\\prova_producao\\.
-Molde: v411\\bateria_pre_selo\\gerar_pino_recibo_pre_selo_v411.py (mesmas chaves do pino; aqui o ensaio PASSA e a regra e' aplicada pela funcao do proprio esboco).
+Molde: v411\\bateria_pre_selo\\gerar_pino_recibo_pre_selo_v411.py (o corpo; a v410, versao COM modulo novo, nao difere aqui; mesmas chaves do pino; aqui o ensaio PASSA e a regra e' aplicada pela funcao do proprio esboco).
 uso: python -I -B -X utf8 gerar_pino_recibo_pre_selo_v412.py <pasta das fotografias (C:\\t\\vb23\\snap)>"""
 import sys
 
 sys.dont_write_bytecode = True
+import datetime
 import glob
 import gzip
 import hashlib
@@ -27,9 +30,10 @@ V = os.path.dirname(HERE)
 V14 = os.path.join(os.path.dirname(V), "v411")
 SP = os.path.abspath(sys.argv[1])
 def _saida_pre_selo():
-    """(v412) onde a bateria grava: no ensaio do topo proposto (V412_ENSAIO_TOPO_PROPOSTO=1, lido pelo delta_v412) a pasta de ensaio, fora de work; no real, esta pasta e v412\\ (como na v411)."""
+    """(v412) onde a bateria grava, lido do delta VIGENTE (delta_v412_r7.py, o do candidato selado): o caminho do ensaio do topo proposto e' o herdado da v411, mas o delta da v412 fixa
+    ENSAIO_TOPO_PROPOSTO=False, SAIDA = a pasta da cadeia e MARCA_ENSAIO = {}; logo, esta pasta e v412\\ (como na v411)."""
     import importlib.util as _u
-    _s = _u.spec_from_file_location("delta_v412_pre_selo", os.path.join(V, "delta_v412.py")); _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
+    _s = _u.spec_from_file_location("delta_v412_r7_pre_selo", os.path.join(V, "delta_v412_r7.py")); _m = _u.module_from_spec(_s); _s.loader.exec_module(_m)
     return (os.path.join(_m.SAIDA, "bateria_pre_selo") if _m.ENSAIO_TOPO_PROPOSTO else HERE), _m.SAIDA, _m
 
 
@@ -57,7 +61,7 @@ STDOUT = os.path.join(OUTB, "etapa1_stdout.txt")
 LANC = os.path.join(HERE, "rodar_ensaio_1_pre_selo_v412.sh")
 pbn = lj(os.path.join(V14, "PINOS_BN_v411.json"))
 pbat = lj(os.path.join(V14, "bateria_pos_selo", "PINOS_BATERIA_v411.json"))
-ESB, ESB_SHA = pbn["esboco_R3_5"]["path"], pbn["esboco_R3_5"]["sha256"]
+ESB, ESB_SHA = pbn["esboco_R3_6"]["path"], pbn["esboco_R3_6"]["sha256"]
 BAT, BAT_SHA = pbat["bateria"]["path"], pbat["bateria"]["sha256"]
 assert sha(ESB) == ESB_SHA and sha(BAT) == BAT_SHA, "esboco ou bateria em disco diferem dos pinos"
 assert r["script_sha256"] == ESB_SHA and r["bateria"]["sha256"] == BAT_SHA, "o recibo nao foi gerado com o esboco/bateria pinados"
@@ -135,6 +139,14 @@ for i, c in enumerate(snaps["antes"][0]["chaves"]):
                    "sha256_depois": snaps["depois"][0]["chaves"][i]["sha256"], "sha256_final": snaps["final"][0]["chaves"][i]["sha256"], "igual_nas_tres": iguais})
 n_pyc = {rot: sum(1 for x in snaps[rot][1] if "__pycache__" in x[0] or x[0].endswith(".pyc")) for rot in ROT}
 tudo_igual = b_ban["lista_identica_antes_depois_final"] and b_nos["lista_identica_antes_depois_final"] and all(c["igual_nas_tres"] for c in chaves)
+# (revisao de 19/11) o recibo e' DESTA rodada: o inicio_utc dele cai entre a fotografia "antes" e a "depois" (instantes com fuso; as fotos tem resolucao de segundo, por isso o inicio e' truncado ao segundo)
+try:
+    _ini = datetime.datetime.fromisoformat(r["inicio_utc"]).replace(microsecond=0)
+    _f_antes, _f_depois = (datetime.datetime.strptime(snaps[rot_][0]["quando"], "%Y-%m-%dT%H:%M:%S%z") for rot_ in ("antes", "depois"))
+    recibo_entre_as_fotos = bool(_f_antes <= _ini <= _f_depois)
+    instantes_da_rodada = {"foto_antes": snaps["antes"][0]["quando"], "inicio_utc_do_recibo": r["inicio_utc"], "foto_depois": snaps["depois"][0]["quando"]}
+except Exception as e_:   # noqa: BLE001   (instante ilegivel = nao se prova que o recibo e' desta rodada)
+    recibo_entre_as_fotos, instantes_da_rodada = False, {"excecao": repr(e_)}
 
 
 def porta_no_ar():
@@ -162,9 +174,10 @@ for rot in ROT:
 prova = {
     "contrato": "PROVA_PRODUCAO_INTACTA_v412_pre_selo",
     "quando": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-    "o_que_se_prova": ("o ensaio pre_selo da v412 (esboco R3.5, --modo ensaio, bateria da v411) so' LEU a Bancada de producao e o Nos: a lista (caminho, tipo, tamanho, mtime_ns) de toda a arvore de cada um, "
+    "o_que_se_prova": ("o ensaio pre_selo da v412 (esboco R3.6, --modo ensaio, bateria da v411) so' LEU a Bancada de producao e o Nos: a lista (caminho, tipo, tamanho, mtime_ns) de toda a arvore de cada um, "
                        "o sha256 do manifesto canonico da Bancada e o sha256 do um.py do Nos (e do selo, do core e do manifesto do kernel) sao os mesmos antes do ensaio, logo depois e depois da conferencia do recibo"),
     "ensaio": {"recibo": REC, "recibo_sha256": RSHA, "inicio_utc": r["inicio_utc"], "fim_utc": r["fim_utc"], "modo": r["modo"], "fase": r["fase"], "veredito": r["veredito"],
+               "inicio_entre_as_fotos_antes_e_depois": recibo_entre_as_fotos, "instantes_da_rodada": instantes_da_rodada,
                "lancador": LANC, "lancador_sha256": sha(LANC), "script_de_fotografia": {"path": os.path.join(HERE, "snap_producao_v412.py"), "sha256": sha(os.path.join(HERE, "snap_producao_v412.py"))}},
     "producao_intacta": tudo_igual,
     "manifesto_canonico_da_bancada": next(c for c in chaves if c["arquivo"] == "canonical_contracts.json"),
@@ -188,8 +201,10 @@ adendo = (t12.get("adendo_de_pino") or {}).get("entrada_do_um_py")
 motivos = list(conf["motivos_de_nao_ser_utilizavel"])
 if not tudo_igual:
     motivos.append("a producao NAO esta intacta: ver PROVA_PRODUCAO_INTACTA_v412_pre_selo.json")
+if not recibo_entre_as_fotos:
+    motivos.append("o inicio_utc do recibo NAO cai entre as fotografias antes e depois: nao se prova que o recibo e' desta rodada (%s)" % json.dumps(instantes_da_rodada, ensure_ascii=False))
 utilizavel = bool(conf["utilizavel_como_recibo_pre_selo_do_B_n"] and conf["esboco_aceita"] and conf["n_controles_como_esperado"] == len(conf["controles_negativos"])
-                  and conf["n_condicoes_ok"] == conf["n_condicoes"] and bat["veredito"] == "BATERIA_PASSA" and r["veredito"].startswith("JA_SINCRONIZADA__ENSAIO") and RC == 0 and tudo_igual)
+                  and conf["n_condicoes_ok"] == conf["n_condicoes"] and bat["veredito"] == "BATERIA_PASSA" and r["veredito"].startswith("JA_SINCRONIZADA__ENSAIO") and RC == 0 and tudo_igual and recibo_entre_as_fotos)
 pino = dict(
     contrato="PINO_RECIBO_PRE_SELO_v412_ENSAIO",
     quando=r.get("inicio_utc"),
@@ -215,8 +230,9 @@ pino = dict(
     pinos_da_versao={k: pv.get(k) for k in ("declarados", "conferidos_contra_o_nos_lido", "versao", "um_py_sha256", "um_py_bytes", "selo_sha256", "testes_que_pinam_o_um_py")},
     utilizavel_como_recibo_pre_selo_do_B_n=utilizavel,
     motivos_de_nao_ser_utilizavel=motivos,
+    recibo_desta_rodada=dict(inicio_entre_as_fotos_antes_e_depois=recibo_entre_as_fotos, instantes=instantes_da_rodada),
     conferido_por=dict(script=os.path.join(HERE, "conferir_recibo_pre_selo_v412.py"), script_sha256=conf["script"]["sha256"], resultado_em=conf_p, resultado_sha256=sha(conf_p),
-                       funcao="conferir_recibo_pre_selo do esboco R3.5 (ja_sincronizada=False; sem cadeia; selo e manifesto do kernel anteriores = v412/base_v411)",
+                       funcao="conferir_recibo_pre_selo do esboco R3.6 (ja_sincronizada=False; sem cadeia; selo e manifesto do kernel anteriores = v412/base_v411)",
                        esboco_aceita=conf["esboco_aceita"], condicoes="%d/%d" % (conf["n_condicoes_ok"], conf["n_condicoes"]),
                        controles_negativos="%d/%d recusados como esperado" % (conf["n_controles_como_esperado"], len(conf["controles_negativos"]))),
     valido_enquanto=dict(bancada_pina=dict(deployment_id=mant["deployment_id"], version=mant["version"], manifesto_sha256=mant["sha256"], um_py_sha256=mant["um_py_pinado"],
@@ -224,9 +240,9 @@ pino = dict(
                          nota="um re-pino da producao antes do B(n) da v412 torna o recibo obsoleto: a conferencia do esboco o recusa"),
     nao_executados=dict(T17_LEAN_KERNEL=testes["T17_LEAN_KERNEL"]["detalhe"]),
     limites=[
-        "T12/T13/T14 so' rodam no pre_selo (fases=['pre_selo'] na bateria): no B(n) da v412 valem por ESTE recibo, medidos contra o um.py v411 (o Nos de hoje), nao contra o um.py v412 [REAL: bateria v411 e rodar_bateria do esboco R3.5]",
+        "T12/T13/T14 so' rodam no pre_selo (fases=['pre_selo'] na bateria): no B(n) da v412 valem por ESTE recibo, medidos contra o um.py que o ensaio leu no Nos (o da v411, a versao que a Bancada pina), nao contra o um.py v412 [REAL: bateria v411 e rodar_bateria do esboco R3.6]",
         "o adendo de pino do T12 (pre-registro do F1.ATRATOR repinado na COPIA para o um.py medido) espera a ratificacao do dono da F1.ATRATOR [DECLARADO: RESULTADO_R3_5.md, residuos]",
-        "o T17 e o nos_pinado do pos_selo so' se decidem com o selo, o manifesto do kernel e o recibo do kernel REAIS da v412",
+        "o T17 e o nos_pinado do pos_selo so' se decidem com o selo, o manifesto do kernel e o recibo do kernel REAIS da v412 (versao COM modulo novo: na R3.6 o T17 segue o caminho dos contratos R3_2/R3_4, o mesmo da R3.5, pelo contrato que o proprio recibo do kernel declara) [DECLARADO: RESULTADO_R3_6.md]",
     ],
     escrita_na_producao=dict(
         bancada_um=dict(antes=b_ban["fotografias"]["antes"]["n_entradas"], depois=b_ban["fotografias"]["final"]["n_entradas"], identico=b_ban["lista_identica_antes_depois_final"],
@@ -257,4 +273,6 @@ d_prova = gravar_novo(os.path.join(OUTV, "PROVA_PRODUCAO_INTACTA_v412_pre_selo.j
 d_pino = gravar_novo(os.path.join(OUTV, "PINO_RECIBO_PRE_SELO_v412.json"), pino)
 print(d_pino, sha(d_pino))
 print(d_prova, sha(d_prova))
-print(json.dumps(pino["contagens"]), pino["veredito"], "utilizavel=%s" % pino["utilizavel_como_recibo_pre_selo_do_B_n"], "producao_intacta=%s" % tudo_igual)
+print(json.dumps(pino["contagens"]), pino["veredito"], "utilizavel=%s" % pino["utilizavel_como_recibo_pre_selo_do_B_n"], "producao_intacta=%s" % tudo_igual, "recibo_desta_rodada=%s" % recibo_entre_as_fotos)
+# (revisao de 19/11) o codigo de saida diz o que o pino diz: 0 so' se o recibo e' utilizavel E a producao esta' intacta (o molde saia 0 em qualquer caso; os dois JSON ficam gravados como registro)
+sys.exit(0 if (pino["utilizavel_como_recibo_pre_selo_do_B_n"] is True and prova["producao_intacta"] is True) else 1)
