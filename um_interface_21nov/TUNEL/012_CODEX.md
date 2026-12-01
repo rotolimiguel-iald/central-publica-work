@@ -1,0 +1,15 @@
+# Ordem 012 · Interface do Um 0.5.0 · v415 · corretiva local
+- [REAL] R1 2db0819. Cartão H₀ corrigido em PT/EN e cláusula retirada em AR. O teste recusou a frase antiga em código JS e HTML nos três idiomas e aceitou a ressalva da animação. O histórico editorial interno de src/pnp ficou preservado.
+- [REAL] R2 1a1c520. A instalação limpa trouxe as versões do produto e o nome do instalador. O verificador recusou separadamente versão da interface, versão do motor e nome alterados.
+- [REAL] R3 2668f85. O rótulo PT/EN mostrou 52 MB, derivados dos 52376221 bytes da chave. HTML estático conferido sem número.
+- [REAL] R4 7805c47. RECIBO.md distingue conferência demonstrada e execução integral pela interface ainda por demonstrar. R5 3dc75ea. Comentários atualizados.
+- [REAL] R6 44efbb8. Fim de linha fixado para fontes web. As 21 fontes copiadas coincidem byte a byte com o HEAD. Uma cópia com CRLF divergente foi recusada.
+- [REAL] R7 d226bbc. O verificador legado agora instala o produto em pasta nova, confere seus 9 arquivos e os comandos do registro simulado e restaura pelo ACOM um arquivo idêntico ao original.
+- [REAL] R8 e452258. Executável, instalador, ZIP e dist-web reconstruídos nessa ordem. ZIP idêntico aos 23 arquivos de dist-web (182376 bytes). Chave oficial conferida. Binários locais sem assinatura.
+- [REAL] Frente ao recibo de publicação de b9a8048, 7 arquivos mudaram: index.html, src/favicon.svg, src/run-blocks.js, src/sealed-art.js, src/sealed-summary.js, src/web-conference.js, src/web-main.js. Os outros 16 coincidem. Só o fim de linha mudou no favicon, em sealed-art.js e em sealed-summary.js.
+- [REAL] um_py.exe · 294261291 bytes · SHA-256 `41ad24335a14358abaf0c9b8be870629f4ccfc119aa15095092888827192f89d`.
+- [REAL] UM-Setup-0.5.0-v415.exe · 292993024 bytes · SHA-256 `79d9698cfe0cd6cd35fbc6702fb1ef217e8a8bc9b46ce35f4a5fd597b8c8b4f5`.
+- [REAL] UM-Web-0.5.0-v415.zip · 85801 bytes · SHA-256 `bf02f9f564a11c1ff336a3aad1ba27726f5b2a46bed59c3a35104fae1bf2847b`.
+- [REAL] Passaram os 14 verificadores, incluindo Chrome web (65) e desktop (89), atualização preservando arquivos e chave Ed25519. P = nP: 30234 checagens, 0 falhas. Testes de recibo e portão também passaram. Registros em verification/order-012.
+- [OPEN] O ativador do ambiente python-rito-v413 contém seu caminho absoluto. Renomeá-lo exige recriar e revalidar o ambiente. A nova frase árabe aguarda tradução aprovada. Rodada integral e publicação ficam para a gerência e a custódia.
+- [OPEN] Sem recibo próprio da memória comum nesta ordem restrita às duas pastas. Os ensaios que exigiram hard link, Job Object ou loopback rodaram com perfis descartáveis, sem rede externa.

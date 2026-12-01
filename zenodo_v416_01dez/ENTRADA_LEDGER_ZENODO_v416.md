@@ -1,0 +1,4 @@
+
+### The Zenodo deposit of v416 (2026-12-01)
+
+Beside the custody of v416 (written on 2026-12-01 by the custody session of the Central; the operator deposited before the custody commit): the operator deposited v416 on Zenodo, **[10.5281/zenodo.24718254](https://doi.org/10.5281/zenodo.24718254)** (concept DOI 10.5281/zenodo.20999494, all versions; record title «Um: Absoluto», version «416», published 2026-12-01, open access). The 14 deposited files are byte-identical by md5, read from the public record (API) and recomputed here, all 14 to the Nós (`um.py` sha256 `087b2b3881d097a2…`, the seal, the ACOM seal, the core, the articles PT/EN, the canonical form, the manifest, the quantum pillar, the lineage diary, the design and the proof tree). The previous deposit holds v415 (10.5281/zenodo.24559707). `CITATION.cff` now cites v416; the site links to the latest version. A deposit is an archive, not accreditation; the deposit does not move the gate.

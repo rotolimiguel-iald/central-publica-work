@@ -1,0 +1,13 @@
+--- a/iald_web_server.py
++++ b/iald_web_server.py
+@@ -9769,8 +9769,10 @@
+     option = str((request.get_json(silent=True) or {}).get("motor", "")).strip().lower()
+     if option not in ("", "nativa", "openai", "claude", "claude-haiku", "claude-sonnet", app_router.AUTO, *app_providers.MODELS):
+         return jsonify({"error": "Modelo inválido."}), 400
+     username = username.strip().lower()
++    if username == "luiz" and session.get("username") != username:
++        return jsonify({"error": "A preferência do titular exige a própria sessão."}), 403
+     with _TRAVA_USUARIOS:
+         usuarios = _carregar_usuarios_para_escrita()
+         conta = usuarios.get(username)
+         if not conta:

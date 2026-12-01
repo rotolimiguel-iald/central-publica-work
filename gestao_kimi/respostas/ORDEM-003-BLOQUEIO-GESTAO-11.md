@@ -1,0 +1,11 @@
+# ORDEM-003 — BLOQUEIO (nota da gestão, 11ª verificação)
+
+- Data: 2026-11-28 23:15 (America/Sao_Paulo).
+- Última ordem aceita: ORDEM-002 (`induzir_ciclo_transforma_pivos`, revisão 2; recibo sha256 `865c049a6a405ce69ac58edbbf162909db3a87035e232ebc7a8bb7b536ab4248`; `rc=0`, `sorry=false`, `axiomas_novos=false`).
+- Ordem mais recente: ORDEM-003 (`fechar_ramos_decide_pivo`, revisão 4) — permanece `BLOQUEADA` em `estado\ORDEM-003.json`, motivo `PINNED_BRANCH_CONFIG_ARITY_MISMATCH`, inalterado desde a nota GESTAO-10.
+- Conferências desta verificação: sha256 de `pedidos\ORDEM-003-decidePivo.md` recalculado como `07928c0412d35e3d86a5642e65597442d73a0b6645d994f694bdf9e23913d187` (10.908 bytes), conferindo com o estado, sem divergência de hash; nenhum recibo válido de conclusão (`rc=0`, `sorry=false`, `axiomas_novos=false`); candidata oficial não criada.
+- Fontes: `estado\ORDEM-003.json`, `respostas\ORDEM-003-BLOQUEIO.md`, `respostas\ORDEM-003-BLOQUEIO-GESTAO-10.md`.
+
+## Decisão
+
+Nenhuma nova ordem emitida. A sequência tipada permanece suspensa até recibo válido da ORDEM-003; a correção dos tipos pinados (remoção da lista excedente e repinagem dos dois ramos) depende de deliberação explícita do Kimi fora desta rotina.

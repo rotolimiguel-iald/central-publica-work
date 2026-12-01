@@ -1,0 +1,105 @@
+{
+  "unit": "F9.RTX5090_LOTES_V413",
+  "reference": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\SESSION_REFERENCE.json",
+  "fase": "BUILD_OFFLINE_VERIFICADO",
+  "data_utc": "2026-11-21T20:42:45.6171220+00:00",
+  "binario": {
+    "arquivo": "batch_reader.dll",
+    "bytes": 707584,
+    "sha256": "8e1f86d5af1ba2bf327a66ae63f8409b5bceb8d4983b5fe46f66bb4acc48d07e"
+  },
+  "fontes": [
+    {
+      "arquivo": "batch_reader.cu",
+      "bytes": 16255,
+      "sha256": "cc0af74dfaaebd093d1329581db898be77bc79c8d379b1f8744315745ee1afbb"
+    },
+    {
+      "arquivo": "batch_reader.h",
+      "bytes": 766,
+      "sha256": "5130852eae96f06fcd8a72eef4fcc118a96b9099209e16d48d984b161de03174"
+    }
+  ],
+  "abi": {
+    "arquivo": "BATCH_ABI.json",
+    "bytes": 3850,
+    "sha256": "241765cdb5ac358fba17f1f9ec5dd3f618d0ed096b142a993f9918a7c3a38364"
+  },
+  "metodo": {
+    "arquivo": "METODO.md",
+    "bytes": 2392,
+    "sha256": "93de95ebe2e27a72bddcb466237f8d8a2be3463e1894831d3ba7bdf842513d81"
+  },
+  "origem": {
+    "diretorio": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121",
+    "adaptacao": "Copia derivada da fonte anterior. A selecao por PCI e a arvore local foram reaproveitadas.",
+    "dll_anterior_verificada": {
+      "arquivo": "reader.dll",
+      "bytes": 705536,
+      "sha256": "30639193cfe18cbc95e51a5489925dc768906f9755c7ec3704f69d2e23409779"
+    },
+    "fonte_anterior_verificada": {
+      "arquivo": "reader.cu",
+      "bytes": 12779,
+      "sha256": "86c186286c96488975e6620dd94099fe8e06ffceedf94f9158ca8b80a4a2ea5b"
+    }
+  },
+  "compilacao": {
+    "ambiente": "vcvars64.bat -vcvars_ver=14.44",
+    "nvcc": "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin\\nvcc.exe",
+    "versao_nvcc": "Cuda compilation tools, release 13.1, V13.1.80",
+    "versao_cl": "19.44.35224.0",
+    "argumentos_nvcc": "-std=c++17 -O3 -m64 -gencode arch=compute_120,code=sm_120 --shared --cudart static -Xcompiler /MT,/EHsc,/utf-8 -o \"C:\\Users\\rotol\\AppData\\Local\\Temp\\iald-batch-b607b578eb76477f93d1a194f9b4cc16\\batch_reader.dll\" \"C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_reader.cu\"",
+    "codigo_saida": 0,
+    "avisos_observados": 0
+  },
+  "inspecao": {
+    "ferramentas": [
+      "dumpbin /exports",
+      "dumpbin /dependents",
+      "cuobjdump --list-elf",
+      "cuobjdump --dump-resource-usage"
+    ],
+    "exports": [
+      "NvOptimusEnablementCuda",
+      "bench_batch",
+      "bench_bytes",
+      "bench_close",
+      "bench_error",
+      "bench_init"
+    ],
+    "dependencias_pe": [
+      "KERNEL32.dll"
+    ],
+    "imagens": [
+      "ELF file    1: batch_reader.1.sm_120.cubin",
+      "ELF file    2: batch_reader.2.sm_120.cubin"
+    ],
+    "kernels": [
+      "_ZN48_GLOBAL__N__bc1f5596_15_batch_reader_cu_e687726411reduce_rowsIyEEvPKT_jPS1_",
+      "_ZN48_GLOBAL__N__bc1f5596_15_batch_reader_cu_e68772648evaluateIyEEvjjjjPKjS2_S2_PKdPT_",
+      "_ZN48_GLOBAL__N__bc1f5596_15_batch_reader_cu_e687726411reduce_rowsIdEEvPKT_jPS1_",
+      "_ZN48_GLOBAL__N__bc1f5596_15_batch_reader_cu_e68772648evaluateIdEEvjjjjPKjS2_S2_PKdPT_"
+    ],
+    "timings_float32": 5
+  },
+  "auditoria_cpu": {
+    "resultado": "PASS",
+    "alcance": "C++ host com Layout, blocks_for e stage_inputs extraidos da fonte compilada, memcpy instrumentado para conferir origem exata, tamanho e destino. Sem CUDA. Confere layout; nao executa kernels.",
+    "stdout": "layouts=175 staged=30 exact_length_copies=66 max_subtotals=256",
+    "codigo_da_sonda_sha256": "ce7c4b9cd623006bb32ed129f459b39b258918bdc14bd0bde75f673720ff4d1f",
+    "sha256_executavel_sonda": "60856dd326e5e2fc4678c2f5f57c70acd3cbadc9ca15c56520542a7b809368d9",
+    "casos": "n=0..24, f=1,2,3,4,8,16,65535 nos calculos de limites; ambos os bracos com f=1,2,3,4,8 e lotes sem clausulas, uniformes e mistos no staging.",
+    "offsets": "Layout.positive = (f+1)*4 bytes exatos. Padding 0/4 somente apos as duas listas de mascaras; preenchido no destino. m=0 permite mascaras nulas, reserva pelo menos w[0]=1 no braco A.",
+    "saida": "Segmentos distintos partial[f][blocks], subtotal[f][groups] e result[f]. Para n<=24: blocks<=65536 e groups<=256. Download f*sizeof(uint64_t), com validacao dos f resultados antes de copiar ao chamador."
+  },
+  "revisao_pre_freeze": "Solicita-se ao revisor do metodo conferir a leitura de offsets[f+1], padding, m=0, stride por formula nos dois passes e buffers out_j[f]/float[5]. A verificacao de construcao acima foi executada pelo autor.",
+  "limites": [
+    "O wall externo inclui validacao, guarda de VRAM da chamada e o custo de entrada/retorno da ABI. host_sync se sobrepoe aos eventos CUDA.",
+    "repeat_count=1 para latencia ponta a ponta; o metodo atual registra 8 no diagnostico. A ABI tambem aceita 10 e 32.",
+    "O teto de 512 MiB abrange os buffers explicitos device e host pinned; bench_bytes conta somente o cudaMalloc, como na ABI anterior.",
+    "Prova de precisao e ganho observado dependem da execucao do parent no corpus congelado."
+  ],
+  "dll_carregada_nesta_entrega": false,
+  "gpu_executada_nesta_entrega": false
+}

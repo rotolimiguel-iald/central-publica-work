@@ -1,0 +1,38 @@
+{
+  "status": "PASS_INTEGRACAO_CPU_COM_CORRECAO_NECESSARIA_NO_PREPARADOR",
+  "unidade": "F9.TGL_EXECUTOR_RTX5090_V413",
+  "revisor": "Gibbs",
+  "utc": "2026-11-22T00:47:59.805763+00:00",
+  "missao_revisao_observada": 12,
+  "alcance": "Revisão dos helpers em staging, anterior ao resultado R5. Nenhuma medição, requisição HTTP, operação de serviço ou instalação.",
+  "pinos": {
+    "integration/r5/INTEGRATION_READY_R5.json": "baed53fff235c10fb54045d1a14a1089f37c441416e776b47b79e4a1cd99f61a",
+    "integration/r5/smoke_live.py": "e6ac288b6d559aad07bc584f23a6d38a14365d3297b18a5666ff1fab663c9be7",
+    "integration/r5/verify_installed.py": "5d357140d4bb1a885fe8aa9e2d4fd0767f9046517c3674e6518107c438139db7",
+    "integration/r5/test_integration.py": "8e654e6cbfba815c45671705809d13d72f71341bd062587ab6f452b49e881038",
+    "release/prepare_release_r5.py": "b53347915e1003b3ea1301094d3e0907d310fc21eaa4dbe83dac6734d50c6afb",
+    "release/r5_gate.py": "306e5e8963eb706bb76de159baa59304c6e2f26a226812f00af9a22cb8d08fdd",
+    "review/RELEASE_HELPER_R5_CPU.json": "42c6bf3e53a0e5f7aec488f3b413698cf685e86ff17cb647cc3d0bf8ee8f2c29",
+    "energy_control/FROZEN.json": "23d78ccb52e4544960be8ada5694efab2546c323839aa044d50fc60f441d32ac",
+    "review/ENERGY_RESULT_REVIEW_R4.json": "8afd73215ab5c902f94f08240086e030549f7ecb85b2fa2205466cb667a4d700"
+  },
+  "testes": {
+    "integracao_cpu": 7,
+    "controles_adicionais": [
+      "Rejeitada saída final com j acrescido de quatro e K intacto",
+      "Rejeitado índice duplicado em grupo C64 de tamanho correto"
+    ],
+    "compatibilidade": "O plano temporário produzido pelo preparador teve seis destinos e duas células. O verificador abriu RESULT, bruto e freeze em energy_control pelos pinos desse plano.",
+    "pinos_distintos_conferidos_na_prontidao": 14,
+    "isolamento": "Fixtures em TemporaryDirectory e bloqueio externo de HTTP, socket de conexão, subprocess e carregamento de DLLs."
+  },
+  "achado": {
+    "prioridade": "MEDIA",
+    "local": "release/prepare_release_r5.py, prepare(), linhas 25-28 e 62-64; comparação posterior em integration/r5/verify_installed.py, installed_identity().",
+    "reproducao": "TestR5.setUp/build em nova pasta temporária. Manter os 20 trios elegíveis em cada célula e o SHA correto do RESULT. Na gravacao do parecer sintético colocar status PASS_REPLAY_ONLY e qualified_cells vazio e omitir approve_generic_candidate. O preparador criou PLAN com as duas células e seis destinos.",
+    "efeito": "Um parecer de replay que lista zero células pode gerar plano promovendo duas. A checagem de qualified_cells na verificação instalada chega após a troca dos arquivos.",
+    "correcao": "Validar previamente approve_generic_candidate is True e exigir concordância das qualified_cells do parecer final com as duas vencedoras. Anunciar no parecer final ambos os campos explicitamente. Testar parecer de replay sem decisão e lista divergente.",
+    "comentario": "Complemento ao parecer de release CPU anterior. O resultado negativo R4 permanece íntegro. O achado é independente da coleta R5."
+  },
+  "disposicao": "Integração validada no escopo CPU. Corrigir o preparador antes de gerar um PLAN instalável. Parecer de promoção depende do replay independente de RESULT R5 enviado pelo parent."
+}

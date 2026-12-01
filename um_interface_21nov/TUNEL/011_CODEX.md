@@ -1,0 +1,14 @@
+# Entrega da Ordem 011 · Interface do Um 0.5.0 · v415
+- [REAL] V1 f180c90. Chave oficial do espelho SHA-256 f3ccf18c2b8cf6578bfe10e66ed475eba2fe12a8956b17a4e8d949ddfddac3a9. Motor, núcleo, selo, testemunha ACOM e exemplos sincronizados. MD5 do motor e do selo conferidos com a resposta local arquivada do Zenodo.
+- [REAL] V2 b10da07. AST com as mesmas cinco dependências obrigatórias e três opcionais, vinculado ao novo motor. Runtime M2 carrega as cinco. No Python distribuído faltam matplotlib, mpmath e torch para a rodada integral.
+- [REAL] V3 4addf76. Os dois vereditos aparecem juntos e integram os recibos assinados. A escada do selo conferiu 19856/19856. Divergência apenas no veredito dos quatro degraus recusada.
+- [REAL] V4 2652224. 236 insumos físicos vinculados à chave e ao selo. Testes recusaram arquivo ausente, conteúdo divergente do mesmo tamanho e selo provisório com rc 5. Prazo da ponte na preparação. O motor controla os prazos do Lake e a ponte mantém o cancelamento.
+- [REAL] Seletor antes e depois em modo simplificado. VRAM global livre 4051 → 4207 MiB. Rede e execução desabilitadas, doador não configurado. Na pasta já rodada, falta a versão pinada de um_absoluto_forma_canonica.md.
+- [REAL] V5 4abb766. Enunciado árabe aprovado conferido por bytes, rótulos em inglês nessa leitura e versão lida da edição. Texto da interface descreve conferência por hash e tentativa de execução local.
+- [REAL] V6 54f880d. Web com 23 arquivos, executável com ícone TGL e instalador ACOM compilados localmente, sem assinatura. Instalação limpa e atualização verificadas com preservação de arquivos e identidade Ed25519.
+- [REAL] um_py.exe · 294260703 bytes · SHA-256 641bfe16d259999d01ff2340ba36f53c5fa2cfa49b4ab670fdd7ad3fe8ca9dc6.
+- [REAL] UM-Setup-0.5.0-v415.exe · 292990976 bytes · SHA-256 02ba609b92963de9914febf86e734372626b1977d877aba55d4cbb849f8eac43.
+- [REAL] UM-Web-0.5.0-v415.zip · 85463 bytes · SHA-256 3ba59170a8edc77dd0530679f55e599c8212397eeda46de278c7c3fbf31c0404.
+- [REAL] Passaram conferência web, Chrome web (63) e desktop (89), binário, instalação, sessão, recibos JS e Python, portão, fase A, caminhos, telemetria e P = nP (30.234 checagens). Logs em verification/order-011.
+- [OPEN] O verificador legado parou no primeiro arquivo ausente de verification/installer-live/product. A rodada integral fica para a gerência após recuperar o insumo pinado e atender ao seletor. A página de download aguarda o release da custódia.
+- [OPEN] Memória comum consultada em leitura. Sem recibo ACOM próprio porque a inscrição escreveria fora das pastas autorizadas. Motor selado sem execução. Nenhuma publicação, rede externa ou push.

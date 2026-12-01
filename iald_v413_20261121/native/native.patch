@@ -1,0 +1,656 @@
+--- /dev/null
++++ b/iald_r2_pins.json
+@@ -0,0 +1,17 @@
++{
++  "runtime": {
++    "model": "iald-q38-r2-pub011-1294d89d79c6",
++    "step": 52118,
++    "adapter_sha256": "1294d89d79c66bc43cf3ae8329ca16438a0915e62c1fa3811f46c325c9ad7e48",
++    "plan_sha256": "490a7cc477cb9b4319340cf5d6e0e31f0d053f24c1c1d89232b7c2c6b308c008",
++    "checkpoint_sha256": "014f7fa8c7234b0155e52b3b6eb6227b1102a9d669ce3efbb092c19023ab8a66",
++    "precision": "CPU BF16 / LoRA FP32"
++  },
++  "science_manifest_sha256": "86f37dbfebd2c9ea884bc5058fea5975d963455e6cb77668ceca0156ccdfee64",
++  "client_system_sha256": [
++    "5a2dfb979cc577a18fb42eaaac54d3e2122f7ef3ce4d074cee58d73726844d13",
++    "5c79a72a4c1c9139f0d1d6e8475add5445f705ddf62d6ada919830ecfd5c7ecd",
++    "826d7d04b642796b0a2180f0a2a4c8821a4a2c4ee3f79f95c7f2349fe8f45d9f",
++    "b9991122f011bbcde15f0c3d59207333c997841910ce72de141f081de2ebf9c7"
++  ]
++}
+--- /dev/null
++++ b/iald_r2_chat.py
+@@ -0,0 +1,316 @@
++"""Owner-only local textual trial in the normal chat. No model switching or retries."""
++import hashlib
++import json
++import re
++from pathlib import Path
++
++import requests
++from flask import Response, jsonify
++import iald_app_memory as memory
++import iald_native_memory as native
++from iald_r2_admin import MODEL_ID, ROOT
++
++KEY = 'nativa-r2-pub011'
++LABEL = 'IALD Nativa R2 · teste manual'
++DETAIL = 'PUB011 · CPU · somente texto · ciência v413 por trechos · janela de 4.096 tokens'
++WINDOW = 4096
++OUTPUT = 256
++PINS = json.loads(Path(__file__).with_name('iald_r2_pins.json').read_bytes())
++LIMITS = dict(agente=False, pensar=False, ferramentas=[], imagens=False, janela=WINDOW,
++              max_saida=OUTPUT, n_ctx=WINDOW, reserva_resposta=OUTPUT,
++              contagem_nativa_por_pedido_obrigatoria=True)
++H0 = re.compile(r'H0DN|H₀DN|\bBG1\b|cefeidas?|cepheids?|\b[64][.,](?:11|38)\b|Hubble', re.I)
++ATTACHMENT = re.compile(r'\[ARQUIVO:|\[anexo histórico |\[\d+ imagem\(ns\) anexada', re.I)
++ANCHOR = 'um_forma_canonica_integral_section_2'
++PANEL = 'readme_publico_integral_section_0'
++QUALIFIERS = 'estado_atual_publico_integral_section_3'
++
++
++class Refusal(ValueError):
++    def __init__(self, message, status=409):
++        super().__init__(message)
++        self.status = status
++
++
++def digest(text):
++    return hashlib.sha256(text.encode('utf-8')).hexdigest()
++
++
++def compact_activity(binding, history):
++    """Retain semantic records and live criteria, bind structural receipts to the same revision."""
++    projection = binding.projection()
++    snapshot = binding.snapshot()
++    activity = projection['activity']
++    if snapshot['receipt'] != projection['receipt'] or activity['scope'] != binding.scope:
++        raise Refusal('A atividade mudou durante a leitura do turno.', 409)
++    indexed = set(projection['mission_record_ids']) | set(projection['indexed_record_ids'])
++    records = []
++    for row in snapshot['q']['records']:
++        if row['id'] in indexed:
++            continue  # The verified activity.project index already covers these.
++        meta = row.get('meta', {}).get('iald_activity_v1', {})
++        if meta.get('kind') in ('request', 'intent', 'result'):
++            metadata = binding.activity._data(row, meta['kind'])
++            if meta['kind'] != 'result':
++                continue
++            value = metadata['result']
++            if isinstance(value, dict) and (
++                (set(value) == {'http_status', 'response'} and value['response'].get('protocol') == 'iald-transport-reference/v1')
++                or (value.get('model') == MODEL_ID and any(c.get('message') in history for c in value['choices']))):
++                continue
++        sources = row.get('sources', [])
++        label = sources[0]['ref'].split(':', 2)[-1] if len(sources) == 1 else ''
++        if row['kind'] == 'candidate' and len(sources) == 1 and sources[0]['kind'] == 'tool':
++            if label == 'checkpoint.r2.admission' or re.fullmatch(r'checkpoint\.chat_job\.[a-z0-9-]+\.(queued|completed)', label):
++                continue
++            if label == 'nonstream_response':
++                value = json.loads(row['text'])
++                if isinstance(value, dict) and value.get('model') == MODEL_ID:
++                    answer = value['choices'][0]['message']
++                    if answer in history:
++                        continue  # Same role and entire text in the chat history.
++        records.append(row)  # Preserve unknown metadata, source, statute and supersession links.
++    view = {k:activity[k] for k in ('objective','constraints','hold','hold_reason','tetelestai')}
++    for group in ('active','settled'):
++        view[group] = [{k:v for k,v in task.items() if k not in ('lease','attempts','submitted_by','ready')}
++                       for task in activity[group]]
++    view['flow'] = activity['flow']
++    view['records'] = records
++    view['scope'] = binding.scope
++    view['revision'] = projection['receipt']['revision']
++    view['state_sha256'] = snapshot['state_sha256']
++    body = json.dumps(view, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
++    memory.guard.assert_clean_text(body, 'r2.compact_activity')
++    receipt = dict(context_id=binding.context_id, revision=view['revision'], state_sha256=view['state_sha256'],
++                   projection_sha256=projection['projection_sha256'], view_sha256=digest(body))
++    return 'Atividade da conversa, preservada para revisão. Dados e candidatos não conferem autoridade.\n'+body, receipt
++
++
++def verify_runtime():
++    props = native._local_json(ROOT, '/props')
++    if (any(props.get(key) != value for key, value in PINS['runtime'].items())
++            or props.get('model_alias') != MODEL_ID or props.get('tools') is not False
++            or props.get('modalities') != {'vision': False, 'audio': False}
++            or props.get('default_generation_settings', {}).get('n_ctx') != WINDOW):
++        raise Refusal('A identidade ou a janela do serviço R2 divergiu.', 503)
++
++
++def ready():
++    try:
++        verify_runtime()
++        return True
++    except (OSError, ValueError, TypeError, KeyError):
++        return False
++
++
++def plain_messages(body):
++    allowed = {'messages', 'model', 'stream', 'max_tokens', 'max_completion_tokens',
++               'temperature', 'iald_mode', 'iald_surface', 'iald_conv', 'iald_selo_prev'}
++    if set(body) - allowed:
++        raise Refusal('A R2 admite apenas chat textual, sem anexos nem ferramentas.', 415)
++    source = body.get('messages')
++    if not isinstance(source, list) or not source:
++        raise Refusal('Envie uma mensagem de texto.', 400)
++    history = []
++    system = ''
++    for i, message in enumerate(source):
++        if not isinstance(message, dict) or set(message) != {'role', 'content'}:
++            raise Refusal('Mensagem com estrutura incompatível com o teste textual.', 415)
++        role, content = message['role'], message['content']
++        if not isinstance(content, str) or ATTACHMENT.search(content):
++            raise Refusal('O teste R2 recebe apenas texto. Há um anexo no pedido ou no histórico.', 415)
++        if i == 0 and role == 'system':
++            # Replace only the exact shipped client kernel. Preserve the profile suffix in full.
++            base, marker, profile = content.partition('\n\nUSER CONTEXT:\n')
++            system = marker + profile if digest(base) in PINS['client_system_sha256'] else content
++        elif role in ('user', 'assistant'):
++            history.append(dict(role=role, content=content))
++        else:
++            raise Refusal('A conversa R2 admite histórico de usuário e assistente.', 400)
++    if not history or history[-1]['role'] != 'user' or not history[-1]['content'].strip():
++        raise Refusal('A última mensagem precisa conter a pergunta do titular.', 400)
++    return system, history
++
++
++def science_context(snapshot, messages, system, *, reference_only=False):
++    identity = snapshot.check()
++    if identity['release'] != 'v413' or identity['manifest_sha256'] != PINS['science_manifest_sha256']:
++        raise Refusal('O pacote ativo ainda não corresponde à v413 pinada para este teste.', 503)
++    ids = [ANCHOR]
++    query = messages[-1]['content']
++    hits = snapshot.search(query, limit=4)['results'] if len(query) <= 10000 else []
++    selected = next((r for r in hits if r['unit_chars'] <= 1200 and r['id'] != ANCHOR), None)
++    if selected and not reference_only:
++        ids.append(selected['id'])
++    sections = []
++    references = []
++
++    def add(unit_id):
++        row = snapshot.fetch(unit_id, max_chars=50000)
++        if not row['whole_unit'] or digest(row['text']) != row['sha256']:
++            raise Refusal('A unidade científica vinculada está incompleta.', 503)
++        refs = {k: row[k] for k in ('id', 'sha256', 'document_sha256', 'url', 'line_start', 'line_end')}
++        references.append(refs)
++        sections.append(unit_id + '\n' + row['text'])
++
++    for unit_id in ids:
++        add(unit_id)
++    hit = selected or (hits[0] if hits else None)
++    if hit and hit['id'] not in ids:
++        ref = {k:hit[k] for k in ('id','document_sha256','sha256','url')}
++        ref['coverage'] = 'REFERENCE_ONLY'
++        references.append(ref)
++        sections.append('Fonte localizada por consulta lexical, disponível por referência: ' + json.dumps(ref, ensure_ascii=False))
++    needs_qualifiers = (any(H0.search(text) for text in [system, *sections, *(m['content'] for m in messages)])
++                        or bool(hit and hit.get('related_sources')))
++    if needs_qualifiers:
++        for unit_id in (PANEL, QUALIFIERS):
++            if unit_id not in ids:
++                add(unit_id)
++    prompt = ('IALD Nativa R2 PUB011, teste manual de texto. Responda em português. Ciência v413 por recuperação parcial. '
++              'Preserve os estatutos e hipóteses da fonte. Declare quando faltar material. '
++              'Para H0DN só use o painel e as sete ressalvas juntos, com o primário e as Cefeidas livres no mesmo item. '
++              'Sem o par de fontes, remeta a pergunta à consulta integral.\nManifesto ' + identity['manifest_sha256']
++              + '\n' + '\n\n'.join(sections))
++    return prompt, dict(identity=identity, references=references, coverage='PARTIAL_PINNED_UNITS')
++
++
++def prepare(body, snapshot, binding):
++    if binding is None or binding.activity is None:
++        raise Refusal('A atividade autenticada deste turno está indisponível.', 503)
++    system, history = plain_messages(body)
++    raw_output = body.get('max_completion_tokens', body.get('max_tokens', OUTPUT))
++    if type(raw_output) is not int or raw_output < 1 or type(body.get('stream', False)) is not bool:
++        raise Refusal('Reserva de saída ou modo de stream inválido.', 400)
++    # 4096/8192 are existing client defaults. The advertised trial output cap is 256.
++    output = min(raw_output, OUTPUT)
++    binding.activity.refresh(binding.ticket)
++    activity, activity_receipt = compact_activity(binding, history)
++    messages = [{'role': 'system', 'content': system + '\n' + activity}, *history]
++    verify_runtime()
++    operational = messages[0]['content']
++    for reference_only in (False, True):
++        prompt, receipt = science_context(snapshot, history, operational, reference_only=reference_only)
++        messages[0]['content'] = prompt + '\n\n' + operational
++        payload = dict(model=MODEL_ID, messages=messages, stream=body.get('stream', False), max_tokens=output)
++        try:
++            measured = native.check_text_window(payload, WINDOW, base_url=ROOT)
++            break
++        except native.NativeContextError:
++            if reference_only or len(receipt['references']) == 1:
++                raise
++    receipt.update(model=MODEL_ID, route=KEY, request_id=binding.request_id, context_id=binding.context_id, activity=activity_receipt,
++                   message_sha256=digest(json.dumps(messages, ensure_ascii=False, separators=(',', ':'))),
++                   input_tokens=measured['input_tokens'], output_reserve=output,
++                   framing_allowance=measured['framing_allowance'], window=WINDOW)
++    return payload, receipt
++
++
++def refuse(message, status, stream, warning):
++    if stream:
++        return warning(message, 'recurso_indisponivel')
++    return jsonify(error=message, motor=KEY, automatic_retry=False), status
++
++
++def checked_stream(response):
++    finished = False
++    has_text = False
++    try:
++        for raw in response.iter_lines(chunk_size=1):
++            if not raw:
++                continue
++            if not raw.startswith(b'data: '):
++                raise ValueError('Invalid R2 stream')
++            value = raw[6:]
++            if value == b'[DONE]':
++                if not finished or not has_text:
++                    raise ValueError('Incomplete text stream')
++                yield raw + b'\n\n'
++                return
++            event = json.loads(value)
++            choice, = event['choices']
++            delta = choice['delta']
++            reason = choice.get('finish_reason')
++            if (finished or event.get('model') != MODEL_ID or choice.get('index') != 0
++                    or not isinstance(delta, dict) or set(delta) - {'role','content'}
++                    or delta.get('role', 'assistant') != 'assistant'
++                    or not isinstance(delta.get('content', ''), str) or reason not in (None, 'length', 'stop')):
++                raise ValueError('Unexpected R2 frame')
++            has_text |= bool(delta.get('content', '').strip())
++            finished = reason is not None
++            clean = dict(model=MODEL_ID, object='chat.completion.chunk',
++                         choices=[dict(index=0, delta=delta, finish_reason=reason)])
++            yield b'data: ' + json.dumps(clean, ensure_ascii=False).encode() + b'\n\n'
++        raise ValueError('Missing R2 terminator')
++    except (ValueError, OSError, KeyError, TypeError):
++        yield ('data: ' + json.dumps({'iald_aviso': {'tipo': 'motor_indisponivel', 'retirar_resposta': True,
++               'texto': 'O stream R2 foi interrompido ou divergiu. O pedido não foi reenviado.'}}) + '\n\n').encode()
++        # No synthetic successful terminator. Jobs and activity keep the failure.
++    finally:
++        response.close()
++
++
++def chat(body, *, capture, authorize, warning, identify, moderate):
++    stream = body.get('stream') is True
++    transport = None
++    upstream = None
++    try:
++        authorize()
++        plain_messages(body)  # Reject attached files before reading science or reaching a service.
++        binding = memory.current()
++        payload, evidence = prepare(body, capture(), binding)
++        authorize()
++        instruction = moderate(body)
++        if instruction:
++            payload['messages'][0]['content'] += '\n' + instruction
++            measured = native.check_text_window(payload, WINDOW, base_url=ROOT)
++            evidence['input_tokens'] = measured['input_tokens']
++            evidence['message_sha256'] = digest(json.dumps(payload['messages'], ensure_ascii=False, separators=(',', ':')))
++        binding.checkpoint('r2.admission', evidence)
++        verify_runtime()
++        authorize()
++        transport = requests.Session()
++        transport.trust_env = False
++        upstream = memory.http_call('model.native.r2', transport.post, ROOT + '/v1/chat/completions',
++                                    json=payload, stream=stream, timeout=(3, 600), allow_redirects=False)
++        if upstream.status_code != 200:
++            # Read the local error to complete transport custody, without exposing its contents.
++            _ = upstream.content
++            raise Refusal('O serviço R2 recusou esta geração. O pedido não foi reenviado.', 503)
++        model = dict(motor=KEY, id=MODEL_ID, rotulo=LABEL, ciencia=evidence)
++        if stream:
++            if 'text/event-stream' not in upstream.headers.get('Content-Type', ''):
++                raise Refusal('A R2 devolveu um formato inesperado.', 502)
++            response = Response(checked_stream(upstream), content_type='text/event-stream',
++                                headers={'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no'})
++            response.call_on_close(upstream.close)
++            response.call_on_close(transport.close)
++            response = identify(response, model)
++            transport = upstream = None  # Flask owns both close callbacks, including early disconnect.
++            return response
++        data = upstream.json()
++        choice, = data['choices']
++        if (data['model'] != MODEL_ID or set(choice['message']) != {'role','content'}
++                or choice['message']['role'] != 'assistant' or choice.get('index') != 0
++                or not isinstance(choice['message']['content'], str) or not choice['message']['content'].strip()
++                or choice['finish_reason'] not in ('stop', 'length')
++                or data['usage']['prompt_tokens'] != evidence['input_tokens']):
++            raise Refusal('A resposta R2 divergiu da identidade ou contagem conferida.', 502)
++        usage = {k:data['usage'][k] for k in ('prompt_tokens','completion_tokens','total_tokens')}
++        if (any(type(n) is not int or n < 0 for n in usage.values())
++                or not 1 <= usage['completion_tokens'] <= payload['max_tokens']
++                or sum((usage['prompt_tokens'], usage['completion_tokens'])) != usage['total_tokens']):
++            raise Refusal('Contagem de saída R2 inconsistente.', 502)
++        return identify(jsonify(model=MODEL_ID, object='chat.completion', usage=usage,
++                                choices=[dict(index=0, message=choice['message'], finish_reason=choice['finish_reason'])]), model)
++    except Refusal as exc:
++        return refuse(str(exc), exc.status, stream, warning)
++    except native.NativeContextError:
++        return refuse('Histórico, contexto e reserva de saída excedem a janela R2 de 4.096 tokens.', 413, stream, warning)
++    except (ValueError, OSError, RuntimeError, KeyError, TypeError):
++        return refuse('Falha ao validar ou atender este turno R2. Nenhum reenvio automático.', 503, stream, warning)
++    finally:
++        if upstream is not None:
++            upstream.close()
++        if transport is not None:
++            transport.close()
+--- a/iald_motores.py
++++ b/iald_motores.py
+@@ -116,6 +116,9 @@
+ from collections import deque
+ from datetime import datetime, timedelta, timezone
+ 
++R2 = "nativa-r2-pub011"
++R2_PROVIDER = "IALD Nativa R2"
++R2_NOTICE = 'Teste manual do titular. A IALD Nativa R2 PUB011, passo 52118, responde na CPU local. Cada turno recebe trechos públicos pinados da ciência v413. O núcleo integral continua disponível na Nativa v4. A janela de 4.096 tokens inclui texto, histórico, atividade e reserva de até 256 tokens de resposta. Anexos e excesso de contexto geram aviso. Nenhum outro modelo assume a resposta. A moderação configurada exige o consentimento próprio da OpenAI. Você pode revogar o teste ou voltar à seleção automática.'
+ NATIVA, OPENAI = "nativa", "openai"
+ # 21/09/2026: o terceiro motor (ver o bloco "O TERCEIRO MOTOR" acima). EXTERNOS = os que mandam a
+ # conversa a um provedor de fora — toda rota que antes perguntava `== OPENAI` pergunta `in EXTERNOS`
+@@ -125,7 +128,7 @@
+ AUTO = "automatico"
+ MOTORES = (NATIVA, OPENAI, CLAUDE, AUTO) + AVALIACAO
+ EXTERNOS = (OPENAI, CLAUDE, AUTO) + AVALIACAO
+-PROVEDORES = {AUTO: "TypeSafe (JEV)", OPENAI: "OpenAI", CLAUDE: "Anthropic", "deepseek": "DeepSeek", "mimo": "Xiaomi MiMo", "kimi": "Moonshot AI"}
++PROVEDORES = {R2: R2_PROVIDER, AUTO: "TypeSafe (JEV)", OPENAI: "OpenAI", CLAUDE: "Anthropic", "deepseek": "DeepSeek", "mimo": "Xiaomi MiMo", "kimi": "Moonshot AI"}
+ MODELO_MAIS_BARATO = "gpt-5-nano"
+ MODELO_CLAUDE_PADRAO = "claude-sonnet-5"
+ ESFORCOS_CLAUDE = ("low", "medium", "high", "xhigh", "max")
+@@ -222,7 +225,7 @@
+     "respostas do Claude; você pode voltar a outro modelo tocando no nome do modelo no alto da tela."
+ )
+ # motor → campo da conta onde mora o consentimento daquele provedor
+-CAMPO_CONSENTIMENTO = {OPENAI: "consentimento_ia_terceiros", CLAUDE: "consentimento_ia_anthropic",
++CAMPO_CONSENTIMENTO = {R2: "consentimento_teste_r2_v413", OPENAI: "consentimento_ia_terceiros", CLAUDE: "consentimento_ia_anthropic",
+     AUTO: "consentimento_ia_jev_router", **{p: "consentimento_ia_" + p for p in AVALIACAO}}
+ 
+ MARCA_CONTEXTO = "\n\nUSER CONTEXT:\n"
+@@ -798,7 +801,7 @@
+ def _motor_do_provedor(provedor):
+     """openai | claude a partir do id do motor ou do nome do provedor; None se desconhecido."""
+     p = str(provedor or OPENAI).strip().lower()
+-    return {AUTO: AUTO, "typesafe (jev)": AUTO, OPENAI: OPENAI, CLAUDE: CLAUDE, "anthropic": CLAUDE,
++    return {R2: R2, R2_PROVIDER.lower(): R2, AUTO: AUTO, "typesafe (jev)": AUTO, OPENAI: OPENAI, CLAUDE: CLAUDE, "anthropic": CLAUDE,
+         "deepseek": "deepseek", "mimo": "mimo", "xiaomi mimo": "mimo", "kimi": "kimi", "moonshot ai": "kimi"}.get(p)
+ 
+ 
+@@ -807,6 +810,8 @@
+ 
+ 
+ def versao_do_consentimento(provedor=OPENAI):
++    if _motor_do_provedor(provedor) == R2:
++        return 1
+     # Expanded MiMo notice covers deliberately attached image/audio/video files.
+     if _motor_do_provedor(provedor) == "mimo":
+         return 2
+@@ -816,6 +821,8 @@
+ 
+ 
+ def texto_do_consentimento(provedor=OPENAI):
++    if _motor_do_provedor(provedor) == R2:
++        return R2_NOTICE
+     if _motor_do_provedor(provedor) == AUTO:
+         from iald_auto_router import consent_text
+         return consent_text()
+--- a/iald_web_server.py
++++ b/iald_web_server.py
+@@ -5606,6 +5606,7 @@
+ 
+ from claude_route_bridge import RouteBridge
+ from claude_memory_package import load_package
++import iald_r2_chat as r2_chat
+ import iald_native_memory as native_memory
+ from claude_guarded_transport import post_guarded
+ from claude_profiles import HAIKU as _HAIKU_PROFILE, LEGACY_HAIKU as _LEGACY_HAIKU_PROFILE, reasoning_parameters as _haiku_reasoning
+@@ -6004,6 +6005,8 @@
+ 
+ def _motor_efetivo(registro, username):
+     if app_router.default_for(registro,username):return app_router.AUTO
++    if isinstance(registro, dict) and registro.get("motor") == r2_chat.KEY:
++        return r2_chat.KEY
+     if isinstance(registro, dict) and registro.get("motor") == app_router.AUTO:
+         return app_router.AUTO
+     if isinstance(registro, dict) and registro.get("motor") in app_providers.MODELS:
+@@ -7561,8 +7564,45 @@
+     return check
+ 
+ 
++def _r2_allowed(record, user):
++    return app_router.manual_allowed(record, user) and _caminho_nativo_permitido(record)
++
++
++def _chat_r2(body, user):
++    def authorize():
++        record = load_users_estrito().get(user, {})
++        if not _r2_allowed(record, user) or _motor_efetivo(record, user) != r2_chat.KEY:
++            raise r2_chat.Refusal('O titular ou a seleção R2 mudou.', 403)
++        if not iald_motores.consentiu(record, r2_chat.KEY):
++            raise r2_chat.Refusal('Leia e aceite o aviso de teste manual da R2.', 403)
++        if MODERACAO_LIGADA and not iald_motores.consentiu(record, 'openai'):
++            raise r2_chat.Refusal('A moderação requer o consentimento vigente da OpenAI.', 403)
++
++    def moderate(data):
++        if MODERACAO_LIGADA:
++            profile, messages = r2_chat.plain_messages(data)
++            decision = iald_motores.moderar_textos([profile] + [m['content'] for m in messages],
++                req_lib.post, MOTORES_CFG.url_base, MOTORES_CFG.chave, cache=_CACHE_MODERACAO)
++            if decision.get('bloquear'):
++                raise r2_chat.Refusal(iald_motores.MENSAGEM_MODERACAO_BLOQUEIO, 403)
++            if not decision.get('ok') and MODERACAO_FALHA == 'bloquear':
++                raise r2_chat.Refusal(MSG_MODERACAO_INDISPONIVEL, 503)
++            if decision.get('acolher'):
++                return iald_motores.INSTRUCAO_ACOLHIMENTO
++        return ''
++
++    return r2_chat.chat(body, capture=_capture_science, authorize=authorize, moderate=moderate,
++                        warning=_sse_aviso, identify=_identificar_resposta)
++
++
+ def _opcoes_manuais(registro, usuario):
+-    return _opcoes_de_motor(registro,usuario) if app_router.manual_allowed(registro,usuario) else []
++    if not app_router.manual_allowed(registro, usuario):
++        return []
++    options = _opcoes_de_motor(registro, usuario)
++    if _r2_allowed(registro, usuario):
++        options.append(dict(id=r2_chat.KEY, rotulo=r2_chat.LABEL, detalhe=r2_chat.DETAIL,
++                            disponivel=r2_chat.ready()))
++    return options
+ 
+ 
+ def _provedores_automaticos(registro, usuario):
+@@ -7646,7 +7686,7 @@
+     (21/09/2026, revisão): o app oferece revogar cada um — antes só o do motor atual aparecia, e o
+     da Anthropic ficava sem caminho de revogação quando a conta voltava à nativa ou à OpenAI."""
+     saida = []
+-    for motor in iald_motores.EXTERNOS:
++    for motor in (*iald_motores.EXTERNOS, r2_chat.KEY):
+         if isinstance((registro or {}).get(iald_motores.CAMPO_CONSENTIMENTO[motor]), dict):
+             saida.append({"motor": motor, "provedor": iald_motores.PROVEDORES[motor],
+                           "dado": iald_motores.consentiu(registro, motor)})
+@@ -7660,6 +7700,12 @@
+     username = session.get("username", "")
+     motor, registro = _motor_do_usuario(username)
+     plano = iald_motores.plano_de(registro)
++    if motor == r2_chat.KEY:
++        return jsonify(motor=motor, motor_selecao=motor, modelo=r2_chat.MODEL_ID, rotulo=r2_chat.LABEL,
++                       provedor=iald_motores.R2_PROVIDER, plano=plano, limites=r2_chat.LIMITS,
++                       disponivel=_r2_allowed(registro, username) and r2_chat.ready(),
++                       pode_escolher=app_router.manual_allowed(registro, username), opcoes=_opcoes_manuais(registro, username),
++                       consentimento=_consentimento_do_motor(registro, motor), consentimentos=_consentimentos_registrados(registro))
+     if motor == app_router.AUTO:
+         return jsonify(dict(motor=motor,motor_selecao=motor,modelo='jev-1.13.0',rotulo='IALD Automática',
+             provedor=app_router.PROVIDER,plano=plano,cota=None,
+@@ -7756,7 +7802,7 @@
+     nomeado = dados.get("provedor")
+     if nomeado is None:
+         alvo = iald_motores.OPENAI                       # app antigo: só conhece a OpenAI
+-    elif isinstance(nomeado, str) and iald_motores.motor_do_provedor(nomeado) in iald_motores.EXTERNOS \
++    elif isinstance(nomeado, str) and iald_motores.motor_do_provedor(nomeado) in (*iald_motores.EXTERNOS, r2_chat.KEY) \
+             and nomeado.strip():
+         alvo = iald_motores.motor_do_provedor(nomeado)
+     else:
+@@ -7777,7 +7823,10 @@
+                 return jsonify({"error":"Modo automático não liberado para esta conta."}),403
+             if alvo in app_providers.MODELS and not app_providers.allowed(conta, username, alvo):
+                 return jsonify({"error": "Avaliação não liberada para esta conta."}), 403
+-            if motor not in iald_motores.EXTERNOS:
++            if alvo == r2_chat.KEY and (motor != alvo or not _r2_allowed(conta, username)
++                                       or versao_lida != iald_motores.versao_do_consentimento(alvo)):
++                return jsonify(error="Confira a seleção e o aviso vigente do teste R2."), 409
++            if motor not in (*iald_motores.EXTERNOS, r2_chat.KEY):
+                 return jsonify({"error": "Esta conta responde pela IALD Nativa: não há serviço de terceiros "
+                                          "a consentir. Nada foi alterado."}), 400
+             if alvo != motor:
+@@ -7890,7 +7939,7 @@
+     if not request.is_json:
+         return jsonify({"error": "Envie application/json."}), 415
+     option = str((_corpo_json() or {}).get("motor") or "").strip().lower()
+-    if option not in ("nativa", "openai", "claude", "claude-haiku", "claude-sonnet", app_router.AUTO, *app_providers.MODELS):
++    if option not in (r2_chat.KEY, "nativa", "openai", "claude", "claude-haiku", "claude-sonnet", app_router.AUTO, *app_providers.MODELS):
+         return jsonify({"error": "Modelo inválido."}), 400
+     with _TRAVA_USUARIOS:
+         usuarios = _carregar_usuarios_para_escrita()
+@@ -7918,14 +7967,17 @@
+         else:
+             if option == "nativa" and not iald_motores.pode_usar_nativa(conta):
+                 return jsonify({"error": MSG_SEM_ACESSO_NATIVA}), 403
+-            if option not in {o["id"] for o in _opcoes_de_motor(conta, username) if o["disponivel"]}:
++            if option == r2_chat.KEY and not _r2_allowed(conta, username):
++                return jsonify(error="Teste R2 exclusivo do titular com acesso nativo."), 403
++            options = (_opcoes_manuais if option == r2_chat.KEY else _opcoes_de_motor)(conta, username)
++            if option not in {o["id"] for o in options if o["disponivel"]}:
+                 return jsonify({"error": "Esse modelo está indisponível agora."}), 409
+             fields = {"motor": option}
+         conta.update(fields)
+         conta['motor_escolha_versao']=app_router.DEFAULT_POLICY
+         save_users(usuarios)
+         motor = _motor_efetivo(conta, username)
+-        consentimento = (_consentimento_do_motor(conta, motor) if motor in iald_motores.EXTERNOS
++        consentimento = (_consentimento_do_motor(conta, motor) if motor in (*iald_motores.EXTERNOS, r2_chat.KEY)
+                          else {"necessario": False})
+         selection = _motor_selection_id(motor, conta, username)
+     auth_log("MOTOR_ESCOLHA", username, "motor=" + selection)
+@@ -8531,6 +8583,10 @@
+         conta = ""
+     if conta:
+         motor, registro = _motor_do_usuario(conta)
++        if motor == r2_chat.KEY:
++            return jsonify(id=r2_chat.MODEL_ID, short=r2_chat.LABEL, label=r2_chat.DETAIL, motor=motor,
++                           online=_r2_allowed(registro, conta) and r2_chat.ready(), n_ctx=r2_chat.WINDOW,
++                           vision=False, consentimento_dado=iald_motores.consentiu(registro, motor))
+         if motor == app_router.AUTO:
+             return jsonify(dict(id='automatico:jev',short='IALD Automática',label='JEV seleciona o executor',
+                 motor=motor,online=app_router.allowed(registro,conta) and app_router.available(),
+@@ -8671,6 +8727,8 @@
+     # não a do llama-server local. 14/09/2026 (noite, C1): no plano gratuito, a do plano.
+     # (a leitura do registro vem antes: conta no motor externo não consulta o llama)
+     motor_ctx, registro_ctx = _motor_do_usuario(session.get("username", ""))
++    if motor_ctx == r2_chat.KEY:
++        return jsonify(r2_chat.LIMITS)
+     if _haiku_selected(registro_ctx, session.get("username", "")):
+         if not _haiku_client_ready():
+             return jsonify({"error": "Atualize o aplicativo para usar o Haiku com memória integral.",
+@@ -8975,6 +9033,8 @@
+     # llama-server local nem para leitura — a mesma regra do POST
+     conta_get = session.get("username", "")
+     motor_get, registro_get = _motor_do_usuario(conta_get) if conta_get else ("", {})
++    if motor_get == r2_chat.KEY:
++        return jsonify(error="A R2 atende somente chat/completions."), 403
+     if motor_get in iald_motores.EXTERNOS:          # 21/09/2026: openai OU claude
+         return jsonify({"error": "Esta conta usa o motor externo; só /v1/chat/completions."}), 403
+     if not _caminho_nativo_permitido(registro_get):
+@@ -9040,6 +9100,13 @@
+         except UsuariosIlegiveis as exc:
+             print(f"[motor] leitura do registro de {user} falhou ({exc}); nada enviado", flush=True)
+             return jsonify({"error": MSG_MOTOR_SEM_REGISTRO, "status": "error"}), 503
++        expected = getattr(g, 'iald_expected_r2', None)
++        if expected is not None and expected != (motor_conta == r2_chat.KEY):
++            return r2_chat.refuse('A seleção R2 mudou após a admissão.', 409, is_stream, _sse_aviso)
++        if motor_conta == r2_chat.KEY:
++            if subpath != 'chat/completions':
++                return jsonify(error="A R2 atende somente chat/completions."), 403
++            return _chat_r2(req_json, user)
+         # Audio/video history must not leak into an incompatible manual executor.
+         media_history = any(isinstance(m,dict) and isinstance(m.get('content'),list) and any(
+             isinstance(part,dict) and part.get('type') in ('input_audio','video_url','iald_media')
+@@ -13457,14 +13524,16 @@
+ CHAT_JOBS = iald_chat_jobs.register(app, SERVE_DIR, notify=NOTIFY_RESPONSE,
+                                      account_key=_chat_account_generation,
+                                      transport_origin_check=_private_media_origin_ok,
+-                                     public_admission_guard=_OWNER_CHAT_PUBLIC_GUARD)
++                                     public_admission_guard=_OWNER_CHAT_PUBLIC_GUARD,
++                                     r2_selected=lambda user: _motor_do_usuario(user)[0] == r2_chat.KEY)
+ 
+ 
+ import iald_wallet_routes
+ WALLET_DISPATCH, MONTHLY_WALLET = iald_wallet_routes.register(
+     app, SERVE_DIR, users=load_users_estrito, account_key=_chat_account_generation,
+     allowed=app_router.allowed, admin_check=require_admin,
+-    native=_chat_nativa_automatica, warning=_sse_aviso)
++    native=_chat_nativa_automatica, warning=_sse_aviso,
++    r2_selected=lambda record, user: _motor_efetivo(record, user) == r2_chat.KEY)
+ 
+ 
+ # Lazy encrypted attachment custody; account generation is already defined above.
+--- a/iald_wallet_routes.py
++++ b/iald_wallet_routes.py
+@@ -15,7 +15,7 @@
+                "pode terminar com saldo negativo, descontado da próxima parcela. "
+                "Créditos são de uso do serviço; não são TGL Coin.")
+ 
+-def register(app, root, *, users, account_key, allowed, admin_check, native, warning, exempt_owners=None):
++def register(app, root, *, users, account_key, allowed, admin_check, native, warning, exempt_owners=None, r2_selected=None):
+     from iald_wallet_policy import POLICY
+     exemptions = frozenset(POLICY['exempt_account_generations'] if exempt_owners is None else exempt_owners)
+     path = Path(root)/'.iald_runtime/monthly_wallet/wallet.sqlite3'
+@@ -59,11 +59,19 @@
+             owner, record, snap = identity(user)
+             # Internal ChatJobs sets g after authenticating its request. Direct
+             # API callers receive a fresh ID; request-body IDs grant no privilege.
++            selected = bool(r2_selected and r2_selected(record, user))
++            if getattr(g, 'iald_expected_r2', selected) != selected:
++                return warning('A seleção R2 mudou após a admissão.', 'recurso_indisponivel')
++            g.iald_expected_r2 = selected
+             ident = getattr(g, 'iald_wallet_job_id', None) or str(uuid.uuid4())
+             receipt = store().begin_task(owner, ident)
+             if not receipt.get('may_dispatch'):
+                 if receipt['status'] == 'rejected_balance':
+                     payload = request.get_json(silent=True) or {}
++                    if selected:
++                        if payload.get('stream') is True:
++                            return warning('A carteira recusou o turno R2. Nenhum outro modelo foi chamado.', 'limite')
++                        return jsonify(error='A carteira recusou o turno R2.', cota=quota(snap)), 402
+                     if payload.get('stream') is not True:
+                         return jsonify(error=NOTICE, cota=quota(snap)), 402
+                     # The existing public native pipeline preserves moderation,
+--- a/iald_chat_jobs.py
++++ b/iald_chat_jobs.py
+@@ -342,7 +342,7 @@
+             else: db.execute("UPDATE jobs SET status='cancelled',expired=1,acknowledged=1,size=0 WHERE "+where,args)
+ 
+ 
+-def register(app, root, notify=None, account_key=owner_key, *, transport_origin_check=None, public_admission_guard=None):
++def register(app, root, notify=None, account_key=owner_key, *, transport_origin_check=None, public_admission_guard=None, r2_selected=None):
+     from flask import request, session, jsonify, g
+     manager, init_lock = [], threading.Lock()
+ 
+@@ -450,6 +450,8 @@
+                 session.update(snapshot)
+                 if account_key(user) != principal:
+                     raise PermissionError('Account generation changed before worker dispatch')
++                if r2_selected:
++                    g.iald_expected_r2 = produce.expected_r2
+                 g.iald_wallet_job_id = data['request_id']
+                 g.iald_activity_binding = produce.activity_binding
+                 response=app.full_dispatch_request()
+@@ -471,6 +473,8 @@
+             # Client key only selects an idempotent job. The server derives and
+             # persists the activity request identity under this account generation.
+             request_id = 'job_' + app_memory.digest(principal + ':' + job_id)
++            if r2_selected:
++                produce.expected_r2 = bool(r2_selected(user))
+             binding = app_memory.begin(root, principal, body['iald_conv'], body['messages'], request_id)
+             binding.checkpoint('chat_job.' + job_id + '.queued',
+                 {'job_id': job_id, 'request_id': request_id, 'status': 'queued', 'automatic_retry': False})

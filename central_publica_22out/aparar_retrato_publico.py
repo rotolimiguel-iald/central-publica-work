@@ -88,10 +88,16 @@ if h and isinstance(h.get("counts"), dict):
     for k in ("deadline", "note", "pendencia"):
         h["counts"].pop(k, None)
     gravar(p_h, h)
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados I8.5 e CRITICO.8): a R7-2 ratificada pela gerência c1 (com «(prazos, taxas e
+# despachos)», decisão 9). Era: "As notas operacionais do operador (prazos, leituras do monitor, protocolo) ficam na Central dele." — que dizia
+# que os prazos ficam na Central, ao contrário do README novo: o docket de cada patente (prazos e taxas) ainda vai dentro dos pacotes FINAL do
+# núcleo. Constante, para que trocar a redação seja uma linha.
+R7_2_LEIA_ME = ("As notas operacionais do operador ficam na Central dele; a exceção é o docket de cada patente (prazos, taxas e despachos), "
+                "que ainda vai dentro dos pacotes FINAL de 13/11/2026.")
 (OUT / "fora_do_retrato.html").write_text(
     "<!doctype html><meta charset=utf-8><title>Fora do retrato</title><body style='font-family:sans-serif;background:#0b0b10;color:#ddd;padding:2rem'>"
     "<h1>Esta leitura não faz parte do retrato público</h1><p>O modo público mostra a ciência, o código, os resultados e o vínculo às "
-    "patentes. As notas operacionais do operador (prazos, leituras do monitor, protocolo) ficam na Central dele.</p></body>", encoding="utf-8")
+    "patentes. " + R7_2_LEIA_ME + "</p></body>", encoding="utf-8")
 vinc = sorted(VINCULO.values(), key=lambda v: v["pedido_inpi"])
 (OUT / "api" / "vinculo_patentario.json").write_text(json.dumps(vinc, ensure_ascii=False, indent=1), encoding="utf-8")
 mp.write_text(json.dumps(mapa, ensure_ascii=False), encoding="utf-8")

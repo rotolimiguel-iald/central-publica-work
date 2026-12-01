@@ -63,8 +63,47 @@ TERCEIROS = (re.compile(r"(?i)(?<![A-Za-zÀ-ú])(?:" + "|".join(_json.loads(_TP.
              if _TP.is_file() else None)
 
 
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415): o CONVITE do TestFlight, o link público do grupo de teste do app. Não é dado
+# pessoal, mas não vai ao público (ordem do operador de 26/11/2026). Categoria própria, "convite_testflight", FORA da lista PII: a guarda
+# pública não recusa o arquivo por ele, só mascara. Contador próprio e marcador próprio, sem data (a regra é permanente: um convite novo,
+# mascarado depois, levaria uma data falsa). Troca a URL INTEIRA pelo marcador, com ou sem esquema, também nas formas escapadas: a barra
+# do JSON (\/, com uma ou mais barras invertidas) e a da URL (%2F; no esquema, %3A%2F%2F). A palavra TestFlight e o domínio sem o /join/
+# com o código ficam. Idempotente: o marcador não casa o padrão. Corre ANTES das outras regras, para que nenhuma delas leve só um pedaço
+# da URL (a do endereço leva até 60 caracteres depois do lote e, se viesse antes, deixaria um resto do código). Num texto em que nenhuma
+# outra regra encosta na URL, a ordem não muda o resultado (conferido em testar_mascara_pii.py).
+MASK_CONVITE = "[convite do TestFlight removido]"
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados CRITICO.4 e I2.6, decisão da custódia): o PADRÃO CANÔNICO do convite,
+# o mesmo no conferidor por dentro (CONVITE), no conferidor do delta (TF_CONVITE) e aqui (CONVITE_TF). O separador é qualquer número de
+# barras invertidas seguido de «/», ou %2F, ou %252F (a barra codificada duas vezes); o esquema aceita «:», %3A ou %253A. Era:
+#   CONVITE_TF = re.compile(r"(?i)(?:https?(?::|%3A)(?:\\*/\\*/|%2F%2F))?testflight\.apple\.com(?:\\*/|%2F)join(?:\\*/|%2F)[A-Za-z0-9]+")
+# que não cobria o %252F, que o conferidor do delta já cobria: a esteira não o mascarava e o delta reprovava. Troca o casamento INTEIRO
+# (esquema, domínio, separadores e código) pelo marcador. Os conferidores leem estes dois nomes por AST: manter _SEPC e CONVITE_TF como
+# atribuições simples, no módulo.
+_SEPC = r"(?:\\*/|%(?:25)?2[Ff])"
+CONVITE_TF = re.compile(r"(?i)(?:https?(?::|%(?:25)?3[Aa])" + _SEPC + _SEPC + r")?testflight\.apple\.com" + _SEPC + r"join" + _SEPC + r"[A-Za-z0-9]+")
+# pré-filtro exato (toda URL do convite passa por ele); medido num texto sem convite: cerca de 4 vezes mais rápido que o padrão inteiro
+_CONVITE_PRE = re.compile(r"(?i)testflight\.apple\.com")
+
+
+def tem_convite(t: str) -> bool:
+    """AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b): o texto traz a URL do convite? A guarda pública a usa para decidir que o
+    BINÁRIO de um documento fica fora (o texto mascarado pode ficar; o original não)."""
+    return _CONVITE_PRE.search(t) is not None and CONVITE_TF.search(t) is not None
+
+
+def mascarar_convites(t: str) -> tuple[str, int]:
+    """Só o convite do TestFlight: devolve o texto com cada URL trocada pelo marcador e o número de trocas."""
+    if _CONVITE_PRE.search(t) is None:
+        return t, 0
+    return CONVITE_TF.subn(lambda m: MASK_CONVITE, t)
+
+
 def mascarar(t: str) -> tuple[str, dict]:
     cont = {}
+    # AO LADO (26/11/2026, claude-site-custodia, C18 v415): o convite do TestFlight sai primeiro (ver CONVITE_TF), com o contador próprio
+    t, n = mascarar_convites(t)
+    if n:
+        cont["convite_testflight"] = n
     for nome, rx in PII:
         def rep(m, nome=nome):
             cont[nome] = cont.get(nome, 0) + 1

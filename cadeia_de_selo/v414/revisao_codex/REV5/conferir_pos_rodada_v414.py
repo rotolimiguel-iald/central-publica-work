@@ -1,0 +1,140 @@
+# -*- coding: utf-8 -*-
+"""conferir_pos_rodada_v414.py -- the post-run checker (contract R2, section 3: frozen before the run). Exit 0 only if all checks hold."""
+import datetime
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUN = r"C:\t\k414c\rodada"
+NOS = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós"
+FREE = {"quantum_pillar_reuse_v386", "quantum_pillar_reproducibility_v385"}     # frozen in contract R2
+PREFIX_ONLY = {"quantum_pillar_v384"}     # verdict: the contractual prefix; all_verified: equal
+OUTPUT_OVER_INPUT = {"coma_blind/coma_dephasing_prediction.json"}     # pinned before, rewritten by the run
+NEW_KEYS = {"pedras_v414", "custo_leitura_v414", "arquivo_unico_v414", "kh_n1_cobertura_v414", "guarda_frases_v414",
+            "external_inputs_before_v414"}     # the only keys v414 may add to the core
+PROGRAM_HASH_KEYS = {"estatuto_da_prova_v391"}     # carries the declaration count and the program's own sha16
+LADDER_KEYS = ['estatuto_da_prova_v391', 'pedras_v392', 'pedras_v393', 'three_stress_tests_v387']
+SCAN_KEYS = ['varredura_e_sorry_v392']
+rd = lambda p: open(p, "rb").read()
+sha = lambda b: hashlib.sha256(b).hexdigest()
+C = []
+
+
+def check(name, ok, detail=None):
+    C.append({"checagem": name, "ok": bool(ok), "detalhe": detail})
+
+
+man = json.loads(rd(os.path.join(HERE, "CANDIDATO_v414.json")))
+out = rd(os.path.join(RUN, "rodada_v414_stdout.txt")).decode("utf-8", "replace")
+check("RITO_RC=0", out.rstrip().endswith("RITO_RC=0"))
+check("nenhum registro ou bloco caiu em AVISO de execucao", not re.search(r"AVISO: .{0,90}(nao rodaram|nao rodou|RUNTIME)", out),
+      re.findall(r"AVISO: .{0,160}", out)[:8])
+sp = os.path.join(RUN, "um_absoluto_selo.json")
+check("selo existe", os.path.exists(sp))
+if os.path.exists(sp):
+    seal_b = rd(sp)
+    S = json.loads(seal_b)
+    S0 = json.loads(rd(os.path.join(NOS, "um_absoluto_selo.json")))
+    check("a base no Nos ainda e' a v413 selada", S0.get("um_version") == "v413" and sha(rd(os.path.join(NOS, "um.py"))) == S0["sha256"]["um.py"])
+    me = rd(os.path.join(RUN, "um.py"))
+    same_me = sha(me) == man["sha256"] == S["sha256"].get("um.py")
+    same_base = (S0.get("um_version") == "v413" and sha(rd(os.path.join(NOS, "um.py"))) == S0["sha256"]["um.py"] == man["base_sha256"]
+                 and sha(rd(os.path.join(NOS, "um_absoluto.json"))) == S0["sha256"]["um_absoluto.json"])
+    check("um.py e' o candidato revisado", same_me)
+    check("o selo pina exatamente o conjunto de artefatos da base", set(S["sha256"]) == set(S0["sha256"]),
+          sorted(set(S["sha256"]) ^ set(S0["sha256"])))
+    check("versao v414", S.get("um_version") == "v414")
+    for name, h in sorted(S["sha256"].items()):
+        p = os.path.join(RUN, name)
+        check("selo pina o disco: " + name, os.path.exists(p) and sha(rd(p)) == h)
+    check("hash formal previsto", S.get("formal_source_hash") == man["hash_formal_previsto"], S.get("formal_source_hash"))
+    check("gate igual", S.get("qg_closure_verdict") == S0.get("qg_closure_verdict"))
+    check("autoteste fail-closed", S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED")
+    check("rodada completa, nenhum rito reaproveitado", (S.get("rite_checkpoints") or {}).get("reused") == 0)
+    ext = S.get("external_inputs_v414") or {}
+    check("entradas externas listadas", ext.get("verdict") == "EXTERNAL_INPUTS_LISTED__DATA_IS_NOT_INSIDE_THE_SINGLE_FILE")
+    check("toda fonte pinada legivel", ext.get("sources") and all(x.get("read_as") == "reread" for x in ext["sources"]))
+    pins = {r["rel"]: r["sha256"] for r in json.loads(rd(os.path.join(HERE, "MANIFESTO_DADO_DA_RODADA_v414.json")))["arquivos"]}
+    seen = {r.get("cache"): r.get("sha256") for r in ext.get("cache") or []}
+    moved = sorted(r for r, h in pins.items() if r not in OUTPUT_OVER_INPUT and seen.get(r) != h)
+    side = {r["rel"]: r["sha256"] for r in json.loads(rd(os.path.join(HERE, "MANIFESTO_DADO_DA_RODADA_v414.json"))).get("ao_lado") or []}
+    before = ext.get("before") or {}
+    had = {r.get("rel"): r.get("sha256") for r in before.get("rows") or []}
+    want = dict({"cache/" + r: h for r, h in pins.items()}, **side)
+    check("entradas conferidas antes do calculo, todas iguais",
+          before.get("all_same") is True and all(had.get(r) == h for r, h in want.items()),
+          sorted(r for r, h in want.items() if had.get(r) != h)[:20])
+    check("dado externo com os sha256 do manifesto", not moved, moved[:20])
+
+    core = json.loads(rd(os.path.join(RUN, "um_absoluto.json")))["core"]
+    core0 = json.loads(rd(os.path.join(NOS, "um_absoluto.json")))["core"]
+    lad = core["external_ladder"]
+    check("escada", [lad.get("n_theorems_clean"), lad.get("n_theorems_expected")] == [man["escada"][1]] * 2 and lad.get("all_verified") is True)
+    kf = core["kernel_formalization"]
+    check("kernel verificado", kf.get("all_verified") is True and kf.get("lake_build_ok") is True)
+    check("entradas do hash", len(kf.get("formal_files_sha256") or {}) == man["entradas_do_hash"])
+    cov = kf.get("axiom_coverage_v392") or {}
+    check("cobertura", [cov.get("decl"), cov.get("thm"), cov.get("fora_do_trio")] == [45015, 33617, 0], [cov.get("decl"), cov.get("thm"), cov.get("fora_do_trio")])
+    qp = core.get("quantum_pillar_v384") or {}
+    check("pilar calculado e selado", qp.get("mode") == "COMPUTE" and qp.get("all_verified") is True
+          and str(qp.get("verdict", "")).startswith("TGL_QUANTUM_PILLAR_V1__FIVE_JUMP_GKLS__"), qp.get("verdict"))
+    for n in man["registros"]:
+        check("registro " + n, (core.get(n) or {}).get("all_verified") is True, (core.get(n) or {}).get("verdict"))
+    def norm(k, v):
+        v = str(v)
+        if k in LADDER_KEYS:
+            v = re.sub(r"(?<!\d)18742(?!\d)", "18498", v)
+        if k in SCAN_KEYS:
+            v = v.replace("TOKEN_SCAN_1926_FILES", "TOKEN_SCAN_1917_FILES")
+        if k in PROGRAM_HASH_KEYS:
+            v = v.replace("45015_OF_45015_DECLARATIONS", "44676_OF_44676_DECLARATIONS").replace(man["sha256"][:16], S0["sha256"]["um.py"][:16])
+        return v
+
+    flag = lambda v: ((("all_verified" in v), type(v.get("all_verified")).__name__, v.get("all_verified"), "verdict" in v)
+                      if isinstance(v, dict) else (False, None, None, False))
+    lost = sorted(k for k, v in core0.items() if isinstance(v, dict) and k not in FREE and flag(core.get(k)) != flag(v))
+    vkind = lambda d: type(d.get("verdict")).__name__ if isinstance(d, dict) else "absent"
+    moved_v = sorted(k for k, v in core0.items() if isinstance(v, dict) and "verdict" in v and k not in FREE | PREFIX_ONLY
+                     and (vkind(core.get(k)) != vkind(v) or norm(k, (core.get(k) or {}).get("verdict")) != str(v.get("verdict"))))
+    check("all_verified igual ao da base, presenca e valor, nos dois sentidos", not lost, lost)
+    added_keys = sorted(set(core) - set(core0) - NEW_KEYS)
+    check("nenhuma chave nova no nucleo fora das adicoes autorizadas", not added_keys, added_keys[:20])
+    gone = sorted(set(core0) - set(core))
+    check("nenhuma chave da base sumiu do nucleo", not gone, gone[:20])
+    kind = lambda x: "number" if isinstance(x, (int, float)) and not isinstance(x, bool) else type(x).__name__
+    retyped = sorted(k for k in set(core) & set(core0) if kind(core[k]) != kind(core0[k]))
+    check("nenhuma chave da base mudou de tipo", not retyped, retyped[:20])
+    check("nenhum veredito fora das diferencas congeladas", not moved_v, moved_v)
+
+    # local re-reading with the key just sealed (contract R1, 4.3); the anchor here is the fresh output, never a publication
+    check("importar so' com os pinos do candidato e da base", same_me and same_base)
+    if same_me and same_base:
+      try:
+        spec = importlib.util.spec_from_file_location("um_pos", os.path.join(RUN, "um.py"))
+        M = importlib.util.module_from_spec(spec)
+        sys.modules["um_pos"] = M
+        spec.loader.exec_module(M)
+        objs = {n: rd(os.path.join(RUN, n)) for n in M._V414_SEAL_OBJECTS}
+        r = M._v414_verify_local(me, objs, RUN, M._EMBEDDED_KERNEL_FILES, M.verificar, M.UM_VERSION)
+        check("conferencia local dos tres objetos emitidos", not r, r[:8])
+        bad = dict(objs, **{"um_absoluto.json": objs["um_absoluto.json"] + b" "})
+        check("conferencia local: adulteracao recusada", bool(M._v414_verify_local(me, bad, RUN, M._EMBEDDED_KERNEL_FILES, M.verificar, M.UM_VERSION)))
+      except Exception as e:
+        check("releitura local executou", False, repr(e)[:300])
+
+rec = {"quando": datetime.datetime.now().isoformat(timespec="seconds"), "n": len(C), "n_ok": sum(c["ok"] for c in C), "checagens": C}
+rec["veredito"] = "TUDO_BATE" if rec["n"] and rec["n_ok"] == rec["n"] else "NAO_BATE"
+p = os.path.join(HERE, "CONFERENCIA_POS_RODADA_v414_%s.json" % datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
+with open(p, "w", encoding="utf-8", newline="\n") as f:
+    json.dump(rec, f, ensure_ascii=False, indent=1)
+for c in C:
+    if not c["ok"]:
+        print("FALHA", c["checagem"], str(c["detalhe"])[:500])
+print(rec["veredito"], rec["n_ok"], "de", rec["n"], p)
+sys.exit(0 if rec["veredito"] == "TUDO_BATE" else 2)

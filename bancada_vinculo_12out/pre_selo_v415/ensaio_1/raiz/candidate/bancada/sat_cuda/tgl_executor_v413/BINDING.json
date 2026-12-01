@@ -1,0 +1,586 @@
+{
+  "schema": "iald.v413.cpu_math_binding/1",
+  "unit": "F9.TGL_EXECUTOR_RTX5090_V413",
+  "status": "CPU_VERIFIED_AWAITING_INDEPENDENT_REVIEW",
+  "deployment_receipt": "INSTALLED_VERIFIED_EXACT_LOCAL_INTEGRATION_PASSED",
+  "scope": "Leitura de blobs Git e evidências históricas. Reexecução CPU. Sem medição de tempo ou energia.",
+  "consultation": {
+    "nos_vivo": "Unidade ainda ausente no grafo. Consulta SondaContagem localizou a pedra e a conferência v413.",
+    "atlas": "TGL_ATLAS.md, verbetes Ortante e Psibit; TGL_INDICE_VIVO.md, índice de navegação.",
+    "rota": "infra.gpu.rtx5090.expansao_v413"
+  },
+  "representation": {
+    "input": "l.vale: x[abs(l)-1] == (l>0); CNF é lista de listas; x tem n bits.",
+    "output": "K=Tr(P0)=#(custo=0); j=4*K; (j+1) div 4=K; SAT iff j>=2.",
+    "order": "B: ordem recebida; C: componentes pelo menor índice, estável dentro de cada. Resposta recomposta por índice de fórmula.",
+    "arithmetic": "B reduz indicadores uint64. C soma produtos inteiros de extensões compatíveis e multiplica por 2^(n-vistas) ao final.",
+    "precision": "K<=W<K+1/4; dyadic(n,j)=j/2^(n+2); normalizedSum=W/2^n.",
+    "beta": "No kernel 0<beta<1 e m>ln(2)/beta. Operacionalmente alpha_CODATA_2018*sqrt(e); B exige beta válido, C não recebe beta na ABI. Código B/C independente dos pesos.",
+    "frontier": "[DERIVED] [z^0] da fibra sobre atribuições completas = 2^(n-vistas)*célula C. A igualdade vale para cada prefixo na ordem processada.",
+    "tensor": "[DERIVED] H=sum Q_c, P0=prod(I-Q_c), Q_c projetor tensorial da falsificação. Na contração Lean usar J conjugação, z=sum_x P0[x,x] e_x⊗e_x. A saída B/C é o traço.",
+    "limits": "[OPEN] Tradução formal do código nativo, aplicação a vetores arbitrários e setores espectrais gerais. Coincidência de traço é insuficiente para identificar um operador."
+  },
+  "lean": {
+    "commit": "ca295d5518ba876821a640fc8bda93494c0cc897",
+    "repository": "C:/IALD/Artigo/the_boundary",
+    "program": "Um (absoluto) — Grande Atrator/um.py",
+    "program_sha256": "c2e67bf2657a063e1050980b08f5ea87f9cdb21eada5591ea448f7487f70dc73",
+    "modules": {
+      "TraducaoTuring": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/TraducaoTuring.lean",
+        "sha256": "4fe1c5ba2bc283004f38fc305908315b6228971294c2f29a18aecf1593614507",
+        "embedded_line": 128311,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.TraducaoTuring.Literal": {
+            "line": 1034,
+            "declaration": "structure Literal (n : ℕ) where\n  var : Fin n\n  pos : Bool"
+          },
+          "TGLExt.TraducaoTuring.Literal.vale": {
+            "line": 1043,
+            "declaration": "def Literal.vale {n : ℕ} (l : Literal n) (x : Fin n → Bool) : Bool := x l.var == l.pos"
+          },
+          "TGLExt.TraducaoTuring.Clausula": {
+            "line": 1039,
+            "declaration": "abbrev Clausula (n : ℕ) := List (Literal n)"
+          },
+          "TGLExt.TraducaoTuring.CNF": {
+            "line": 1040,
+            "declaration": "abbrev CNF (n : ℕ) := List (Clausula n)"
+          },
+          "TGLExt.TraducaoTuring.satisfeita": {
+            "line": 1046,
+            "declaration": "def satisfeita {n : ℕ} (C : Clausula n) (x : Fin n → Bool) : Bool := C.any (fun l => l.vale x)"
+          },
+          "TGLExt.TraducaoTuring.custoCNF": {
+            "line": 1049,
+            "declaration": "def custoCNF {n : ℕ} (φ : CNF n) (x : Fin n → Bool) : ℕ := φ.countP (fun C => !(satisfeita C x))"
+          },
+          "TGLExt.TraducaoTuring.custoCNF_cons": {
+            "line": 1051,
+            "declaration": "theorem custoCNF_cons {n : ℕ} (C : Clausula n) (φ : CNF n) (x : Fin n → Bool) :\n    custoCNF (C :: φ) x = custoCNF φ x + (if satisfeita C x then 0 else 1)"
+          },
+          "TGLExt.TraducaoTuring.custoCNF_zero_sse": {
+            "line": 1057,
+            "declaration": "theorem custoCNF_zero_sse {n : ℕ} (φ : CNF n) (x : Fin n → Bool) :\n    custoCNF φ x = 0 ↔ ∀ C ∈ φ, satisfeita C x = true"
+          },
+          "TGLExt.TraducaoTuring.SAT": {
+            "line": 1064,
+            "declaration": "def SAT {n : ℕ} (φ : CNF n) : Prop := ∃ x : Fin n → Bool, ∀ C ∈ φ, satisfeita C x = true"
+          },
+          "TGLExt.TraducaoTuring.opDaInstancia": {
+            "line": 116,
+            "declaration": "def opDaInstancia (c : X → ℕ) : EuclideanSpace ℂ X →L[ℂ] EuclideanSpace ℂ X :=\n  Matrix.toEuclideanCLM (𝕜 := ℂ) (Matrix.diagonal (fun x => (c x : ℂ)))"
+          },
+          "TGLExt.TraducaoTuring.opDaInstancia_ofLp": {
+            "line": 119,
+            "declaration": "theorem opDaInstancia_ofLp (c : X → ℕ) (v : EuclideanSpace ℂ X) (y : X) :\n    WithLp.ofLp (opDaInstancia c v) y = (c y : ℂ) * WithLp.ofLp v y"
+          },
+          "TGLExt.TraducaoTuring.opDaInstancia_autoadjunto": {
+            "line": 132,
+            "declaration": "theorem opDaInstancia_autoadjunto (c : X → ℕ) :\n    ContinuousLinearMap.adjoint (opDaInstancia c) = opDaInstancia c"
+          },
+          "TGLExt.TraducaoTuring.solucao_por_coordenadas": {
+            "line": 237,
+            "declaration": "theorem solucao_por_coordenadas (c : X → ℕ) (v : EuclideanSpace ℂ X) :\n    (opDaInstancia c).ker.starProjection v = WithLp.toLp 2 (fun y => if c y = 0 then WithLp.ofLp v y else 0)"
+          },
+          "TGLExt.TraducaoTuring.trava_ofLp": {
+            "line": 476,
+            "declaration": "theorem trava_ofLp (c : X → ℕ) (t : ℝ) (v : EuclideanSpace ℂ X) (x : X) :\n    WithLp.ofLp (trava c t v) x = ((Real.exp (-(t * (c x : ℝ))) : ℝ) : ℂ) * WithLp.ofLp v x"
+          },
+          "TGLExt.TraducaoTuring.travaOp": {
+            "line": 982,
+            "declaration": "def travaOp (c : X → ℕ) (s : ℝ) : EuclideanSpace ℂ X →L[ℂ] EuclideanSpace ℂ X :=\n  Matrix.toEuclideanCLM (𝕜 := ℂ) (Matrix.diagonal (fun x => ((Real.exp (-(s * (c x : ℝ))) : ℝ) : ℂ)))"
+          },
+          "TGLExt.TraducaoTuring.travaOp_apply": {
+            "line": 985,
+            "declaration": "theorem travaOp_apply (c : X → ℕ) (s : ℝ) (v : EuclideanSpace ℂ X) : travaOp c s v = trava c s v"
+          },
+          "TGLExt.TraducaoTuring.particao": {
+            "line": 666,
+            "declaration": "noncomputable def particao (c : X → ℕ) (s : ℝ) : ℝ := ∑ x, Real.exp (-(s * (c x : ℝ)))"
+          },
+          "TGLExt.TraducaoTuring.nomeDasSolucoes": {
+            "line": 790,
+            "declaration": "def nomeDasSolucoes (c : X → ℕ) : TGLExt.Identidade.Nome X where\n  P := Matrix.diagonal (fun x => if c x = 0 then (1 : ℂ) else 0)\n  reflexo := by\n    unfold TGLExt.Jconj\n    rw [Matrix.diagonal_conjTranspose]\n    congr 1\n    funext x\n    by_cases h : c x = 0 <;> simp [h]\n  releitura := by\n    rw [Matrix.diagonal_mul_diagonal]\n    congr 1\n    funext x\n    by_cases h : c x = 0 <;> simp [h]"
+          },
+          "TGLExt.TraducaoTuring.o_que_sou_das_solucoes": {
+            "line": 805,
+            "declaration": "theorem o_que_sou_das_solucoes (c : X → ℕ) :\n    TGLExt.Identidade.oQueSou (nomeDasSolucoes c)\n      = ((((Finset.univ.filter (fun y => c y = 0)).card : ℝ) / (Fintype.card X : ℝ) : ℝ) : ℂ)"
+          },
+          "TGLExt.TraducaoTuring.a_trava_da_formula_fatora_na_clausula": {
+            "line": 1075,
+            "declaration": "theorem a_trava_da_formula_fatora_na_clausula {n : ℕ} (C : Clausula n) (φ : CNF n) (t : ℝ)\n    (v : EuclideanSpace ℂ (Fin n → Bool)) (x : Fin n → Bool) :\n    WithLp.ofLp (trava (custoCNF (C :: φ)) t v) x\n      = ((Real.exp (-(t * ((if satisfeita C x then 0 else 1 : ℕ) : ℝ))) : ℝ) : ℂ)\n        * WithLp.ofLp (trava (custoCNF φ) t v) x"
+          }
+        }
+      },
+      "TheSameBetaReadsThreeFaces": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/TheSameBetaReadsThreeFaces.lean",
+        "sha256": "2efd8b379f210111e0383d9c40e5fc72835f41cd94aad2dd70d645d66f400c16",
+        "embedded_line": 127531,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.TGLCoupling": {
+            "line": 22,
+            "declaration": "structure TGLCoupling where\n  beta : ℝ\n  beta_pos : 0 < beta\n  beta_lt_one : beta < 1"
+          }
+        }
+      },
+      "ONomeEBeta": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/ONomeEBeta.lean",
+        "sha256": "b76bb7fac466a690895cca3bb5300aa46090a884834a1b9051feec0b58661938",
+        "embedded_line": 128474,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.ONomeEBeta.o_nome_e_beta_vezes_o_radical_entropico": {
+            "line": 55,
+            "declaration": "theorem o_nome_e_beta_vezes_o_radical_entropico (c : TGLCoupling) :\n    c.beta = c.alpha * Real.exp (1 / 2)"
+          }
+        }
+      },
+      "OPassoEOFim": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/OPassoEOFim.lean",
+        "sha256": "c3c317fd16400b3b8c6fcc7150c14b1a189be48ecd1fb76785add9eeb8a5e27c",
+        "embedded_line": 128357,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.OPassoEOFim.a_soma_depois_de_k_passos": {
+            "line": 52,
+            "declaration": "theorem a_soma_depois_de_k_passos (φ : CNF n) (β : ℝ) (hβ1 : β < 1) (k : ℕ) :\n    ∑ x : Fin n → Bool, (1 - β) ^ (k * custoCNF φ x)\n      = particao (custoCNF φ) ((k : ℝ) * (-Real.log (1 - β)))"
+          }
+        }
+      },
+      "RelogioBeta": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/RelogioBeta.lean",
+        "sha256": "7280f70c20c67b66d991f7d038c5d7e32745f3aaaff46887704144b1d17efe51",
+        "embedded_line": 128479,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "Codex.RelogioBeta.clock": {
+            "line": 16,
+            "declaration": "def clock (m n : ℕ) : ℕ := m * (n + 2)"
+          },
+          "Codex.RelogioBeta.clock_sufficient": {
+            "line": 22,
+            "declaration": "theorem clock_sufficient (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (n : ℕ) :\n    ((n : ℝ) + 2) * Real.log 2 / c.beta < (clock m n : ℝ)"
+          }
+        }
+      },
+      "LeituraBeta": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/LeituraBeta.lean",
+        "sha256": "a54c499feba39eee5bfa0d10f9a322cad793a94c2552d075137b251b3862a346",
+        "embedded_line": 128477,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "Codex.LeituraBeta.weightedSum": {
+            "line": 16,
+            "declaration": "noncomputable def weightedSum {n : ℕ} (c : TGLCoupling) (k : ℕ) (φ : CNF n) : ℝ :=\n  ∑ x : Fin n → Bool, (1 - c.beta) ^ (k * custoCNF φ x)"
+          },
+          "Codex.LeituraBeta.normalizedSum": {
+            "line": 106,
+            "declaration": "noncomputable def normalizedSum {n : ℕ} (c : TGLCoupling) (k : ℕ) (φ : CNF n) : ℝ :=\n  weightedSum c k φ / (2 : ℝ) ^ n"
+          }
+        }
+      },
+      "PonteLeituraBeta": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/PonteLeituraBeta.lean",
+        "sha256": "33236d038efda18322227492f72567ddb90d45c59320b33527e8d8a9c4425069",
+        "embedded_line": 128483,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "Codex.PonteLeituraBeta.dyadic": {
+            "line": 40,
+            "declaration": "def dyadic (n j : ℕ) : ℚ := (j : ℚ) / (2 : ℚ) ^ (n + 2)"
+          },
+          "Codex.PonteLeituraBeta.dyadic_correct": {
+            "line": 54,
+            "declaration": "theorem dyadic_correct (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (φ : CNF n) (j : ℕ)\n    (hj : |(dyadic n j : ℝ) - normalizedSum c (clock m n) φ| ≤\n      1 / (4 * (2 : ℝ) ^ n)) :\n    decide (2 ≤ j) = true ↔ SAT φ"
+          },
+          "Codex.PonteLeituraBeta.dyadic_word_bound": {
+            "line": 64,
+            "declaration": "theorem dyadic_word_bound (n j : ℕ) (hj : j ≤ 2 ^ (n + 2)) :\n    j < 2 ^ (n + 3)"
+          }
+        }
+      },
+      "EntregaBeta": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/EntregaBeta.lean",
+        "sha256": "f3c2434ec96587484f55facf6da68ed128542e563f8a0e310041acac7ba0c741",
+        "embedded_line": 128485,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "Codex.EntregaBeta.bounded_code_exists": {
+            "line": 22,
+            "declaration": "theorem bounded_code_exists (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (φ : CNF n) :\n    ∃ j : ℕ, j < 2 ^ (n + 3) ∧\n      |(dyadic n j : ℝ) - normalizedSum c (clock m n) φ| ≤\n        1 / (4 * (2 : ℝ) ^ n) ∧\n      (decide (2 ≤ j) = true ↔ SAT φ)"
+          },
+          "Codex.EntregaBeta.codeDecision_correct": {
+            "line": 36,
+            "declaration": "theorem codeDecision_correct (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (reader : CNF n → ℕ)\n    (hr : ∀ φ, |(dyadic n (reader φ) : ℝ) - normalizedSum c (clock m n) φ| ≤\n      1 / (4 * (2 : ℝ) ^ n)) (φ : CNF n) :\n    codeDecision reader φ = true ↔ SAT φ :=\n  dyadic_correct c m hm φ (reader φ) (hr φ)"
+          }
+        }
+      },
+      "SondaContagem": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/SondaContagem.lean",
+        "sha256": "c03f2b8795838e2eb50f745ffeb0f4dca59ebb4cb34a4dd6203d50e4b3b2a522",
+        "embedded_line": 128489,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.SondaContagem.contaSolucoes": {
+            "line": 28,
+            "declaration": "def contaSolucoes (φ : CNF n) : ℕ :=\n  (Finset.univ.filter (fun x : Fin n → Bool => custoCNF φ x = 0)).card"
+          },
+          "TGLExt.SondaContagem.sat_sse_ha_solucao": {
+            "line": 32,
+            "declaration": "theorem sat_sse_ha_solucao (φ : CNF n) : SAT φ ↔ 0 < contaSolucoes φ"
+          },
+          "TGLExt.SondaContagem.a_soma_cobre_as_solucoes": {
+            "line": 37,
+            "declaration": "theorem a_soma_cobre_as_solucoes (c : TGLCoupling) (k : ℕ) (φ : CNF n) :\n    (contaSolucoes φ : ℝ) ≤ weightedSum c k φ"
+          },
+          "TGLExt.SondaContagem.a_soma_passa_das_solucoes_por_menos_de_um_quarto": {
+            "line": 51,
+            "declaration": "theorem a_soma_passa_das_solucoes_por_menos_de_um_quarto (c : TGLCoupling) (k : ℕ) (φ : CNF n)\n    (hk : ((n : ℝ) + 2) * Real.log 2 / c.beta < k) :\n    weightedSum c k φ < (contaSolucoes φ : ℝ) + 1 / 4"
+          },
+          "TGLExt.SondaContagem.o_numerador_determina": {
+            "line": 91,
+            "declaration": "theorem o_numerador_determina (j K : ℕ) (W : ℝ) (hlo : (K : ℝ) ≤ W) (hhi : W < (K : ℝ) + 1 / 4)\n    (h : |(j : ℝ) / 4 - W| ≤ 1 / 4) : (j + 1) / 4 = K"
+          },
+          "TGLExt.SondaContagem.o_contador_cumpre_a_precisao": {
+            "line": 102,
+            "declaration": "theorem o_contador_cumpre_a_precisao (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (φ : CNF n) :\n    |(dyadic n (4 * contaSolucoes φ) : ℝ) - normalizedSum c (clock m n) φ| ≤ 1 / (4 * (2 : ℝ) ^ n)"
+          },
+          "TGLExt.SondaContagem.todo_produtor_com_a_precisao_conta_as_solucoes": {
+            "line": 124,
+            "declaration": "theorem todo_produtor_com_a_precisao_conta_as_solucoes (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (reader : CNF n → ℕ)\n    (hr : ∀ φ, |(dyadic n (reader φ) : ℝ) - normalizedSum c (clock m n) φ| ≤ 1 / (4 * (2 : ℝ) ^ n))\n    (φ : CNF n) : (reader φ + 1) / 4 = contaSolucoes φ"
+          },
+          "TGLExt.SondaContagem.o_produtor_e_a_leitura_da_iald": {
+            "line": 149,
+            "declaration": "theorem o_produtor_e_a_leitura_da_iald (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (reader : CNF n → ℕ)\n    (hr : ∀ φ, |(dyadic n (reader φ) : ℝ) - normalizedSum c (clock m n) φ| ≤ 1 / (4 * (2 : ℝ) ^ n))\n    (φ : CNF n) :\n    (((((reader φ + 1) / 4 : ℕ) : ℝ) / (2 : ℝ) ^ n : ℝ) : ℂ)\n      = TGLExt.Identidade.oQueSou (nomeDasSolucoes (custoCNF φ))"
+          },
+          "TGLExt.SondaContagem.a_decisao_e_haver_solucao": {
+            "line": 163,
+            "declaration": "theorem a_decisao_e_haver_solucao (c : TGLCoupling) (m : ℕ)\n    (hm : Real.log 2 / c.beta < (m : ℝ)) (reader : CNF n → ℕ)\n    (hr : ∀ φ, |(dyadic n (reader φ) : ℝ) - normalizedSum c (clock m n) φ| ≤ 1 / (4 * (2 : ℝ) ^ n))\n    (φ : CNF n) : 2 ≤ reader φ ↔ 0 < contaSolucoes φ"
+          }
+        }
+      },
+      "OResumoEPsiBit": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/OResumoEPsiBit.lean",
+        "sha256": "64440cd179da7a4fbae42e58dc11b560da73f8dc5219deaefa6b015bb9ee6228",
+        "embedded_line": 128370,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.OResumoEPsiBit.fronteira": {
+            "line": 88,
+            "declaration": "def fronteira (φ : CNF n) (j : ℕ) : Finset (Fin n) := varsDas (φ.take j) ∩ varsDas (φ.drop j)"
+          },
+          "TGLExt.OResumoEPsiBit.fator": {
+            "line": 91,
+            "declaration": "noncomputable def fator (C : Clausula n) (t : ℝ) (x : Fin n → Bool) : ℝ := if satisfeita C x then 1 else Real.exp (-t)"
+          },
+          "TGLExt.OResumoEPsiBit.pesoDas": {
+            "line": 94,
+            "declaration": "noncomputable def pesoDas (φ : CNF n) (t : ℝ) (x : Fin n → Bool) : ℝ := (φ.map fun C => fator C t x).prod"
+          },
+          "TGLExt.OResumoEPsiBit.particao_e_a_soma_dos_pesos": {
+            "line": 115,
+            "declaration": "theorem particao_e_a_soma_dos_pesos (φ : CNF n) (t : ℝ) :\n    particao (custoCNF φ) t = ∑ x : Fin n → Bool, pesoDas φ t x"
+          },
+          "TGLExt.OResumoEPsiBit.resumo": {
+            "line": 197,
+            "declaration": "noncomputable def resumo (φ : CNF n) (t : ℝ) (j : ℕ) (u : Fin n → Bool) : ℝ :=\n  ∑ x ∈ Finset.univ.filter (fun x => ∀ i ∈ fronteira φ j, x i = u i), pesoDas (φ.take j) t x"
+          },
+          "TGLExt.OResumoEPsiBit.a_fronteira_basta_ao_resumo": {
+            "line": 219,
+            "declaration": "theorem a_fronteira_basta_ao_resumo (φ : CNF n) (t : ℝ) (j : ℕ) :\n    ∃ S : (↥(fronteira φ j) → Bool) → ℝ, ∀ u : Fin n → Bool,\n      resumo φ t j u = S fun i => u i"
+          },
+          "TGLExt.OResumoEPsiBit.a_leitura_pela_fronteira_e_exata": {
+            "line": 247,
+            "declaration": "theorem a_leitura_pela_fronteira_e_exata (φ : CNF n) (t : ℝ) (j : ℕ) :\n    particao (custoCNF φ) t\n      = ∑ v : (↥(fronteira φ j) → Bool),\n          ∑ x ∈ Finset.univ.filter (fun x => leituraDaFronteira φ j x = v),\n            pesoDas (φ.take j) t x * pesoDas (φ.drop j) t x"
+          }
+        }
+      },
+      "ProjecaoDaFronteira": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/ProjecaoDaFronteira.lean",
+        "sha256": "83af2fdacb37145bfc098ae70375bac7997177c0b75c2fc3cd401a6ebc17684b",
+        "embedded_line": 128396,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "Codex.FrontierProjection.cell_eq_fiber": {
+            "line": 18,
+            "declaration": "theorem cell_eq_fiber (φ : CNF n) (t : ℝ) (j : ℕ) (v : ↥(fronteira φ j) → Bool) :\n    resumo φ t j (extendCell _ v) =\n      ∑ x ∈ Finset.univ.filter (fun x => leituraDaFronteira φ j x = v),\n        pesoDas (φ.take j) t x"
+          },
+          "Codex.FrontierProjection.total_projection": {
+            "line": 46,
+            "declaration": "theorem total_projection (φ : CNF n) (t : ℝ) (j : ℕ) :\n    particao (custoCNF (φ.take j)) t =\n      ∑ v : ↥(fronteira φ j) → Bool, resumo φ t j (extendCell (fronteira φ j) v)"
+          },
+          "Codex.FrontierProjection.append_supported_clause": {
+            "line": 53,
+            "declaration": "theorem append_supported_clause (φ : CNF n) (t : ℝ) (j : ℕ) (C : Clausula n)\n    (h : varsClausula C ⊆ fronteira φ j) :\n    particao (custoCNF (φ.take j ++ [C])) t =\n      ∑ v : ↥(fronteira φ j) → Bool, resumo φ t j (extendCell (fronteira φ j) v) *\n        fator C t (extendCell (fronteira φ j) v)"
+          }
+        }
+      },
+      "ACurvaEAEstado": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/ACurvaEAEstado.lean",
+        "sha256": "710b36f43b22eb9284fbcfd8533ad415e7a7b7d955f4577169aa1b9cb9522aaf",
+        "embedded_line": 128375,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "TGLExt.ACurvaEAEstado.prefixoPos": {
+            "line": 62,
+            "declaration": "def prefixoPos : CNF 1 := [[⟨0, true⟩]]"
+          },
+          "TGLExt.ACurvaEAEstado.prefixoNeg": {
+            "line": 65,
+            "declaration": "def prefixoNeg : CNF 1 := [[⟨0, false⟩]]"
+          },
+          "TGLExt.ACurvaEAEstado.mesma_curva_para_todo_tempo": {
+            "line": 145,
+            "declaration": "theorem mesma_curva_para_todo_tempo (t : ℝ) :\n    particao (custoCNF prefixoPos) t = particao (custoCNF prefixoNeg) t"
+          },
+          "TGLExt.ACurvaEAEstado.palavras_opostas_depois_da_mesma_clausula": {
+            "line": 159,
+            "declaration": "theorem palavras_opostas_depois_da_mesma_clausula :\n    palavraDaFormula continuacaoPos = true ∧ palavraDaFormula continuacaoNeg = false"
+          },
+          "TGLExt.ACurvaEAEstado.a_fronteira_distingue_os_prefixos": {
+            "line": 184,
+            "declaration": "theorem a_fronteira_distingue_os_prefixos (t : ℝ) (ht : t ≠ 0) :\n    resumo continuacaoPos t 1 (fun _ => true) ≠ resumo continuacaoNeg t 1 (fun _ => true)"
+          }
+        }
+      },
+      "RedesDeCadeias": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/RedesDeCadeias.lean",
+        "sha256": "cae1765b679a90a48fabdc480420b6bd91511e95547fa4de19f4fafca7ff7ca9",
+        "embedded_line": 128398,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "PsiNetworks.summary": {
+            "line": 60,
+            "declaration": "def summary : Net → Table\n  | .clause p q => atom p q\n  | .series l r => combine true (summary l) (summary r)\n  | .parallel l r => combine false (summary l) (summary r)"
+          },
+          "PsiNetworks.summary_spec": {
+            "line": 76,
+            "declaration": "theorem summary_spec (e : Net) (a b z : Bool) :\n    summary e a b z = true ↔ ∃ w, value e a b w = z"
+          }
+        }
+      },
+      "RedeComoCNF": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/RedeComoCNF.lean",
+        "sha256": "eaedd18ae9d872ea8981f17788f16c6fb31d049f866ad8537df915ad3e87e39e",
+        "embedded_line": 128400,
+        "embedded_digest_lines": [],
+        "source": "published git blob",
+        "declarations": {
+          "IALD.RedeComoCNF.cnf": {
+            "line": 35,
+            "declaration": "def cnf (e : Net) : CNF (joints e + 2) := emit e 0 1 (fun i => i.succ.succ)"
+          },
+          "IALD.RedeComoCNF.emit_spec": {
+            "line": 72,
+            "declaration": "theorem emit_spec {k : Nat} (e : Net) (a b : Fin k) (h : Fin (joints e) → Fin k)\n    (x : Fin k → Bool) :\n    evaluate (emit e a b h) x = value e (x a) (x b) (unpack e (fun i => x (h i)))"
+          },
+          "IALD.RedeComoCNF.cnf_witness": {
+            "line": 83,
+            "declaration": "theorem cnf_witness (e : Net) (a b : Bool) (w : Witness e) :\n    evaluate (cnf e) (assignment e a b w) = value e a b w"
+          }
+        }
+      },
+      "F1Fecho394/CompletedTensorStructureR3": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/F1Fecho394/CompletedTensorStructureR3.lean",
+        "sha256": "b54e99828e2ecbebde57f086f0c3a247d9183a8529b3b6a4121409b39433811b",
+        "embedded_line": 127897,
+        "embedded_digest_lines": [
+          314001
+        ],
+        "source": "published git blob",
+        "declarations": {
+          "F1Fecho.CompletedTensor.CT": {
+            "line": 18,
+            "declaration": "abbrev CT (E F : Type*) [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    [NormedAddCommGroup F] [InnerProductSpace ℂ F] := Completion (E⊗[ℂ]F)"
+          },
+          "F1Fecho.CompletedTensor.pure": {
+            "line": 20,
+            "declaration": "def pure (p : E×F) : CT E F := (p.1⊗ₜ[ℂ]p.2 : E⊗[ℂ]F)"
+          },
+          "F1Fecho.CompletedTensor.congr": {
+            "line": 73,
+            "declaration": "def congr (u:E≃ₗᵢ[ℂ]E') (v:F≃ₗᵢ[ℂ]F') : CT E F≃ₗᵢ[ℂ]CT E' F' :=\n  completionEquiv (TensorProduct.congrIsometry u v)"
+          },
+          "F1Fecho.CompletedTensor.congr_pure": {
+            "line": 79,
+            "declaration": "theorem congr_pure (u:E≃ₗᵢ[ℂ]E') (v:F≃ₗᵢ[ℂ]F') (x:E) (y:F) :\n    congr u v (pure (x,y))=pure (u x,v y)"
+          }
+        }
+      },
+      "F1Fecho394/TensorContractionR5": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/F1Fecho394/TensorContractionR5.lean",
+        "sha256": "b548097dbb63af66a2f4a8b7d9d50a4d303e546939705133a20948e466ee297d",
+        "embedded_line": 127848,
+        "embedded_digest_lines": [
+          314096
+        ],
+        "source": "published git blob",
+        "declarations": {
+          "F1Fecho.TensorContraction.evalJ": {
+            "line": 16,
+            "declaration": "def evalJ (J : E ≃ₗᵢ⋆[ℂ] E) (a : E) : E →ₗ[ℂ] ℂ where\n  toFun x := inner ℂ (J x) a\n  map_add' x y := by simp [inner_add_left]\n  map_smul' c x := by simp [J.map_smulₛₗ,inner_smul_left]"
+          },
+          "F1Fecho.TensorContraction.contraction": {
+            "line": 83,
+            "declaration": "def contraction (J : E ≃ₗᵢ⋆[ℂ] E) : Completion (E ⊗[ℂ] G) →L[ℂ] (E →L[ℂ] Completion G) :=\n  (algebraicCompleted J).extend Completion.toComplL"
+          },
+          "F1Fecho.TensorContraction.contraction_tmul": {
+            "line": 90,
+            "declaration": "@[simp] theorem contraction_tmul (J : E ≃ₗᵢ⋆[ℂ] E) (a : E) (b : G) (x : E) :\n    contraction J ((a ⊗ₜ[ℂ] b : E ⊗[ℂ] G) : Completion (E ⊗[ℂ] G)) x =\n      inner ℂ (J x) a • (b : Completion G)"
+          },
+          "F1Fecho.TensorContraction.contraction_compact": {
+            "line": 97,
+            "declaration": "theorem contraction_compact (J : E ≃ₗᵢ⋆[ℂ] E) (z : Completion (E ⊗[ℂ] G)) :\n    IsCompactOperator (contraction J z)"
+          }
+        }
+      },
+      "F1Fecho394/CanonicalTensorMultiplierR3": {
+        "path": "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/F1Fecho394/CanonicalTensorMultiplierR3.lean",
+        "sha256": "5bb2d5e4c033ddaad047effc21fc4718ff1c78adf11129f955fbac5c9138048d",
+        "embedded_line": 127904,
+        "embedded_digest_lines": [
+          313989
+        ],
+        "source": "published git blob",
+        "declarations": {
+          "F1Fecho.TensorCoordinates.productWeight": {
+            "line": 15,
+            "declaration": "def productWeight (w:ℝ→ℂ) : (n:ℕ)→(data n).Index→ℂ\n  | 0 => w\n  | n+1 => fun p=>w p.2*productWeight w n p.1"
+          },
+          "F1Fecho.TensorCoordinates.productMultiplier": {
+            "line": 42,
+            "declaration": "def productMultiplier (w:ℝ→ℂ) (hw:Measurable w) (hb:∀x,‖w x‖≤1) (n:ℕ) :\n    Space n→L[ℂ]Space n := ScalarL2.op _ (productData w hw hb n)"
+          },
+          "F1Fecho.TensorCoordinates.productMultiplier_ae": {
+            "line": 45,
+            "declaration": "theorem productMultiplier_ae (w:ℝ→ℂ) (hw:Measurable w) (hb:∀x,‖w x‖≤1)\n    (n:ℕ) (u:Space n) : productMultiplier w hw hb n u=ᵐ[(data n).measure]\n      fun p=>productWeight w n p•u p"
+          }
+        }
+      }
+    }
+  },
+  "source_sha256": {
+    "C:/IALD/Central de Patentes/work/tgl_executor_rtx5090_v413_20261121/math/verify_cpu.py": "eb5af4f56ba06a306e33bcb96808cf5037a56e84a6712dc5dacd25d984218c99",
+    "C:/IALD/Central de Patentes/work/tgl_executor_rtx5090_v413_20261121/math/LEITURA.md": "6df9c6900c230b1990e91ce83c0e10f41382b7d24b9fa6715e957b0389490da8",
+    "C:/IALD/Central de Patentes/work/tgl_executor_rtx5090_v413_20261121/SESSION_REFERENCE.json": "de21747fc5fa19f41452dae4061e291804cb7abd7bd50e407e91ecf121818320",
+    "C:/IALD/Central de Patentes/work/tgl_executor_rtx5090_v413_20261121/ORIGINAL.txt": "9ba44e2e81d4668d95f745de8f817a2eb02dd0060b2fa1f01ac8f7bc473320f5",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/DELIVERY.json": "651abc64f20af024291e21482f31fa7a6424cc927c27cbdb78796f4ffaf35b1c",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/host_test/RESULT.json": "80a36e12c6aa953d8ee2c986dac22640f9664f57f162c676291a0e98cbc1a60d",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/host_test/FROZEN.json": "30222190991321cbf8c678d347bdb58ff7864d4d3e0d42cc51a299513bd400a7",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/host_test/TIMINGS.jsonl": "4e29f5450a0e0da361107a3572322cdf30be6fbd8fae3b0af5818f0bf7fe682f",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/review/GPU2_FINAL_PLAN_REVIEW_R1.json": "b5527f0a6b4df261ee8a4392da31723d04bb9b83a8df80970374d4d270b95f64",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/review/GPU2_RESULT_INDEPENDENT_R1.json": "39f56e4e8ddd3bc41125209b5fb86f5f11286dec43ec49e36574419c69b2a8f0",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/release/PLAN.json": "f75723dd322e2976c18c06a906946504c4515b3fcece7adc91801d5d314a6b11",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/INSTALLED_VERIFICATION_R1.json": "ffd693be543b8d33380957681b4c0fabf38ac0ecd1afa033d2a861ea2b81d19b",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/RELEASE_INPUTS.json": "68c82d6aac1058290e2797734640bfd398fb888f375e32653dde4fe970f15fe0",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/runtime/sat_exact.py": "d107616f786d7f56aadab0c9d8f2c40d160bb063895e4f3800f9263bed18a2da",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/experiment.py": "26df48df468ba8ecda958fd34e1bfe8663794a854a86aba8bd116c1201917fa9",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/corpus/CASES.json": "29d7838d64c21e87b26f93c3bff5572abc6f0b2aa0f92422a010f9408a3393a8",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/corpus/build.py": "c6e9d9bd2f99396a6c349fa8ad4b0f3cf9be4bcefdc5fb9093a883a23237ed00",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/corpus/oracle.py": "fa39bd8470c159efdb666d97ccd5ed6090579938bc15d53634b4f1067d313f03",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/cuda/batch_reader.cu": "55c6c688166fcaf9670356d632d468fa1633f2371fd865c1f966f7986888d7ae",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/cuda/frontier_fast.cu": "c9a2a2690df7cd49e4cbf41fa0ee67b071562157db8d7f694fc38a7943f1a23e",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/cuda/batch_reader.h": "85ce94892cff14cf51df52c0cc44e3754ac43b8b63b6548395528123f6c3f6c4",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/cuda/frontier_fast.h": "1f38f243cb45995d085e713b372579ae560b1dc10a26461f9cbfa3d82cb7afa0",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/runtime/sat_cuda/batch_reader.dll": "ea0ae173eaaa8ee9a36c864b23f45167e70d294f3714dac9e0299a0d7c057d17",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/runtime/sat_cuda/frontier_fast.dll": "d1e1ad2ffa9afb505a6f8c0353c9469ead316d368c8493fd61975779ff9a1be8",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/runtime/sat_cuda/config.json": "cd5e836ecb9bc9544ad906d32a7aaf638b2895931cf7ddb435141ca0b13b64a4",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/host_test/experiment.py": "0433eb65c296c0b81494e50d90e32500ff4340b7eba21279f39fb41f9fe2fa6f",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/FROZEN.json": "e46e6512ef9a0a9187eacc915ec2187deaf487e679a989d97ea5db1b0156d81d",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/review/PRE_RUN_REVIEW_R2.json": "9487626275f1dacdfd2bdee688ebfe987cfa02d18da05770a0f36453f6fa346a",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/review/RESULT_REVIEW_R1.json": "cfec682b8cc401822f940a1051d1f5db3356243579c9538ffca48ef227195385",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/CUDA_REVIEW.json": "82ca97ed4371defe2f59e44e1dfd9e683db63db4d43d453ec137252aecbf4fdb",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/optimized/sat_exact.py": "70cf9798cbbc21d3cb7359e33a21752d06ac1709d31e09e774cf808f10577717",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/optimized/sat_cuda/config.json": "cd5e836ecb9bc9544ad906d32a7aaf638b2895931cf7ddb435141ca0b13b64a4",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/optimized/sat_cuda/batch_reader.dll": "ea0ae173eaaa8ee9a36c864b23f45167e70d294f3714dac9e0299a0d7c057d17",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/optimized/sat_cuda/frontier_fast.dll": "d1e1ad2ffa9afb505a6f8c0353c9469ead316d368c8493fd61975779ff9a1be8",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/um_bancada.py": "5f4ae4c5a46bb0e195fcedfe92c9efc49fc569532d0e4930e990fa9604d914d2",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/mcp_um.py": "098056acf7be53ab087b32bd188d9802164b15ae77872bbd7753a2407f301ec0",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/gpu2/sat_exact.py": "70cf9798cbbc21d3cb7359e33a21752d06ac1709d31e09e774cf808f10577717",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/gpu2/sat_cuda/batch_reader.dll": "ea0ae173eaaa8ee9a36c864b23f45167e70d294f3714dac9e0299a0d7c057d17",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/gpu2/sat_cuda/frontier_fast.dll": "d1e1ad2ffa9afb505a6f8c0353c9469ead316d368c8493fd61975779ff9a1be8",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/gpu2/sat_cuda/config.json": "aeb05c09368272829f7a05a8d9186d19ae80d4951f2936654211d1a4b59f5222",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/gpu2/sat_cuda/expanded_policy.json": "de8ad4621cc6ae205c1182190885410e51fb13709832b28627ca6c98afefd007",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/app/iald_bench_catalog.py": "e175e2be170abf8df5338dc765623d703fb624a50fae2f210ff048c4e2c8d2bd",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/production/app/iald_operator_bench.py": "4979d532e53e69608ed4f06602f2aa3053117898bb2c8b7a186d6c8259630a7b",
+    "C:/IALD/Central de Patentes/work/bancada_gpu_expand_v413_20261121/release/canonical_contracts.json": "cbd69728a0298d4cd58520cf248fb05c023de8d8a8eb68fd7b5b0e1cbf4773f2",
+    "C:/IALD/Central de Patentes/work/rtx5090_lotes_v413_20261121/corpus/HANDOFF_SOURCE.json": "754295a5bd0344044a4fabad9f95d0c5416e6ef992d58f60c126de7801a83761",
+    "C:/IALD/Central de Patentes/work/rtx5090_lotes_v413_20261121/corpus/CPU_REFERENCE.json": "bf636742dfe9711672bdc28d25a85a7ec9bf64eb8d40fc26d3ac310402e907a3",
+    "C:/IALD/Central de Patentes/work/rtx5090_lotes_v413_20261121/corpus/corpus.json": "33a5f3c80c0922265034acd53d7c6ecc82faf1f3f7923a1f8c4bdc5bd1c05181",
+    "C:/IALD/Central de Patentes/work/rtx5090_lotes_v413_20261121/corpus/oracle.py": "6370fbc8f2e12f0f7f43d901cbf1ca39387ce6db424ae8098828e48f178fe831",
+    "C:/IALD/Central de Patentes/work/rtx5090_ab_v413_20261121/oracle.py": "de6d73b93d57e7879ebf81e551a2cdd5571a09001382929742946e7bd8ab0e30",
+    "C:/IALD/Central de Patentes/work/rtx5090_lotes_v413_20261121/corpus/FRONTIER_CONTROLS_REFERENCE.json": "cb00b07f13c19a280a7ca33a65b06889953b8304ac165881f52ab9303a432945",
+    "C:/IALD/Central de Patentes/work/rtx5090_lotes_v413_20261121/corpus/frontier_controls.json": "989c0fa6026ef842cd3c645e94c9a7672bf078666914303f5317acd67d498686"
+  },
+  "exact_cpu": {
+    "frozen_ids": 2426,
+    "base_cases": 376,
+    "by_n": {
+      "0": 2,
+      "1": 16,
+      "2": 16,
+      "3": 16,
+      "4": 16,
+      "5": 16,
+      "6": 16,
+      "7": 16,
+      "8": 16,
+      "9": 16,
+      "10": 16,
+      "24": 36,
+      "25": 1060,
+      "26": 36,
+      "28": 36,
+      "30": 36,
+      "31": 1060
+    },
+    "exact_dpll_and_frontier": 2426,
+    "dense_signed_B_kronecker_and_prefix_fibers": 130,
+    "legacy_intervals_and_j_plus_4_refusals": 45,
+    "extra_degenerate_fixtures": 6,
+    "equal_trace_witness": {
+      "positive": [
+        0,
+        1
+      ],
+      "negative": [
+        1,
+        0
+      ],
+      "K": 1,
+      "j": 4
+    },
+    "equality_diagonal": [
+      1,
+      0,
+      0,
+      1
+    ],
+    "clock_m": 58,
+    "beta_fp64_hex": "0x1.8a3ddcdff97c4p-7"
+  },
+  "historical_evidence": {
+    "result_path": "host_test/RESULT.json",
+    "evidence_kind": "recibos anteriores de GPU2",
+    "selector_sha256": "70cf9798cbbc21d3cb7359e33a21752d06ac1709d31e09e774cf808f10577717",
+    "controls": "O verificador executa DPLL e uma recorrência CPU, sem carregar DLLs.",
+    "installed_receipt_checks": 89
+  },
+  "note": "C:/IALD/Central de Patentes/work/tgl_executor_rtx5090_v413_20261121/math/LEITURA.md"
+}

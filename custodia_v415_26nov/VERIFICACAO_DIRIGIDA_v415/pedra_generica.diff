@@ -1,0 +1,30 @@
+--- tools/custodia_g1/generico/custodia_generica.py.bak_v415_antes_da_verificacao_20261126_145534	2026-11-26 14:55:34.585783000 -0300
++++ tools/custodia_g1/generico/custodia_generica.py	2026-11-26 14:55:49.537452500 -0300
+@@ -318,7 +318,13 @@
+     band = [k for k in kf if k not in kf_a and isinstance(kf[k], bool) and str(k).startswith(("ext_", "gpf_", "gpi_", "qgf_"))]
+     chk("S4_bandeiras", band == F["bandeiras_novas"] and all(kf[k] is True for k in band), len(F["bandeiras_novas"]), len(band))
+     sem_ok, sem = semantica(core, F, S, sem_pedra=spn)
+-    chk("S5_kh", sem["S5_kh"], F["kh"], (core.get("kh_n1_cobertura_" + v) or {}).get("lido"))
++    # AO LADO (26/11/2026, claude-site-custodia; achado TX-08 da verificação independente): o achado mostrava o `lido` do registro da própria versão,
++    # vazio por construção, e não o que o S5 conferiu de fato (o registro que os FATOS leram, ou a cobertura auditada do kernel). A linha anterior:
++    #     chk("S5_kh", sem["S5_kh"], F["kh"], (core.get("kh_n1_cobertura_" + v) or {}).get("lido"))
++    _kreg = F.get("kh_registro") or ("kh_n1_cobertura_" + v)
++    _kach = (((core.get("kernel_formalization") or {}).get("axiom_coverage_v392")) if _kreg == "kernel_formalization.axiom_coverage_v392"
++             else ((core.get(_kreg) or {}).get("lido") or (core.get("kh_n1_cobertura_" + v) or {}).get("lido")))
++    chk("S5_kh", sem["S5_kh"], F["kh"], {"registro_conferido": _kreg, "lido": _kach})
+     chk("S6_escada", sem["S6_escada"], F["escada"]["texto"], "ver estatuto_da_prova_v391")
+     fm, ar = pm["formal_files_sha256"], pm["axiom_report"]
+     fm_a = pm_a["formal_files_sha256"]
+@@ -402,7 +408,11 @@
+         "semantica": ("REVISADA rev%s" % S.get("revisao")) if (S and S.get("revisor")) else "DECLARADO (sem revisao)",
+         "fatos_sha16": hashlib.sha256(json.dumps(F, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16],
+         "checks": C,
+-        "nao_se_afirma": ["que a TGL esteja discriminada do LCDM a 5 sigma (o degrau da creditacao nao foi alcancado)", "que ln B seja sigma",
++        # AO LADO (26/11/2026, achado TX-07; redação ratificada pela gerência c1): o primeiro item dizia «que a TGL esteja discriminada do LCDM a 5
++        # sigma (o degrau da creditacao nao foi alcancado)», que o teste H0DN x BG1 (v411) e o gate da v415 superaram
++        "nao_se_afirma": ["que a leitura do primario do teste H0DN x BG1 acima de 5 sigma, sob o modelo de erros publicado (as Cefeidas livres, ao lado, "
++                          "ficam abaixo de 5 sigma; retrodicao sem ajuste, teste nao cego), seja creditacao: e validade, nao creditacao; a creditacao e de quem "
++                          "observa de fora", "que ln B seja sigma",
+                           "qual leitura da paridade da patente ACOM Mirror e canonica (decisao do operador [LEGAL])",
+                           ("qualquer veredito fisico (physical_verdict_allowed=False; o gate so se move pelo degrau da prova final, por decisao do "
+                            "operador, e os quatro degraus ficam inalterados)" if _mov else

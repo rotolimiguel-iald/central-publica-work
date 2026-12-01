@@ -1,0 +1,118 @@
+{
+  "tipo": "PARECER_METODOLOGICO_INICIAL",
+  "veredito": "DESENHO_PROPOSTO_PARA_PREFREEZE",
+  "unidade": "F9.BANCADA_GPU_EXPAND_V413",
+  "requisito": "ampliar",
+  "pergunta": "Com o mesmo trabalho lógico e a mesma contagem exata, em quais células de dimensão, estrutura e lote uma chamada C ampliada reduz o tempo de resposta frente à execução em blocos de até 64?",
+  "matriz": {
+    "n": [
+      24,
+      25,
+      26,
+      28,
+      30,
+      31
+    ],
+    "lote": [
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
+    "celulas_planejadas": 30,
+    "controles_lote64": 6,
+    "celulas_de_ganho_por_agregacao": 24,
+    "bloco": "20 pares por célula admitida. Dez C-amplo primeiro e dez C-split primeiro, em ordem pseudoaleatória fixada antes da coleta. Congelar a agenda entre células e a sequência de IDs por par.",
+    "limite_da_matriz_principal": "Até 600 pares medidos, sem contar aquecimento previamente limitado. Se toda a matriz passar a admissão, os dois braços produzem 476.160 posições de saída. Registrar separadamente IDs distintos e repetições.",
+    "corpus": "Por dimensão, fixar famílias, suporte efetivamente ocupado, bits livres, distribuição de larguras, cláusulas e multiplicidades. Incluir controles de componentes desconectados/intercalados e famílias conectadas. Preservar a ordem e as duplicatas. Identificar exemplos literais, DERIVED, sintéticos e eventual produção por origem. O subconjunto só de bits livres exercita a normalização, mas não caracteriza o custo de suporte plenamente ocupado."
+  },
+  "comparadores": [
+    "C-amplo recebe as L fórmulas em uma chamada. C-split64 usa a mesma DLL ampliada, o mesmo caminho C, o mesmo PCI e as mesmas L fórmulas, em fatias contíguas de até 64, na mesma ordem. Reunir todas as saídas antes de parar o cronômetro. Abranger exatamente uma varredura de L posições em cada braço.",
+    "Em n>24 o leitor antigo não é comparador válido. Em L=64 C-amplo e C-split fazem uma chamada cada. A célula mede equivalência, ruído e possível efeito de ordem. Em n=24, um controle adicional contra o C instalado pode medir regressão da implementação nova, com identificação separada.",
+    "B versus C é secundário e responde à escolha do algoritmo. Executar somente se o B implementar a dimensão e ambos admitirem todo o mesmo lote com os limites congelados. Se B continuar limitado a n≤24, registrar INAPLICAVEL acima disso. Uma recusa de B permite registrar alcance de C, mas não um percentual de aceleração contra B."
+  ],
+  "admissao_antes_do_despacho": {
+    "B": "Usar aritmética inteira de largura suficiente para a soma de 2^n × número de cláusulas por fórmula e para os bytes de scratch. A referência anterior limita o pedido a 2^32 visitas. Por exemplo, n=31 e 1.024 fórmulas com uma única cláusula não trivial já dão 2^41 visitas. Aplicar o limite ao lote lógico inteiro inclusive no braço fatiado. Não medir enumeração integral desse caso.",
+    "C": "Pré-calcular fronteira por corte, transições, células e número de lançamentos wide. Aplicar limites de trabalho ao pedido lógico; para a memória usar o pico simultâneo de cada chamada, incluindo arenas retidas. A referência v413 usa largura ≤20, 2^25 transições, 512 MiB de orçamento agregado, reserva de 2 GiB e parada térmica a 80 °C. Vincular os valores efetivos e o equipamento à versão testada. Não confundir suporte n com largura da fronteira.",
+    "tempo": "Congelar máximo de aquecimentos, tempo máximo por chamada/célula e teto global de coleta antes da primeira medição. Estimativa de trabalho antes do lançamento, acompanhamento entre chamadas e encerramento seguro em caso de limite. Um timeout do host não prova término do kernel. Preservar retorno incerto, sem reenvio automático.",
+    "negativo": "Registrar motivo, dimensão, lote, largura, trabalho e memória pedidos. Recusa prevista ou interrupção térmica é limite medido de engenharia. Não atribuir tempo, velocidade ou K=0 a uma execução recusada. Contagem errada é falha funcional e impede a promoção do caminho afetado."
+  },
+  "precisao_e_overflow": [
+    "Contrato por posição: 0 ≤ K ≤ 2^n e j = 4K. Comparar o valor inteiro de cada saída com o oráculo. Em n=31 o teto é K=2.147.483.648, j=8.589.934.592. Usar uint64_t em contagens/produtos/deslocamentos e c_uint64 na ABI. Um agregado do lote pode mascarar troca de posições.",
+    "Examinar n antes de deslocar, distinção de bits de variável e de atribuição, índices e offsets acumulados, tamanhos de grades e buffers, arrays por variável, sentinela de overflow e conversões assinadas. No C legado, revisar last[24], parent[24], cursor[25] e o deslocamento dos bits livres uma única vez. O literal ±31 referencia o bit de índice 30. Entradas fora do contrato devem ser recusadas antes de indexar ou despachar.",
+    "O B legado produz ceil(ceil(2^n/256)/256) subtotais por fórmula. Sua última redução lê um por thread com um único bloco de 256. Em n=25 há 512 subtotais. Exigir redução integral em múltiplas passagens ou guarda explícita para a dimensão no B. A fórmula [[25]] em n=25 tem K=2^24 e testa a metade superior; revisar primeiro por CPU, lançar somente se admitida.",
+    "Controles esperados: CNF vazia dá 2^n; cláusula vazia ou unidades contraditórias dão 0; [[31]] em n=31 dá 2^30 e j=2^32. Incluir tautologia não vazia com ±31 para exercitar o kernel com K=2^31 e j=2^33. Conservar cláusulas repetidas, literais repetidos e ordem permutada. Em lote misto, testar cauda ímpar, tamanhos em torno de 64 e 1.024, IDs repetidos e devolução por índice original.",
+    "Lagrange fornece K por inteiros Python via DPLL exato e decomposição em componentes, com produto dos fatores e 2^livres aplicado uma vez. A implementação deve partir dos literais originais, sem chamar CUDA, usar a permutação do seletor ou copiar a DP de fronteira. Validar o oráculo por enumeração exaustiva em n pequeno e por famílias com K analítico em n alto. Congelar o corpus, o código do oráculo e o mapa ID→K antes dos tempos. Oráculo sem conclusão deixa o caso sem creditação."
+  ],
+  "medicao_e_analise": {
+    "primaria": "Tempo decorrido no host entre receber a mesma representação das fórmulas em RAM e devolver o vetor completo na ordem original. Incluir validação, hashes, formação das fatias, preparação Python/nativa, permutação, cópias, sincronização e reconstrução da saída. Em split, medir o intervalo externo da primeira entrada até a concatenação final. Congelar o nível da interface usada pelos dois braços.",
+    "diagnosticos": "Separar primeira chamada de regime aquecido. Mesmo estado de contexto e política de cache para ambos; um braço não pode receber máscaras pré-empacotadas se o outro recebe literais. Manter custos H2D/kernel/D2H e sincronização como diagnósticos, sem somar intervalos sobrepostos. Registrar PCI/UUID, temperatura, VRAM livre e status dos serviços. Tempo interno do seletor, latência HTTP e tempo fim a fim do app são medidas distintas.",
+    "estimador": "Por par i, g_i = 1 − T_amplo,i / T_split,i. Publicar os 20 pares, mediana(g), IC95 percentil, p95 de cada braço e razão dos p95. Proposta de continuidade com FAST01: 20.000 reamostragens dos pares completos com random.choices, semente e interpolação linear de percentis congeladas. A unidade amostral é o par de varreduras; fórmulas repetidas e fatias não contam como observações independentes.",
+    "promocao": "Proposta para L>64: zero divergência de K/j e ordem; vinte pares completos; limite inferior IC95(g) ≥10% e p95_amplo/p95_split ≤1,05. Examinar AB e BA separadamente quanto a deriva/ordem. Aplicar à célula e à família estrutural realmente representada. Os ICs por célula são exploratórios; antes de alargar a regra em produção, confirmar os candidatos numa agenda separada e congelada com fórmulas reservadas, ou limitar a afirmação ao corpus medido. Nenhuma extrapolação automática entre 26 e 28 ou de lote 512 a 1.024.",
+    "fallback": "Sem ganho suficiente, conservar C em fatias quando esse caminho for admitido e exato, ou o caminho anterior válido. Quando somente o novo C é admissível, registrar capacidade exata separada do ganho de batching. Uma célula incompleta, com erro ou sem comparador não autoriza promoção por desempenho."
+  },
+  "integracao_e_revisao_final": [
+    "Congelar fonte/headers/DLL, ABI, seletor, política, corpus, oráculo, agenda e analisador. Vincular cada par a hashes de entrada/ordem e rastrear a permutação de C. A auditoria final recalcula resultados e estatísticas diretamente dos registros brutos, sem reutilizar o analisador como oráculo.",
+    "Dimensionar o corpo JSON real e as saídas para cada camada. O contrato atual limita a entrada compacta do seletor a 65.536 bytes e o catálogo do app a 16.384. Registrar quais lotes passam pelo runtime e pelo transporte real; eventual mudança de envelope requer medição e revisão próprias. Conferir persistência da política, permissão de operador e precisão por posição por essas entradas.",
+    "Este documento é proposta de método para o responsável pelo freeze. A aprovação do novo código CUDA, a observação de ganho em hardware, a implantação e o aceite operacional exigem suas respectivas evidências. Nenhuma etapa decide gate científico."
+  ],
+  "utc": "2026-11-21T22:21:14.260441+00:00",
+  "revisor": "codex-01a1f41a-1d0d-7fd1-a3b1-3d2ca0767dcb",
+  "context_id": "b6811882-6641-5b52-9ad0-ac7ded3b23bf",
+  "revisao": 2,
+  "criterio_inscrito": "Ensaios comparáveis, oráculo exato e integração apenas das faixas aprovadas; preservar ciência v413 e serviços.",
+  "fontes": [
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\SESSION_REFERENCE.json",
+      "sha256": "2ab9489bfe589e4a8dc8436643b532056626cf765a27e00963336f85f99ab866"
+    },
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\ORIGINAL.txt",
+      "sha256": "10f54d82a3abf0bb63f1237b2d788e8dfd9dbf6df7b36a01dfe308dd665c79a1"
+    },
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\UNIT.json",
+      "sha256": "3c2733ecc5523d022d0599cd5d5bf6ba5cc2dc9231b232a4f94515f1174f5cc0"
+    },
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_reader.cu",
+      "sha256": "cc0af74dfaaebd093d1329581db898be77bc79c8d379b1f8744315745ee1afbb"
+    },
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_fast.cu",
+      "sha256": "54af04fc34870c21e31c419d333796ab41f76d05d83146c18416e208b7ecd674"
+    },
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FAST_RESULT_REVIEW.json",
+      "sha256": "8c983b3c0dd35d1b0394b52dc151103323bec557a01f7728162b620d7a3b04ad"
+    },
+    {
+      "path": "C:\\IALD\\Bancada_Um\\bancada\\sat_exact.py",
+      "sha256": "25ad9fd405d3c082cdbe694418d933a5f6d814e6cf8cb9ecb99bb15267eeedea"
+    },
+    {
+      "path": "C:\\IALD\\projetos_pyhton\\IALD\\iald_bench_catalog.py",
+      "sha256": "4c14cb064f47f4b3d46b494ac6c3310b96dc3cba90312e49c91d98428d8a104d"
+    }
+  ],
+  "linhas_na_versao_anterior": {
+    "batch_reader.cu": [
+      73,
+      168,
+      169,
+      197,
+      201
+    ],
+    "frontier_fast.cu": [
+      88,
+      153,
+      155,
+      222,
+      223,
+      294
+    ]
+  },
+  "execucao_gpu_pelo_revisor": false,
+  "escrita_em_producao": false
+}

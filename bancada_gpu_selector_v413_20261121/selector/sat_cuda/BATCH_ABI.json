@@ -1,0 +1,45 @@
+{
+  "versao": 4,
+  "dll": "batch_reader.dll",
+  "plataforma": "Windows x64, C, cdecl",
+  "pci": "0000:81:00.0",
+  "status": "0 = sucesso; outro valor = falha; consulte bench_error na mesma thread",
+  "funcoes": {
+    "bench_init": "int bench_init(const char *pci_bus_id)",
+    "bench_batch": "int bench_batch(int arm, int n, int formula_count, const uint32_t *offsets, const uint32_t *positive_masks, const uint32_t *negative_masks, double beta, int repeat_count, uint64_t *out_j, float timings_ms[5])",
+    "bench_bytes": "uint64_t bench_bytes(void)",
+    "bench_error": "const char *bench_error(void)",
+    "bench_close": "int bench_close(void)"
+  },
+  "entrada": {
+    "arm": "0 = A, 1 = B",
+    "n": "0..24, comum ao lote; cada bit i representa a variável i",
+    "formula_count": "1..65535, sujeito ao orçamento de memória",
+    "offsets": "formula_count+1 elementos uint32, offsets[0]=0, não decrescentes; diferenças em número de cláusulas",
+    "mascaras": "Dois vetores de offsets[formula_count] elementos uint32. Ambos podem ser nulos se esse comprimento é zero. Máscaras sobrepostas permitem tautologia. Par 0/0 representa cláusula vazia; intervalo vazio representa fórmula sem cláusulas.",
+    "beta": "0 < beta < 1; valor canônico calculado pelo chamador em runtime. Em A, o relógio inteiro deve ser representável exatamente em FP64.",
+    "repeat_count": "Inteiro positivo. 1 para o ensaio ponta a ponta; 10 ou 32 para o diagnóstico com dados residentes."
+  },
+  "saida": {
+    "out_j": "formula_count numeradores uint64 na ordem das fórmulas, da última repetição. Buffers do chamador recebem resultados somente em caso de sucesso.",
+    "timings_ms": [
+      "[0] H2D por eventos CUDA, um envio por chamada",
+      "[1] tempo total dos kernels de TODAS as repetições por eventos CUDA; dividir por repeat_count para diagnóstico",
+      "[2] D2H por eventos CUDA, um retorno por chamada",
+      "[3] preparo em CPU desde a aquisição do mutex até antes do primeiro evento: validação, seleção, checagem/alocação de memória, cópias para RAM pinned e tabela FP64 em A",
+      "[4] espera do host na sincronização explícita do evento final. Sobrepõe-se às fases CUDA e depende do trabalho já concluído durante o enfileiramento."
+    ],
+    "tipo_timings": "Cinco float de 32 bits obrigatórios (20 bytes). O wall externo inclui também trava, chamadas de enfileiramento, conversão dos resultados e retorno ao chamador. Os cinco tempos não são aditivos."
+  },
+  "processamento": {
+    "A": "Trava de pesos w[c]=(1−β)^(k*c), k=(floor(ln2/β)+1)*(n+2). Tabela em FP64 reconstruída no host uma vez por chamada e compartilhada entre fórmulas do mesmo n. Saída llround(4*W).",
+    "B": "Contagem uint64 com encerramento da atribuição após a primeira cláusula falsa; j=4K.",
+    "topologia": "256 threads, grid.y por fórmula. Avaliação por atribuição e redução local, seguida de dois passes globais de redução por fórmula. Mesma árvore e ordem em A/B. A avaliação é repartida em grids quando o lote é grande.",
+    "residencia": "Um upload e um download por chamada; cada repetição reexecuta todos os kernels e sobrescreve os resultados intermediários."
+  },
+  "memoria": {
+    "bench_bytes": "Bytes vigentes de cudaMalloc explícito. RAM pinned, contexto e recursos do driver ficam fora dessa contagem.",
+    "orcamento": "No máximo 512 MiB somando as duas arenas explícitas (device e host pinned). Checar reserva de 2 GiB livres na GPU na admissão da chamada. Buffers persistem até crescerem ou bench_close. Primeira chamada pode incluir alocação: aquecer ambos antes dos pares."
+  },
+  "escopo": "DLL para comparação local. O número de atribuições visitadas por fórmula continua 2^n. Precisão, latência e desempenho do hardware dependem do ensaio do parent."
+}

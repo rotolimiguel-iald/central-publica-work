@@ -1,0 +1,34 @@
+{
+  "unit": "F9.APP_PENSAR_FIXO_20261127",
+  "reviewer": "Codex — revisão independente nesta sessão",
+  "verdict": "CHANGES_REQUESTED",
+  "plan_sha256": "d192f04a8ed0df7a48764484f6dd290503b22f0928e20b59f62a5e92c12d8609",
+  "reviewed_at": "2026-11-27T23:08:51.212073+00:00",
+  "pins": {
+    "install_chat.py": "4fadb25777263c1eeb0a52fab12df96c4cfd11795d8da5bd117504c7603fecc6",
+    "server/MANIFEST.json": "3623dc68c7699937d0b34d56b837bb0c1c1d17bcb42b832d4048f8c42d7507b4",
+    "server/test_serialization.py": "d7f1fb224e633374fb3f20e59d2977fc26c5064c485297808c887186af8a41a2",
+    "server/TEST_RESULTS.json": "3ca1eff7c9475e260a25929225739de17e3bc88f46c2bbcffbb7ef0368d7f2bc",
+    "CLIENT_REVIEW.json": "e135b294fefbee2218999b3e0f7632ce2c991345afae9be62265fadb15c90e19",
+    "R2_REVIEW.json": "a356c45a9d99e140aafe082fb2dbe2902f7cac2cdc72f1e97e2cb869983a20d0"
+  },
+  "findings": [
+    {
+      "priority": "P1",
+      "location": "server/iald_web_server.py:9699 (_normal_proxy)",
+      "issue": "A recusa HTTP recebida é fechada antes de consumir o corpo pelo adaptador de custódia. A operação fica incerta no histórico.",
+      "reproduction": "Mesmo HTTP 400 sintético no original e no candidato, com iald_activity_operations.Response real e destino de custódia em memória. Original: 1 RECEIVED e 1 artefato. Candidato: 1 UNCERTAIN e 0 artefatos. A suíte fornecida substitui o adaptador por requests.Response.",
+      "acceptance": "Registrar o corpo recebido na custódia autorizada antes de fechar, mantendo a mensagem pública genérica e a incerteza para falha real de transporte. Verificar também stream solicitado com erro JSON recebido da origem."
+    }
+  ],
+  "evidence": [
+    "Seis destinos conferidos, doze hashes de origem/candidato, pinos de instalador e cliente, sintaxe dos três módulos.",
+    "61 casos do autor reexecutados com rotas Flask e adaptadores reais isolados. Normal, JEV, fallback, fast/omitido/think, jobs, ferramentas, JSON/SSE, R2, MiMo/DeepSeek thinking, Kimi max em eventos simulados, Claude adaptativo e OpenAI com esforço positivo. Teto gratuito 1200, reserva correspondente e HTTP 400 sem repetição.",
+    "6 verificações independentes do dispatch real da carteira com saldo insuficiente sintético. Fast/omitido: Nativa pública em duas voltas de ferramenta com think/8192 e payload contado igual ao enviado, R2 e JSON sem saldo recusados. Zero despacho pago.",
+    "4 cenários do main do instalador e primitivas reais em diretório temporário: plano divergente e baseline alterada recusados, instalação dos seis e reversão integral após falha no segundo arquivo. Controles de processo e ciência simulados."
+  ],
+  "limits": [
+    "Sem serviço de produção, envio a provedores, dados reais, carregamento de ciência ou medição de fatura. Custódia técnica do transporte e texto público são superfícies distintas.",
+    "O instalador mede o hash do plano e depois reabre o JSON; concorrência nessa janela e reinício real não exercitados. Para vinculação estrita, decodificar os mesmos bytes conferidos."
+  ]
+}

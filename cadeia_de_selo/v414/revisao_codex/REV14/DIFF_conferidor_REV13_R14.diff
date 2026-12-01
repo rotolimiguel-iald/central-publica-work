@@ -1,0 +1,20 @@
+--- REV13
++++ R14
+@@ -48,13 +48,14 @@
+ rp_ = os.path.join(HERE, "RODADA_v414_%s.json" % run_id) if run_id else None
+ rr = json.loads(rd(rp_)) if rp_ and os.path.isfile(rp_) else {}
+ rc_f = rr.get("rc_final_do_lancador")
++is0 = lambda x: type(x) is int and x == 0          # an exact integer zero: False, 0.0 or "0" are not zero
+ check("registro desta rodada (pelo ID do log): este candidato, codigo final inteiro igual ao da linha (0, ou 18 com o servidor nao religado), "
+       "sem falha, sem encerramento forcado, sem processo vivo ao fim do programa, e o hash do log sem a linha do lancador",
+       rr.get("rodada_id") == run_id and rr.get("candidato_sha256") == man["sha256"] and type(rc_f) is int
+       and bool(m_l) and rc_f == int(m_l.group(1)) and (rc_f == 0 or (rc_f == 18 and rr.get("servidor_religado") is False))
+-      and rr.get("rc") == 0 and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []
+-      and rr.get("descendentes_vivos_depois_do_programa") in (None, 0) and rr.get("encerramentos_forcados") == []
+-      and rr.get("processos_vivos_no_job_ao_fim_do_programa") == 0
++      and is0(rr.get("rc")) and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []
++      and (rr.get("descendentes_vivos_depois_do_programa") is None or is0(rr.get("descendentes_vivos_depois_do_programa")))
++      and rr.get("encerramentos_forcados") == [] and is0(rr.get("processos_vivos_no_job_ao_fim_do_programa"))
+       and rr.get("stdout_sha256_sem_linha_do_lancador") == sha(body_b),
+       {"registro": os.path.basename(rp_) if rp_ else None, "rc_final": rr.get("rc_final_do_lancador")})
+ check("nenhum registro ou bloco caiu em AVISO de execucao", not re.search(r"AVISO: .{0,90}(nao rodaram|nao rodou|RUNTIME)", out),

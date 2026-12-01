@@ -4,6 +4,12 @@ CONTADAS a partir dos construtores que fizeram a abertura — a mesma lógica ar
 regra do Escritório), com um único acréscimo: um arquivo JÁ VISTO pelo preparo (no índice ou na lista local de exclusões) e não modificado
 desde IALD_PUBLICO_DESDE (epoch) é pulado. O resto (o que mudou e o que nunca foi visto) passa pela esteira inteira, numa pasta NOVA; a
 mescla no preparo é de mesclar_incremento.py. Os construtores originais não mudam."""
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415): este derivador RECUSA. Os incrementais deixaram de ser derivados: o do núcleo
+# tem regras que o construtor completo não tem (o acompanhamento por patente, de 16/11; o núcleo lido do commit da custódia, de 26/11), e
+# as regras de 26/11 da região (as sobras, a correspondência do RO/1xx, os papéis do reparo) foram postas à mão nos dois construtores de
+# região. Re-derivar apagaria as do núcleo. Os incrementais se editam no lugar, com backup de bytes e troca contada.
+raise SystemExit("derivar_incrementais.py: RECUSADO (26/11/2026, C18 v415). Os construtores incrementais têm regras próprias e já não se "
+                 "derivam dos completos: re-derivar apagaria as do núcleo. Edite o incremental no lugar, com backup de bytes e troca contada.")
 from pathlib import Path
 
 W = Path(__file__).resolve().parent

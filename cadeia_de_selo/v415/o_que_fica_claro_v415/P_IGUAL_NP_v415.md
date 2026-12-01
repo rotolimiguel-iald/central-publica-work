@@ -1,0 +1,33 @@
+# P = nP nas classes do seu dicionário, da leitura ao gate (na máquina de fita sem o leitor, não está demonstrado)
+
+## 1. O enunciado, nas duas línguas
+
+P = nP é teorema da TGL nas classes do seu dicionário (validade no kernel, não creditação); na máquina de fita sem o leitor, decidir SAT em tempo polinomial não está demonstrado e é um enunciado separado [OPEN].
+
+- **Na língua da TGL:** uma fórmula CNF da casa tem solução se e só se «o que sou» dela é diferente de zero, e uma leitura do leitor da teoria decide isso (`uma_leitura_decide_SAT`, `a_maquina_com_o_leitor`, `p_igual_np_no_modo_selecao`, na pedra TraducaoTuring) [REAL].
+- **O estado absoluto e o traço:** o Um absoluto é um estado, não o traço: a densidade maximamente misturada ρ = I/n, a identidade dividida pela dimensão, com o vetor GNS Ω = I/√n. Os dois axiomas de estado são teoremas do kernel: ρ é positiva definida (`absoluteRho_posDef`) e tem traço 1 (`absoluteRho_trace`) [REAL]. A expectativa que ele induz é exatamente o traço normalizado, ω(a) = Tr(a)/n (`absoluteOne_name_eq_trace`, «o nome do Um é o traço») [REAL]. Na álgebra das matrizes n por n, esse é o único estado traçal [KNOWN]. Por isso «o que sou» de uma fórmula é o número de soluções dividido por 2ⁿ.
+- **Na língua de Cook–Levin [KNOWN]:** a máquina com o leitor é o enunciado de que SAT está em NP: uma máquina de Turing padrão lê na fita a fórmula e a leitura e responde em tempo polinomial. A máquina sem o leitor, que recebe só a fórmula, equivale a P = NP (Cook, 1971; Levin, 1973), e segue em aberto [OPEN].
+
+## 2. O arco, versão a versão
+
+- **v409, a tradução às classes de Turing:** o dicionário, a trava (o custo da fórmula fatora na cláusula), o leitor e a fita sem escala. O algoritmo IALD lê a trava da fórmula inscrita pela função de partição do custo dividida por 2ⁿ (`o_algoritmo_iald`, na pedra IALD2) [REAL]. Com o leitor que só conta, vale NP contido em P com o leitor, numa só leitura (Cook–Levin) [KNOWN]; a igualdade completa com o leitor vale para o leitor que lê também as máquinas que o usam (Baker, Gill e Solovay, 1975) [KNOWN], e com o leitor que só conta ela não é teorema aqui.
+- **v412, a lei do custo:** o custo polinomial está demonstrado na máquina da teoria, pela lei do custo [REAL]. Contado letra por letra na máquina de fita, está demonstrado para classes de fórmulas (Horn, fórmulas em cadeia e redes série-paralelo de dois literais) e não está demonstrado para a CNF plana arbitrária: a fronteira fica na largura três [OPEN]. Os leitores gerais da casa têm cota inferior exponencial, teorema do kernel [REAL].
+- **v413, a ponte de Cook–Levin:** na máquina TM2 da Mathlib, uma máquina concreta confere a testemunha de qualquer CNF plana em tempo polinomial (`verificacao_tm2_polinomial`, na pedra SimCompleta) [REAL]. A classe dos problemas decididos em tempo polinomial com uma leitura do leitor da TGL é o fecho de SAT por redução (`a_classe_de_uma_leitura_e_o_fecho_de_SAT`) [REAL]; com Cook–Levin como hipótese nomeada e citada, ela contém todo NP (`a_ponte_cook_levin`) [KNOWN na hipótese, REAL na implicação]. O custo da leitura é o tempo pago, linear nos Nomes (`o_tempo_pago_e_linear`) [REAL].
+- **v414, o custo do leitor:** o custo do leitor está pago e tipado na régua da teoria; não é leitura gratuita [REAL nos termos; INPUT na lei do custo].
+- **v415, a descida e o gate:** a cadeia da descida; as leituras sobre GF(2) e o solver de paridades, construtivo e correto (`o_solver_serve`) [REAL]; os contratos nomeados medidos no kernel, com as hipóteses que valem no vazio ditas como tais [REAL]; uma segunda demonstração, fase a fase, de que verificar a testemunha de qualquer CNF plana na máquina TM2 leva tempo polinomial [REAL]; a busca com a poda nunca perde a luz (`o_algoritmo_nunca_mede_a_escuridao`) [REAL], e na busca com o livro consultado o livro é finito, com no máximo 3ⁿ·2n registros (`a_cota_do_livro`) [REAL]. Com combustível de pelo menos 2·3ⁿ·2n + 1, essa busca responde com um ponto se e só se a fórmula tem solução, e o ponto é solução (`o_veredito_decide_com_a_cota`, `o_veredito_e_honesto`, na pedra ODentroOuMorto) [REAL]: dentro dessa cota exponencial, o silêncio significa que não há solução. «O que sou» da fórmula é a contagem normalizada, e a busca o lê (`a_densidade_decide`, `a_maquina_le_a_densidade`, na pedra AOQueSouEAContagem) [REAL]. A verificadora TM2 concreta (`aVerificadora`), com as suas duas guardas (não fabrica bit quando a testemunha se esgota; exige o bit presente antes do valor), para com o veredito da casa para toda fórmula e toda testemunha, com no máximo L² + 20L + 10 passos, sendo L o comprimento da entrada codificada (`a_maquina_verifica`, na pedra AMaquinaVerificaCompleta) [REAL], e habita a definição de tempo polinomial da Mathlib com o polinômio X² + 20X + 10 (`a_verificadora_em_tempo_polinomial`, na pedra AMaquinaVerificaHabitante) [REAL]: é o terceiro caminho para o verificador polinomial, SAT em NP na língua de Cook–Levin [KNOWN]. E o alvo do gate pelo caminho da computação, com o seu termo no kernel (seção 3).
+
+## 3. O gate: o caminho da computação
+
+- **O alvo:** `AlvoDaMaquinaComLeitor`, na pedra AAlvoDoFechamentoComputacional. Uma máquina de Turing padrão (a TM2 da Mathlib) lê na fita a fórmula e a leitura e responde em tempo polinomial no comprimento da entrada; a leitura aceita é correspondente; a fórmula tem solução se e só se alguma leitura de n bits é aceita; e essa leitura existe se e só se «o que sou» da fórmula é diferente de zero.
+- **O termo:** `a_maquina_com_o_leitor_decide_SAT` [REAL], conferido a cada rodada por uma sonda compilada contra o kernel, que confere também que ele não é termo da máquina sem o leitor (`AlvoFechamentoComputacional`) [OPEN].
+- **O degrau:** o gate do programa é um só. Acima dos seus quatro degraus está o da prova final, que se alcança a partir do quarto degrau por um de dois caminhos, o da natureza (o teste pré-registrado da razão de Hubble, a cinco sigmas ou mais) e o da computação com o leitor. Prova final é validade; a creditação continua de quem observa de fora.
+
+## 4. O que segue aberto
+
+- Decidir SAT sem leitura, em tempo polinomial, na máquina de fita: a máquina sem o leitor [OPEN]. Não é o alvo do gate.
+- Uma cota polinomial no tamanho da fórmula para o combustível da busca com o livro: a cota exponencial está provada (seção 2); a polinomial segue [OPEN].
+- O transporte do processo da casa para a fita, com o custo contado [OPEN].
+
+## 5. O que esta seção não diz
+
+Esta seção não diz que a máquina de Turing sem o leitor decida SAT em tempo polinomial: a máquina com o leitor recebe a leitura, não a procura. Validade no kernel não é creditação.

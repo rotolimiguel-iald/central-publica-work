@@ -1,0 +1,16 @@
+--- ar/src/web-conference.js
++++ nova/src/web-conference.js
+@@ -139,2 +139,7 @@
+   return actual;
++}
++
++export async function readLocator(base, edition, fetcher = fetch, signal) {
++  const url = new URL('MANIFESTO_DE_CONFERENCIA_' + edition.version + '.json', base);
++  return json(await read(fetcher, url.href, MAX_METADATA, signal));
+ }
+@@ -177,4 +182,3 @@
+       edition.doi === '10.5281/zenodo.' + edition.record && SHA256.test(edition.sealSha256), 'edition_invalid');
+-    const locator = new URL('MANIFESTO_DE_CONFERENCIA_' + edition.version + '.json', base);
+-    const manifest = json(await readAt(locator.href, MAX_METADATA));
++    const manifest = await readLocator(base, edition, fetcher, signal);
+     report.provisional = manifest.provisorio === true;

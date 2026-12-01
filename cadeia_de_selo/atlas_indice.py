@@ -84,7 +84,7 @@ vd = res.get('verdict') or {}; rep = res['core']['kernel_formalization']['axiom_
 rc = selo.get('rite_checkpoints') or {}
 src = open(UM, encoding='utf-8').read()
 # razonete: ("vNNN", "Modulo", "TGLExt/Modulo.lean", None, None)
-raz = re.findall(r'^\s+\("(v\d{3})", "([A-Za-z0-9_]+)", "TGLExt/[A-Za-z0-9_]+\.lean", None, None\),', src, flags=re.M)
+raz = re.findall(r'^\s+\("(v\d{3})", "[^"]+", "TGLExt/([A-Za-z0-9_]+)\.lean", None, None\),', src, flags=re.M)   # 26/11/2026: o modulo e' o nome do arquivo (o nome de exibicao pode trazer sublinhado escapado)
 por_versao = {}
 for v, m in raz:
     if int(v[1:]) >= 311: por_versao.setdefault(v, []).append(m)
@@ -97,7 +97,7 @@ def procedencia(m):
     h = open(p, encoding='utf-8').read(2000)
     mm = re.search(r'ENTREGA_(\d{3})', h)
     if mm: return 'ENTREGA_' + mm.group(1)
-    return 'GERENCIA' if 'GERENCIA' in h else 'bancada'
+    return 'GERENCIA' if 'GERENCIA' in h else ('bancada' if re.search(r'bancada|BANCADA|ChatGPT|Chatgpt', h) else '—')   # 26/11/2026: sem palavra de molde quando o cabecalho nao diz
 # hashes de cada versao: backups de bytes pre-cirurgia (o um.py de cada versao) + stdout de cada uma
 baks = sorted(f for f in os.listdir(NOS) if re.fullmatch(r'um\.py\.bak_\d{8}_\d{6}', f))
 def stdout_count(v):
@@ -109,16 +109,16 @@ def stdout_count(v):
 linh = open(os.path.join(NOS, 'MEMORIA_DA_LINHAGEM.md'), encoding='utf-8', errors='replace').read()
 sha_de = {}; sha_fonte = {}
 # (1) PRIMARIO (04/10/2026, aferidor das superficies v384): o cabecalho de selo do diario -- a ultima ocorrencia por versao
-for mm in re.finditer(r'(?m)^#{1,3} [^\n]*?\*\*(v3\d\d) SELADA[^*\n]*\*\*[^\n`]*`([0-9a-f]{16})`', linh):
+for mm in re.finditer(r'(?m)^#{1,3} [^\n]*?\*\*(v[34]\d\d) SELADA[^*\n]*\*\*[^\n`]*`([0-9a-f]{16})`', linh):
     sha_de[mm.group(1)] = mm.group(2); sha_fonte[mm.group(1)] = 'selo'
 # (2) SECUNDARIO: «**A vNNN** (`sha16`» (a v382, selada so no Nos)
-for mm in re.finditer(r'\*\*A (v3\d\d)\*\* \(`([0-9a-f]{16})`', linh):
+for mm in re.finditer(r'\*\*A (v[34]\d\d)\*\* \(`([0-9a-f]{16})`', linh):
     if mm.group(1) not in sha_de:
         sha_de[mm.group(1)] = mm.group(2); sha_fonte[mm.group(1)] = 'frase'
 # (3) so sem (1) nem (2): a regra antiga (backup <-> diario por proximidade), MARCADA † -- NAO conferida (ela deslocava uma versao: cada backup e' o um.py da ANTERIOR)
 for b in baks:
     h = sha16(os.path.join(NOS, b))
-    for mm in re.finditer(r'(v3\d\d)[^\n]{0,200}?`%s`' % h, linh):
+    for mm in re.finditer(r'(v[34]\d\d)[^\n]{0,200}?`%s`' % h, linh):
         if mm.group(1) not in sha_de:
             sha_de[mm.group(1)] = h; sha_fonte[mm.group(1)] = 'antiga'
 sha_de[VER] = um_sha; sha_fonte[VER] = 'disco'
@@ -132,7 +132,7 @@ L = ['# TGL — ÍNDICE VIVO DO ARCO DO TÚNEL (v311 → %s)' % VER, '',
      '## 0. Estado', '',
      '| item | valor lido |', '|---|---|',
      '| versão | **%s** |' % VER, '| `um.py` sha16 | `%s` |' % um_sha, '| teoremas | **%s** |' % teor,
-     '| gate | `%s` |' % selo.get('qg_closure_verdict'), '| selftest | `%s` |' % selo.get('fail_closed_selftest'),
+     '| gate | `%s` |' % selo.get('qg_closure_verdict'), '| quatro degraus (ao lado do gate) | `%s` |' % (selo.get('qg_closure_verdict_four_degrees') or 'este selo nao traz o campo'), '| selftest | `%s` |' % selo.get('fail_closed_selftest'),
      '| identidade | `%s` |' % vd.get('IDENTITY'), '| contorno | `%s` |' % vd.get('contorno_broken_v314'),
      '| rodada | %s |' % (('INTERMEDIÁRIA (checkpoints: %s reaproveitados)' % rc.get('reused')) if rc.get('switch_on') else 'COMPLETA'),
      ('| última rodada COMPLETA | %s (`%s`, %s) — custódia: HANDOFF_%s emitido |' % (VER, um_sha, teor, VER)) if not rc.get('switch_on') else '| última COMPLETA custodiada | v320 (`d186a9c3d32ec76a`, 2399/2399) |',
@@ -145,7 +145,7 @@ for v in versoes:
     L.append('| %s | `%s`%s | %s | %d | %s |' % (v, sha_de.get(v, '—'), ' †' if sha_fonte.get(v) == 'antiga' else '', stdout_count(v) if stdout_count(v) else '—', len(mods), ', '.join(proc)))
 L += ['', '> Fonte do hash (04/10/2026): o cabeçalho de selo do diário («**vNNN SELADA …** `sha16`»), ou a frase «**A vNNN** (`sha16`»; a versão corrente, do disco. '
       '**†** = sem nenhuma das duas fontes: valor da regra antiga (backup ↔ diário por proximidade), **não conferido** — essa regra deslocava uma versão '
-      '(ver a errata de 04/10/2026 no §7).', '',
+      '(ver a errata de 04/10/2026 no §7). A procedência é lida do cabeçalho do módulo (ENTREGA_nnn, GERENCIA, bancada); «—» quando o cabeçalho não diz.', '',
       '## 2. As pedras do arco, por versão (nome → teoremas; procedência)', '']
 for v in versoes:
     mods = por_versao.get(v, [])
@@ -225,7 +225,7 @@ anc_hdr = nl + '---' + nl + nl + '## I. O NÚCLEO'
 assert s.count(anc_hdr) == 1
 hdr = (nl + '> ⧗ **RE-ÂNCORA — %s (selo %s; arco do TÚNEL v311→%s).** As âncoras **v169** e **v198** acima permanecem de pé,' % (HOJE, VER, VER) + nl +
        '> datadas → superadas pelo arco do TÚNEL (gerência Claude + bancada ChatGPT, 05–06/09/2026): `um.py` = `%s` ·' % um_sha + nl +
-       '> **%s teoremas** limpos, axiomas ⊆ {`propext`, `Classical.choice`, `Quot.sound`} · gate **INTOCADO** (`%s`) ·' % (teor, selo.get('qg_closure_verdict')) + nl +
+       '> **%s teoremas** limpos, axiomas ⊆ {`propext`, `Classical.choice`, `Quot.sound`} · gate, lido do selo: `%s`; ao lado, o veredito dos quatro degraus: `%s` ·' % (teor, selo.get('qg_closure_verdict'), selo.get('qg_closure_verdict_four_degrees') or 'este selo nao traz o campo') + nl +
        ('> identidade `%s` · **rodada COMPLETA: %s** (a versão da custódia, HANDOFF_%s) — as versões v321–v329 foram' % (vd.get('IDENTITY'), VER, VER) if not rc.get('switch_on') else '> identidade `%s` · **última rodada COMPLETA custodiada: v320** (`d186a9c3d32ec76a`, 2399/2399) — as versões seguintes são' % vd.get('IDENTITY')) + nl +
        '> INTERMEDIÁRIAS com checkpoint dos ritos pesados (v321). Régua clarificada pelo operador (05/09): **PROVADA = teorema; CONFIRMADA = juízo, proibido.**' + nl +
        '> Índice derivado do arco: `memory\\TGL_INDICE_VIVO.md` (regenerado a cada selo). {`Nós\\um_absoluto_selo.json`; `rodada_%s_stdout.txt`}' % VER + nl + marker + nl)

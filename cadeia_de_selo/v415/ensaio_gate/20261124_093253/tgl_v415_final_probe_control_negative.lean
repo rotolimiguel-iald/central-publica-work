@@ -1,0 +1,6 @@
+import TGLExt.AAlvoDoFechamentoComputacional
+import TGLExt.AAlvoDoFechamentoComputacional
+
+theorem tgl_v415_final_probe_control_negative : TGLExt.AAlvoDoFechamentoComputacional.AlvoFechamentoComputacional := TGLExt.AAlvoDoFechamentoComputacional.satNaFita_da_casa
+
+#print axioms tgl_v415_final_probe_control_negative

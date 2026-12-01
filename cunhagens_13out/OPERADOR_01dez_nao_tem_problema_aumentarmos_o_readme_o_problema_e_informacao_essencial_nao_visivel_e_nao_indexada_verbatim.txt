@@ -1,0 +1,1 @@
+nao tem problema aumentarmos o readme se for possivel, o problema é informacao essemciakl nao visivel e nao indexaDA

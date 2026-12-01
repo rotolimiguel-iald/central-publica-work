@@ -1,0 +1,71 @@
+VEREDITO: REPROVADO  
+CANDIDATO: d148a3cccea3173c7af01326104545d83f55486db2c571a1c819c67adaef1c11
+
+A reprovação é da cadeia de lançamento. Reproduzi uma rodada que atingiu a estagnação, encerrou o job e saiu com **0**. Reproduzi também saída **0** com o arquivo de saída indisponível e, sob duas falhas de gravação, **saída 22 com recibo e linha final em 0**.
+
+O SHA-256 calculado do candidato coincide com os manifestos REV10, REV11 e REV12 e com a cópia do rastreio. Comparei byte a byte as páginas R10 PT e EN nas três revisões. São idênticas e conferem com os pinos. A página continua proposta, à espera da palavra do autor.
+
+### R01–R12 e N01–N08
+
+`um.py` indica o candidato. `L` indica `rodada_v414.py` e `C` indica `conferir_pos_rodada_v414.py`, ambos da REV12.
+
+| ID | Estado | Verificação |
+|---|---|---|
+| R01 | FECHADO_COM_LIMITE | Cruzei os 314 pinos explícitos com o manifesto por caminho, tamanho e SHA-256. O selo do rastreio registra 941 pré-checagens iguais. A medida vale para os bytes lidos na pré-checagem. `um.py:234010–234054` |
+| R02 | FECHADO_COM_LIMITE | A forma canônica e a previsão cega de Coma estão marcadas como entrada seguida de saída. Uma regravação com bytes idênticos pode aparecer como releitura. `um.py:234057–234089, 335353–335358, 335657–335662` |
+| R03 | FECHADO | A análise sintática encontrou um único ponto de entrada efetivo. O diff confirma a retirada da releitura da chave publicada, das etapas e do plano. A conferência local continua no fechamento. `um.py:234253–234275, 335752–335770, 340723–340795` |
+| R04 | FECHADO_COM_LIMITE | O candidato desabilita o reaproveitamento e confere hash, veredito recalculado, β, código e ID. O rastreio marca `COMPUTE` em um dublê que copia o resultado anterior. `um.py:321222, 322132–322155`, `rastrear_entradas_v414_R2.py:129–149` |
+| R05 | FECHADO | `OUT = BASE`. A releitura usa o programa e os três objetos na pasta da rodada. O conferidor condiciona a importação aos pinos do candidato e da base. `um.py:64–90, 234253–234266`, `C:61–66, 132–144` |
+| R06 | FECHADO_COM_LIMITE | Li a ordem de renomeação do selo, do sidecar e das saídas antes da remoção dos provisórios. A forma canônica fica para leitura e reemissão. A verificação de falhas de renomeação vem da revisão anterior, sobre os mesmos bytes. `um.py:234226–234250, 335752–335765` |
+| R07 | FECHADO_COM_LIMITE | Recalculei os 14 pinos do selo do rastreio. Li a conferência das duas testemunhas, dos campos de κ e do campo publicado da reconstrução via `is True`. A reconstrução integral ficou sem execução. `um.py:234161–234215, 304759–304779` |
+| R08 | FECHADO_COM_LIMITE | Recalculei o hash formal. As 1.949 entradas conferem no sandbox e no rastreio. Os 1.940 caminhos **embutidos** na v413 permanecem, com nove adições e dois arquivos alterados. O inventário antigo também contava `_check_damming.lean`, que nunca esteve embutido. A cobertura vem do Audit registrado. `um.py:147973–147997, 233996–234108` |
+| R09 | ABERTO | O ID corrigiu a seleção do recibo e as comparações de veredito permanecem congeladas. O conferidor ainda pode receber os dois sinais de sucesso quando a saída efetiva é 22, conforme Z23. `C:34–52, 106–130` |
+| R10 | ABERTO | O job substitui a parada por PID e os caminhos comuns de fechamento melhoraram. Permanecem a espera pelo pipe, o falso sucesso no fechamento e a concorrência na pasta fixa. `L:477–505, 553–625, 652–683` |
+| R11 | FECHADO_COM_LIMITE | Conferi 6 h por build, 9 h de estagnação e 48 h de teto. O preflight pede dois passes do PT e o programa pede dois por idioma. Os limites do lançador são avaliados pela vigilância, com a ressalva Z22. `um.py:148185–148186, 327416–327451`, `L:38–39, 250–265, 558–579` |
+| R12 | FECHADO_COM_LIMITE | PT e EN são os bytes da REV10. Conferi o tipo da isometria e a hipótese temporal do Tetelestai, além da unicidade condicional da escala na Torção. A opção A continua sendo a decisão do autor. `IdentidadeVerbalNoTetelestai.lean:73–85, 148–154`, `TorcaoNaOndaPlana.lean:403–410` |
+| N01 | FECHADO_COM_LIMITE | Recontei 936 caminhos e 3.349 aberturas reportadas. Dos 696 caminhos externos, 695 têm hash coberto. A exceção é o cache de fontes. O gancho começa após a importação e o relatório aplica filtros. `rastrear_entradas_v414_R2.py:101–109, 153–159, 169–221` |
+| N02 | FECHADO | Executei `_locate_probe_url` isoladamente. Cada variável offline devolveu `(False, None)` antes da importação do cliente HTTP. `um.py:173199–173210` |
+| N03 | FECHADO_COM_LIMITE | Li a conferência de cópias, o uso de hardlinks no rastreio e o ramo FITS que escreve no cache. Os artefatos examinados deixam a escrita sobre hardlink sem demonstração. `preparar_rodada_v414.py:55–61`, `rastrear_entradas_v414_R2.py:43–50`, `um.py:172400–172416` |
+| N04 | FECHADO | O conjunto dos 14 pinos coincide com o da v413. Para as 13 saídas, o predicado exige hash correto e `mtime` igual ou posterior ao início. As quatro figuras também têm de constar em `figures.emitted`. `um.py:234130–234132, 234173–234198` |
+| N05 | FECHADO_COM_LIMITE | O filho sai com 3 por autoteste reprovado ou 5 quando o selo fica retido nas demais condições previstas. Argumento indevido e inscrição diferente de `1` são recusados antes do rito. A saída do lançador permanece sujeita a Z22–Z23. `um.py:350–351, 335752–335763, 340786–340795` |
+| N06 | FECHADO | O diff e o fluxo principal confirmam a retirada das etapas e o vínculo do pilar à rodada integral. `um.py:322132–322155, 335767–335770` |
+| N07 | FECHADO_COM_LIMITE | O código imprime progresso por controle sequencial e por resultado paralelo entregue. `Executor.map` entrega na ordem de submissão, o que pode adiar a exibição de resultados posteriores. `um.py:220969–220980` |
+| N08 | FECHADO | Reapliquei as comparações de presença, tipo e valor de `all_verified`, de tipo de `verdict` e as normalizações congeladas. Inteiro e real de nível superior pertencem ao tipo JSON `number`. `C:106–130` |
+
+### Achados vivos da REV11
+
+| ID | Estado | Verificação na REV12 |
+|---|---|---|
+| Z07 | FECHADO | Os ramos distinguem lista vazia, erro e estado desconhecido. `owners()` lista ouvintes e consulta cada dono por PID, na mesma chamada. Conferi o código e as saídas gravadas. `L:185–231, 445–448` |
+| Z08 | FECHADO_COM_LIMITE | A nova parada depende do executável observado nesta execução. Se for recusada, a vigilância marca 19 e tenta encerrar o job. A saída efetiva depende do resíduo do pipe. `L:323–356, 467–470, 571–576` |
+| Z09 | FECHADO_COM_LIMITE | Extraí o manifesto Lean do literal do candidato. É idêntico ao do sandbox e contém nove revisões. Conferi a resolução de HEAD, o limiar de Mathlib e os quatro pinos da cadeia no código. As cabeças Git e os `.olean` efetivos em `.lake` ficaram fora do perímetro. `L:380–396, 409–435` |
+| Z15 | ABERTO | Leitura inconclusiva, exceção e recusa da nova parada marcam 19. A vigilância ainda deixa de observar normalmente o fim do pai enquanto a leitura do pipe está bloqueada. Z22 reproduz a consequência. `L:553–599` |
+| Z16 | ABERTO | Os códigos usuais 18 e 19 são registrados e recusados. A falha dupla de Z23 ainda permite recibo e log em 0 com saída 22. `L:655–683`, `C:34–52` |
+| Z17 | ABERTO | `taskkill` saiu. A contagem do job e o encerramento do neto órfão passaram no teste gravado dos auxiliares. O lançador completo ainda pode esperar pela estagnação e então aceitar o 0 do pai. `L:494–515, 577–599` |
+| Z18 | ABERTO | Os controles gravados cobrem exceção na restauração e exceção após o código 0 do filho. Reproduzi os novos caminhos de fechamento Z23 e Z25. `L:481–488, 607–683` |
+| Z19 | FECHADO | O conferidor escolhe o recibo pelo ID da última linha, exige `int` exato e confere candidato e SHA-256 do corpo do log. Os controles gravados rejeitam recibo de outra rodada, `False`, `"0"` e log divergente. `C:34–52` |
+| Z20 | FECHADO | Os JSONs relevantes ao achado passaram a ter hash e interpretação derivados da mesma leitura. A fala também é lida uma vez para a comparação literal e para o hash. `L:65–73, 380–414` |
+| Z21 | FECHADO | `Unknown` e valores fora da lista devolvem `None`. A parada só avança após `Ready` ou `Disabled`. O controle gravado recusa `Unknown` com 15. `L:206–215, 305–320` |
+
+**Resíduo (a) — RESIDUO_DECLARADO, suficiente para a janela descrita.** A observação do dono precede a chamada ao script com `-Port 8081`, sem PID. A janela é real. A implementação interna do script ficou fora do perímetro. `L:323–355`
+
+**Resíduo (b) — RESIDUO_DECLARADO, verdadeiro no cenário declarado.** Quando o fim do job fica sem confirmação, `end_run` marca 19 em memória. Enquanto um sobrevivente mantiver o pipe aberto, o lançador pode ficar sem gravar o recibo ou emitir esse código. Isso descreve a falha efetiva de terminação. Z22 é um caso adicional, com terminação bem-sucedida quando finalmente solicitada. `L:494–515, 587–599, 655–672`
+
+### Achados novos
+
+| ID · gravidade | Arquivo e linha | Reprodução e conserto mínimo | MUDA AFIRMAÇÃO da página |
+|---|---|---|---|
+| Z22 · ALTA | `L:553–605` | No `main()` com thread real e dublês, o pai já estava em 0 e o neto segurava o pipe. O job só recebeu ordem de término quando o relógio simulado ultrapassou **9 h** de estagnação. O lançador gravou 0 no recibo e na linha final e retornou 0. Observar a saída do pai independentemente do EOF e preservar como falha o acionamento do limite, mesmo quando o pai já saiu em 0. | não |
+| Z23 · ALTA | `L:652–683`, `C:34–52` | Com o arquivo de saída indisponível na checagem final, o lançador pulou o hash e a linha final e retornou 0. Em outro controle, a linha 0 ficou visível, o fechamento do arquivo acusou erro e a regravação do recibo falhou. O processo retornou 22 com os dois sinais em 0. Também reproduzi falha da última escrita diagnóstica após a avaliação de `LOG_FAILED`, com retorno 0. Tratar a ausência do log após `Popen` como falha e confirmar a gravação do log antes de publicar o recibo que autoriza o conferidor a aceitar sucesso. | não |
+| Z24 · ALTA | `L:438–448, 465–488, 529–541, 647–649` | Pelo fluxo de código, duas instâncias podem passar a consulta de ausência antes de qualquer `Popen`. Ambas então usam a mesma pasta, o mesmo marcador e o mesmo arquivo de saída aberto com `wb`. Um job continua restrito à própria árvore, mas os dois lançadores podem interferir no log, nos artefatos e na restauração. A corrida já existia na REV11. Adquirir exclusão mútua por pasta de rodada antes do preflight e mantê-la até o fechamento. | não |
+| Z25 · MÉDIA | `L:375–408, 465–488, 655–680` | A recusa 6 anterior ao marcador saiu sem recibo. Com marcador anterior de restauração e falha simulada na sua escrita, `OSError` escapou antes do fechamento protegido. Se restauração e gravação do recibo falham juntas, a saída testada é 18, embora a redação cite 22 sem essa ressalva. Delimitar no contrato quais recusas têm recibo e a precedência do 22. Atualizar o marcador atomicamente dentro da proteção, preservando o marcador anterior se a escrita falhar. | não |
+| Z26 · MÉDIA | `L:250–265, 283–293, 387–408, 449–452` | O preflight copia o TeX PT pelo caminho sem conferir seus bytes contra o selo v413. Em memória, uma página PT alterada passou com recibo que pinava o novo hash e manifesto de revisão que ainda pinava o anterior. Compilar a partir dos bytes PT conferidos pelo selo e exigir que os hashes autorizados da página também sejam os congelados na revisão. | não |
+
+### Fim da rodada, contrato e alcance
+
+- **Conferidor.** Reapliquei as 44 checagens anteriores à importação do candidato. No rastreio original passaram 40. Acrescentei apenas em memória um fechamento sintético válido e passaram 42. As duas restantes são as comparações agregadas de `all_verified` e de veredito, ambas limitadas a `the_iald_index` e `cunhagens_v394`, já previstas no contrato para o rastreio dublado. O índice registrou 339 erros de proveniência. Não encontrei outra diferença de veredito no material comparado. Uma rodada cujo filho termina corretamente ainda pode ser reprovada no fim por falha de recibo ou log do lançador. Z23 também demonstra o erro na direção inversa.
+- **§1.9.** As consultas, a identidade observada e as pós-condições de parada correspondem ao código, com a janela do resíduo (a). `Popen` ocorre **antes** de associar o filho ao job. O Um só é enviado **depois** da associação, e o candidato lê o Um antes de iniciar o trabalho que cria subprocessos. A afirmação «nasce dentro» precisa desse ajuste. A vigilância espera 60 s entre ciclos, aos quais se somam os tempos das consultas e tentativas. A confirmação de término faz até 60 iterações com espera de 1 s. As promessas de estagnação, fechamento protegido e código efetivo têm as divergências Z22–Z25.
+- **§4.3.** Conferi as duas variáveis de modo offline, a identificação do motor TeX, os dois passes do PT, a verificação de saúde HTTP 200 com nome e caminho esperados, os pinos da cadeia, as nove revisões Lean e a forma literal `10: concordo`. As duas lacunas de vinculação dos bytes estão em Z26.
+- **Ensaios.** As saídas gravadas têm 68 checagens do lançador, 17 do conferidor e 17 do job real. O teste real do job usa processos próprios e chama a terminação diretamente no caso do órfão. O dublê de neto remanescente do lançador só sinaliza o neto após `wait()`, quando o pipe já deu EOF. A fixture do conferidor verifica predicados selecionados. Os scripts de ensaio apontam para fontes no diretório-pai, fora do perímetro, então a identidade dessas fontes com os bytes congelados fica sem confirmação. Os meus controles em memória usaram o lançador da REV12.
+
+**Examinei** 57 pinos permitidos do manifesto REV12, as revisões congeladas anteriores, os diffs, o candidato, as páginas PT e EN, os três arquivos autorizados da v413, o kernel sem `.lake`, os artefatos permitidos do rastreio e as saídas gravadas. **Ficaram fora** a guarda privada e seus marcadores, `.lake`, `cache`, os insumos externos em disco, a interface, o script de parada da casa e a inspeção visual dos PDFs. A conferência foi somente leitura, sem rede, sem consulta de saúde ao vivo, sem parar processos e sem executar o `um.py` inteiro, Lean, GPU ou o autoteste integral. Atlas e memória comum ficaram fora do perímetro, sem recibo desta sessão.

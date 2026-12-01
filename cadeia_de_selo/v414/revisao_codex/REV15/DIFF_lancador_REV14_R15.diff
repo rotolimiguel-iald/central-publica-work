@@ -1,0 +1,256 @@
+--- REV14
++++ R15
+@@ -47,6 +47,7 @@
+ TEX = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós\um_absoluto_pt.tex"   # read only: the preamble for the probe
+ MIN_FREE_VRAM_MIB = 27000
+ PARENT_GRACE_S = 30            # the program exited and its output is still held: after this, the holders are ended (code 23)
++HELD_AFTER_END_S = 120         # after a confirmed end of the job, the output still held this long is terminal (19, residue b)
+ _LOCK_FH = []                  # the run-folder lock, held until this process exits
+ 
+ 
+@@ -246,12 +247,13 @@
+     placed in the job and only then given the literal release; without it (EOF included) the wrapper exits and the command
+     never starts. No pipes to the command. The exit code when the command ended in time, nothing of it was left behind (the
+     job empties within 10 s of its end) and the job handle closed; None on a timeout (the whole job is ended), on something
+-    left behind (the whole job is ended), or on any failure. The preflight probes (TeX, GPU) and the house stop script run
+-    this way."""
++    left behind (the whole job is ended), or on any failure. Returns (rc, ended): ended is True only when nothing of the job
++    is confirmed alive and its handle closed (or nothing was started); rc is never set without ended. The preflight probes
++    (TeX, GPU) and the house stop script run this way."""
+     job = job_create()
+     if job is None:
+-        return None
+-    result = None
++        return None, True        # nothing was started
++    result, ended = None, False
+     try:
+         w = os.path.join(tempfile.mkdtemp(prefix="emjob_v414_"), "w.py")
+         with open(w, "w", encoding="utf-8") as f:
+@@ -260,6 +262,7 @@
+         if not job_assign(job, p):
+             p.kill()             # outside the job: it never received the release, so the command never started
+             p.wait(timeout=30)
++            ended = p.poll() is not None
+         else:
+             p.stdin.write(b"go\n")
+             p.stdin.close()
+@@ -275,17 +278,21 @@
+                     clean = False
+                     job_terminate(job)
+                 time.sleep(1)
+-            if clean and rc is not None and job_active(job) == 0 and p.poll() is not None:
++            ended = job_active(job) == 0 and p.poll() is not None
++            if clean and rc is not None and ended:
+                 result = rc
+     except Exception:
+         result = None
+     if not job_close(job):
+-        result = None
+-    return result
++        result, ended = None, False
++    return (result if ended else None), ended
++
++
++UNCONFIRMED_HELPERS = []   # a stop helper whose end could not be confirmed: no restoration of the server while it may live
+ 
+ 
+ def run_stop_script():
+-    """The house stop script, confined to its own job, without pipes, with a 180 s limit: its exit code, or None."""
++    """The house stop script, confined to its own job, without pipes, with a 180 s limit: (exit code or None, ended)."""
+     return run_in_job(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
+                       os.path.dirname(STOP), 180)
+ 
+@@ -368,7 +375,7 @@
+             fh.write(b)
+     for _ in range(2):
+         cmd = tex_cmd("a.tex")
+-        if cmd is None or run_in_job(cmd, d, 180) != 0:     # inside a job with the run's limits, as the run will compile it
++        if cmd is None or run_in_job(cmd, d, 180)[0] != 0:     # inside a job with the run's limits, as the run will compile it
+             return False
+     return os.path.exists(os.path.join(d, "a.pdf"))
+ 
+@@ -400,7 +407,7 @@
+     with open(os.path.join(d, "t.tex"), "w", encoding="utf-8") as f:
+         f.write(head + "\\begin{document}ok\\end{document}\n")
+     cmd = tex_cmd("t.tex")
+-    return cmd is not None and run_in_job(cmd, d, 180) == 0
++    return cmd is not None and run_in_job(cmd, d, 180)[0] == 0
+ 
+ 
+ def healthy():
+@@ -413,8 +420,8 @@
+ 
+ 
+ def remaining(deadline, cap=120):
+-    """Seconds left before the deadline, capped for one call; 0 when it has passed."""
+-    return max(0, min(cap, int(deadline - time.time())))
++    """Seconds left before the deadline (a monotonic clock), capped for one call; 0 when it has passed."""
++    return max(0, min(cap, int(deadline - time.monotonic())))
+ 
+ 
+ def stop_task(deadline):
+@@ -445,7 +452,7 @@
+     require_pid=False is for a respawn during the run: the same executable observed at the start, any PID. A free port
+     needs no script; a failed reading, another identity or another PID is a refusal. Everything runs within a total budget
+     (each query is limited by what is left; the house script needs its 210 s before starting): past it, a refusal."""
+-    deadline = time.time() + budget
++    deadline = time.monotonic() + budget
+     path, pid = EXPECTED.get("path"), EXPECTED.get("pid")
+     if not path or (require_pid and not pid):
+         log("stop not sent: no native identity was observed by this execution")
+@@ -464,19 +471,26 @@
+     if not native_identity(o, pid if require_pid else None):
+         log("stop not sent: the owner of port 8081 is not the native server observed by this execution")
+         return False
+-    if deadline - time.time() < 210:
+-        log("stop not sent: no time left in the budget for the house script")
+-        return False
+-    rc_script = run_stop_script()    # confined to its own job, no pipes, 180 s; a timeout ends the script's whole tree
++    if deadline - time.monotonic() < 260:
++        log("stop not sent: no time left in the budget for the house script (180 s, its cleanup and the checks after it)")
++        return False
++    rc_script, ended = run_stop_script()    # confined to its own job, no pipes, 180 s; a timeout ends the script's whole tree
++    if not ended:
++        UNCONFIRMED_HELPERS.append("the house stop script's job could not be confirmed ended")
++        log("stop failed: the end of the house stop script could not be confirmed")
++        return False
+     if rc_script is None:
+         log("stop failed: the house stop script did not end in 180 s, or could not be confined to its job")
+         return False
+     log("stop script rc=%d" % rc_script)
+     time.sleep(5)
+-    alive = [p for p, _, _ in o if pid_alive(p, max(1, remaining(deadline))) is not False]   # alive, or unreadable: never counted as gone
+-    after = owners(max(1, remaining(deadline)))
+-    if alive or after != []:
+-        log("stop failed: pid alive or unreadable %s ; port owners after %s" % (alive, after))
++    if remaining(deadline) < 1:
++        log("stop failed: the time budget of the stop ran out")
++        return False
++    alive = [p for p, _, _ in o if pid_alive(p, remaining(deadline)) is not False]   # alive, or unreadable: never counted as gone
++    after = owners(remaining(deadline)) if remaining(deadline) >= 1 else None
++    if alive or after != [] or time.monotonic() > deadline:
++        log("stop failed: pid alive or unreadable %s ; port owners after %s ; past the budget: %s" % (alive, after, time.monotonic() > deadline))
+         return False
+     return True
+ 
+@@ -652,7 +666,7 @@
+         refuse(11, "pdflatex absent")
+     if not tex_works() or not article_compiles():
+         refuse(11, "pdflatex does not compile the article inside a job with the run's limits (preamble, then both passes of the sealed article)")
+-    if run_in_job([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"], HERE, 300) != 0:
++    if run_in_job([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"], HERE, 300)[0] != 0:
+         refuse(12, "this python does not see the GPU (probed inside a job with the run's limits)")
+     st = task_state()
+     lis, n_srv = listening(), servers()
+@@ -680,7 +694,8 @@
+ 
+     run_id = uuid.uuid4().hex     # binds this run's record, its stdout and the launcher's line (the checker selects by it)
+     rec = {"rodada_id": run_id, "inicio": datetime.datetime.now().isoformat(timespec="seconds"), "candidato_sha256": s,
+-           "python": sys.executable, "servidor_estava_ligado": was_on, "servidor_ligado_agora": on_now, "revisao_sha256": rev_sha}
++           "python": sys.executable, "servidor_estava_ligado": was_on, "servidor_ligado_agora": on_now, "revisao_sha256": rev_sha,
++           "selo_v413_sha256": SEAL.get("sha256")}
+     rec_p = os.path.join(HERE, "RODADA_v414_%s.json" % run_id)
+     try:    # atomic: a failed write keeps an earlier marker intact, and nothing has been touched yet
+         write_json_atomic(MARK, {"quando": rec["inicio"], "restaurar": was_on, "pid_lancador": os.getpid(), "executavel": RESTORE.get("path"),
+@@ -691,7 +706,7 @@
+     done = threading.Event()
+     fatal = {"failed": False, "why": []}
+     desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+-    state = {"eof": False, "parent_gone_at": None, "closing": False}
++    state = {"eof": False, "parent_gone_at": None, "closing": False, "ended_at": None}
+     ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+     internal, refused = [], None
+     stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
+@@ -795,18 +810,24 @@
+                     if ending is not None:
+                         if end_run(ending + " (again)"):
+                             ending, ended = None, True
++                            state["ended_at"] = time.time()
+                         continue
+                     if proc.poll() is not None and not state["eof"]:
+                         if state["parent_gone_at"] is None:
+                             state["parent_gone_at"] = time.time()
++                        elif ended:
++                            if time.time() - state["ended_at"] > HELD_AFTER_END_S and not state["eof"]:
++                                terminal("the output is still held %d s after the end of the job was confirmed (residue b)" % HELD_AFTER_END_S)
++                                return
+                         elif time.time() - state["parent_gone_at"] > PARENT_GRACE_S:
+                             n = job_active(job)
++                            if state["eof"]:
++                                continue        # the reader reached the end meanwhile: nothing is held
+                             if n == 0:      # nothing of the job is alive, yet the output is held: outside the job (residue b)
+                                 terminal("the program exited and its output is held outside its job")
+                                 return
+-                            if not ended:
+-                                desc["left"] = n if n is not None else "ilegivel"
+-                                trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
++                            desc["left"] = n if n is not None else "ilegivel"
++                            trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
+                     if ended:
+                         continue
+                     if trigger is None:
+@@ -839,6 +860,7 @@
+                 if trigger is not None:
+                     if end_run(trigger):
+                         ended = True
++                        state["ended_at"] = time.time()
+                     else:
+                         ending = trigger
+ 
+@@ -924,10 +946,12 @@
+             internal.append("the job handle could not be closed")
+     except BaseException as e:
+         internal.append("job close: %r" % (e,))
++    if UNCONFIRMED_HELPERS:
++        terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
+     if was_on:
+-        if not got_ctl:             # the watch could still stop the server: it is not restarted under it
++        if not got_ctl or UNCONFIRMED_HELPERS:   # something could still stop the server: it is not restarted under it
+             ok = False
+-            log("restore not attempted: the watch could still stop the server")
++            log("restore not attempted: the watch or a stop helper could still stop the server")
+         else:
+             try:
+                 ok = start_server()
+@@ -947,10 +971,12 @@
+         internal.append("log lines not written: %d" % len(LOG_FAILED))
+     # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+     # else the refusal, else the program's code; 22 (below) only replaces a 0
++    prog = rec.get("rc", 1)
++    prog_exit = prog if (type(prog) is int and 0 <= prog <= 255) else 26   # e.g. a Windows status 0xC0000005: 26, the original stays in rc
+     final = (19 if fatal["failed"] else 18 if restore_failed else 21 if internal
+              else 23 if (desc["left"] or (forced and refused is None))
+-             else refused if refused is not None else rec.get("rc", 1))
+-    if not isinstance(final, int) or isinstance(final, bool):
++             else refused if refused is not None else prog_exit)
++    if type(final) is not int or not 0 <= final <= 255:
+         final = 21
+     rec.update({"rc_final_do_lancador": final, "falha_terminal": fatal["why"], "falha_interna": internal, "recusa": refused,
+                 "descendentes_vivos_depois_do_programa": desc["left"], "fim": datetime.datetime.now().isoformat(timespec="seconds")})
+@@ -963,13 +989,15 @@
+         try:
+             if not os.path.isfile(stdout_p):
+                 raise OSError("the run's stdout file is missing")
++            b0 = rd(stdout_p)
++            lead = b"" if (not b0 or b0.endswith(b"\n")) else b"\n"     # a partial last line of the program is closed first
+             with open(stdout_p, "ab") as f:
+-                f.write(line)
++                f.write(lead + line)
+                 f.flush()
+                 os.fsync(f.fileno())
+             b = rd(stdout_p)
+-            if not b.endswith(line):
+-                raise OSError("the launcher's line is not the last line read back")
++            if not (b.endswith(line) and (len(b) == len(line) or b[-len(line) - 1:-len(line)] == b"\n")):
++                raise OSError("the launcher's line is not the last whole line read back")
+             rec["stdout_sha256_sem_linha_do_lancador"] = hashlib.sha256(b[:-len(line)]).hexdigest()
+             return True
+         except BaseException as e:
+@@ -1012,5 +1040,5 @@
+             _s.flush()
+         except BaseException:
+             pass
+-    os._exit(_code if isinstance(_code, int) and not isinstance(_code, bool) else 21)
+-
++    os._exit(_code if type(_code) is int and 0 <= _code <= 255 else 21)
++

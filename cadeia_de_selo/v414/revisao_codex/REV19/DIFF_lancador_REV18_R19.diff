@@ -1,0 +1,199 @@
+--- REV18
++++ R19
+@@ -57,8 +57,9 @@
+ MARKED = {}
+ TEX = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós\um_absoluto_pt.tex"   # read only: the preamble for the probe
+ MIN_FREE_VRAM_MIB = 27000
+-POWERSHELL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")   # never resolved by name
+-HELPERS = ("pdflatex", "nvidia-smi")
++_SYSROOT = os.environ.get("SystemRoot") or ""
++POWERSHELL = (os.path.join(_SYSROOT, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
++              if os.path.isabs(_SYSROOT) else None)   # never resolved by name; no absolute SystemRoot: no PowerShell, every reading fails
+ 
+ 
+ def trusted_exe(name):
+@@ -75,10 +76,24 @@
+     return None
+ 
+ 
+-def helper_homonyms():
+-    """Homonyms of the helpers where the program, run from the run folder with this Python, would find them before PATH."""
+-    return [p for d in (RUN, os.path.dirname(os.path.abspath(sys.executable))) for n in HELPERS
+-            for p in [os.path.join(d, n + ".exe")] if os.path.exists(p)]
++def run_env():
++    """The program's environment in the run: the same for the run itself and for the probe of its own pdflatex lookup."""
++    env = {k: v for k, v in os.environ.items() if not k.startswith("TGL_")}
++    env.update({"TGL_NO_NETWORK": "1", "TGL_VOID_NO_NETWORK": "1"})   # the run reads what the trace read, offline
++    env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
++    return env
++
++
++def candidate_tex_exe():
++    """The pdflatex the program will pick: its own lookup (shutil.which, in its own process), run by this Python in the run
++    folder with the run's environment (isolated from the folder's modules). The absolute path, or None when unreadable."""
++    code = "import os, shutil, sys\ne = shutil.which('pdflatex')\nsys.stdout.write(os.path.abspath(e) if e else '')\n"
++    try:
++        r = subprocess.run([sys.executable, "-I", "-c", code], cwd=RUN, env=run_env(), capture_output=True, timeout=30)
++    except (subprocess.TimeoutExpired, OSError):
++        return None
++    got = r.stdout.decode("utf-8", "replace").strip()
++    return got if r.returncode == 0 and got and os.path.isabs(got) else None
+ PARENT_GRACE_S = 30            # the program exited and its output is still held: after this, the holders are ended (code 23)
+ HELD_AFTER_END_S = 120         # after a confirmed end of the job, the reader waiting this long on the pipe is terminal (19, residue b)
+ HELD_OUTSIDE_QUIET_S = 120     # the job empty, the reader waiting this long on the pipe with no line and no end: held outside (19)
+@@ -173,6 +188,8 @@
+ 
+ def ps(cmd, timeout=120):
+     """One PowerShell call; a timeout or an OS error is a failed reading (rc 1, 'ERRO'), never an exception for the caller."""
++    if not (POWERSHELL and os.path.isfile(POWERSHELL)):
++        return 1, "ERRO"
+     try:
+         r = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, timeout=timeout)
+     except (subprocess.TimeoutExpired, OSError):
+@@ -351,6 +368,9 @@
+ 
+ def run_stop_script():
+     """The house stop script, confined to its own job, without pipes, with a 180 s limit: (exit code or None, ended)."""
++    if not (POWERSHELL and os.path.isfile(POWERSHELL)):
++        log("the house stop script was not started: no PowerShell at the system path")
++        return None, True
+     return run_in_job([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
+                       os.path.dirname(STOP), 180)
+ 
+@@ -454,7 +474,7 @@
+     if exe is None:
+         return None
+     try:
+-        r = subprocess.run([exe, "--version"], capture_output=True, timeout=30)
++        r = subprocess.run([exe, "--version"], capture_output=True, timeout=15)    # the program's own limit
+     except (subprocess.TimeoutExpired, OSError):
+         return None
+     out = (r.stdout + r.stderr).lower()
+@@ -681,6 +701,12 @@
+     man_sha, man = load_json(os.path.join(HERE, "CANDIDATO_v414.json"))
+     data_sha, data = load_json(os.path.join(HERE, "MANIFESTO_DADO_DA_RODADA_v414.json"))
+     rev_sha, rev = load_json(a.revisao)
++    word0 = rev.get("palavra_do_autor") if isinstance(rev, dict) else None
++    for k_, v_ in (("manifesto_rev", rev.get("manifesto_rev") if isinstance(rev, dict) else None),
++                   ("parecer", rev.get("parecer") if isinstance(rev, dict) else None),
++                   ("palavra_do_autor.recibo", word0.get("recibo") if isinstance(word0, dict) else None)):
++        if not (isinstance(v_, str) and os.path.isabs(v_)):
++            refuse(6, "the request's path %s is not absolute (%r): every path in the request must be absolute" % (k_, v_))
+     s = sha(CAND)
+     if not (rev.get("aprovado") is True and rev.get("candidato_sha256") == s == man["sha256"]):
+         refuse(6, "no approval pinned to this candidate")
+@@ -719,6 +745,8 @@
+     if rp_sha is None or rp_sha != word.get("recibo_sha256"):
+         receipt = {}
+     fala_p = receipt.get("fala") or ""
++    if receipt and not (isinstance(fala_p, str) and os.path.isabs(fala_p)):
++        refuse(6, "the receipt's path fala is not absolute (%r): every path in the receipt must be absolute" % (fala_p,))
+     fala = rd(fala_p) if os.path.isfile(fala_p) else b""
+     fixed_form = fala.strip(b"\r\n") == "10: concordo".encode("utf-8")   # the exact bytes; only line ends around it are admitted
+     if not (fixed_form and receipt.get("pergunta") == 10 and receipt.get("decisao") == "CONCORDA" and receipt.get("candidato_sha256") == s
+@@ -774,10 +802,12 @@
+     probe = inputs_probe()
+     if probe is None or probe[1] or probe[0] < want_n:
+         refuse(9, "the program's own check of its pinned inputs does not pass: %r" % (probe if probe is None else (probe[0], probe[1][:10]),))
+-    if helper_homonyms():
+-        refuse(11, "a homonym of a helper sits where the program would find it before PATH: %r" % (helper_homonyms(),))
+-    if not trusted_exe("pdflatex"):
++    tx = trusted_exe("pdflatex")
++    if not tx:
+         refuse(11, "pdflatex absent from the absolute PATH directories")
++    ce = candidate_tex_exe()
++    if ce is None or os.path.normcase(ce) != os.path.normcase(tx):
++        refuse(11, "the program's own lookup would pick %r, not the pdflatex the preflight checks (%r)" % (ce, tx))
+     if not tex_works() or not article_compiles():
+         refuse(11, "pdflatex does not compile the article inside a job with the run's limits (preamble, then both passes of the sealed article)")
+     if run_in_job([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"], HERE, 300)[0] != 0:
+@@ -820,7 +850,7 @@
+     done = threading.Event()
+     fatal = {"failed": False, "why": []}
+     desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+-    state = {"eof": False, "parent_gone_at": None, "closing": False, "ended_at": None, "zero_since": None}
++    state = {"eof": False, "eof_at": None, "parent_gone_at": None, "closing": False, "ended_at": None, "zero_since": None}
+     ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+     eof_lock = threading.Lock()     # the reader publishes the end of the output, and the watch decides on held output, under it
+     internal, refused = [], None
+@@ -829,6 +859,22 @@
+     def terminal(why):
+         fatal["failed"] = True
+         fatal["why"].append(why)
++
++    ceil = {"t0": None, "marked": False}
++    ceil_lock = threading.Lock()
++
++    def ceiling_reached():
++        """The 48 h ceiling on the monotonic clock, from the start of the program to the end of its output (to now, while the
++        output lasts): checked at the top of every cycle of the watch, in any state, and again at the closing; marked once."""
++        with ceil_lock:
++            if ceil["t0"] is None or ceil["marked"]:
++                return False
++            end_ = state["eof_at"] if state["eof_at"] is not None else time.monotonic()
++            if end_ - ceil["t0"] <= CEILING_S:
++                return False
++            ceil["marked"] = True
++            terminal("the %d s ceiling was reached (from the start of the program to the end of its output)" % CEILING_S)
++            return True
+ 
+     forced = []     # every forced end of the tree, with its reason and whether it was confirmed (the checker requires none)
+     rec["encerramentos_forcados"] = forced
+@@ -889,9 +935,7 @@
+         shutil.copyfile(CAND, os.path.join(RUN, "um.py"))
+         if sha(os.path.join(RUN, "um.py")) != s:
+             refuse(17, "copy differs")
+-        env = {k: v for k, v in os.environ.items() if not k.startswith("TGL_")}
+-        env.update({"TGL_NO_NETWORK": "1", "TGL_VOID_NO_NETWORK": "1"})   # the run reads what the trace read, offline
+-        env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
++        env = run_env()                 # the run reads what the trace read, offline
+         job = job_create()
+         if job is None:
+             refuse(20, "the job object for the run's process tree could not be created")
+@@ -912,6 +956,7 @@
+         proc.stdin.close()
+         log("run %s started pid=%d candidate=%s free=%d MiB" % (run_id, proc.pid, s[:16], free))
+         t0 = time.monotonic()
++        ceil["t0"] = t0
+         last = {"t": t0}
+         reader = {"waiting": False}     # True only while the reader is blocked in readline on the program's pipe
+ 
+@@ -939,6 +984,7 @@
+             while not done.wait(60):
+                 trigger = None
+                 try:
++                    hit = ceiling_reached()     # every state: while an end is retried, after a confirmed end, during a drain
+                     if ending is not None:
+                         if end_run(ending + " (again)"):
+                             ending, ended = None, True
+@@ -990,8 +1036,9 @@
+                             if not stopped:
+                                 terminal("restop refused")
+                                 trigger = "restop refused"
+-                    if trigger is None and (time.monotonic() - last["t"] > STALL_S or time.monotonic() - t0 > CEILING_S):
+-                        terminal("no progress for %d s, or the %d s ceiling reached" % (STALL_S, CEILING_S))   # a failure even if the program had exited 0
++                    if trigger is None and (hit or time.monotonic() - last["t"] > STALL_S):
++                        if not hit:
++                            terminal("no progress for %d s" % STALL_S)   # a failure even if the program had exited 0
+                         trigger = "no progress or ceiling reached"
+                 except BaseException as e:
+                     terminal("watch failed: %r" % (e,))
+@@ -1021,6 +1068,7 @@
+             times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(line)}) + "\n")
+             times.flush()
+         with eof_lock:
++            state["eof_at"] = time.monotonic()
+             state["eof"] = True
+         code = proc.wait()
+         left = job_active(job)
+@@ -1073,6 +1121,10 @@
+                 terminal("the watch did not end within 900 s of the run's end")
+     except BaseException as e:
+         internal.append("watch join: %r" % (e,))
++    try:
++        ceiling_reached()           # again at the closing: a closing that began during a query of the watch does not skip it
++    except BaseException as e:
++        internal.append("ceiling at the closing: %r" % (e,))
+     try:
+         if proc is not None and (proc.poll() is None or job_active(job) != 0):
+             end_run("the run is being closed")

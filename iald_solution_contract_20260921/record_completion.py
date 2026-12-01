@@ -35,7 +35,7 @@ Matriz desta entrega (somente servidor):
 |---|---|
 | web | servidor reiniciado e leitura autenticada HTTP 200; contexto corrigido |
 | iOS interno | mesmo backend demo.iald.ia.br; última verificação de distribuição hoje: 4.1 (17), IALD Equipe Em testes; sem nova compilação necessária |
-| iOS externo | mesmo backend; última verificação hoje: 4.1 (17), IALD Piloto Em testes; convite https://testflight.apple.com/join/A5XEdy1H preservado |
+| iOS externo | mesmo backend; última verificação hoje: 4.1 (17), IALD Piloto Em testes; convite [convite do TestFlight removido] preservado |
 | Android | recursos verificados apontam ao mesmo backend; último binário conhecido build16; Google Play ainda depende de cadastro/DUNS; esta mudança não exige binário novo |
 | aparelhos físicos | instalação/resposta não verificadas nesta correção |
 

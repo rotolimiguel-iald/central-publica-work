@@ -1,0 +1,64 @@
+{
+  "versao": 1,
+  "dll": "frontier_reader.dll",
+  "plataforma": "Windows x64 C cdecl sm_120",
+  "caminho": "C",
+  "cabecalho": "frontier_reader.h",
+  "wrapper": "frontier_api.py",
+  "contrato": {
+    "entrada": "Mesmas máscaras uint32 e offsets por cláusula de A/B. n de 0 a 24, 1 a 65535 fórmulas de mesmo n, offsets[0]=0; máscaras podem ser nulas se offsets[f]=0. Ordem e rótulos são preservados. Apenas n e cláusulas entram no cálculo.",
+    "saida": "out_j[f] uint64: 4 vezes o número de atribuições satisfatórias por fórmula. Estatísticas e numeradores são publicados após sucesso integral.",
+    "error": "Status 0 indica sucesso. frontier_error(void) devolve mensagem C da thread após erro; copiar antes da próxima chamada. FRONTIER_WIDTH_EXCEEDED informa índice da fórmula/cláusula, largura no primeiro corte excessivo e células necessárias.",
+    "pci": "0000:81:00.0, com verificação reversa em runtime."
+  },
+  "funcoes": {
+    "frontier_init": "int(const char *pci_bus_id)",
+    "frontier_batch": "int(int n, int f, const uint32_t *offsets, const uint32_t *pos, const uint32_t *neg, int repeats, uint64_t *out_j, FrontierStats *stats, float times[5])",
+    "frontier_prepare": "int(int n, int f, const uint32_t *offsets, const uint32_t *pos, const uint32_t *neg, uint64_t *token, FrontierStats *stats, float times[5])",
+    "frontier_prepared": "int(uint64_t token, int f, int repeats, uint64_t *out_j, float times[5])",
+    "frontier_memory": "int(uint64_t values[5])",
+    "frontier_error": "const char *(void)",
+    "frontier_close": "int(void)"
+  },
+  "modos": {
+    "completo": "frontier_batch compila o plano pelas ocorrências das cláusulas em toda chamada, faz H2D, calcula e retorna por D2H. Cronometrar o wall de fora da DLL com repeats=1; a guarda de memória e o plano estão incluídos.",
+    "preparado": "frontier_prepare planeja e envia; retorna token, estatísticas e tempos próprios. frontier_prepared reutiliza o plano residente, com plan_ms e H2D de payload iguais a zero. Qualquer reconstrução de plano invalida o token anterior. Uma única instância residente por processo.",
+    "ordenacao": "A ordem é a fornecida. Para Cordered o parent acrescenta ao wall o tempo da permutação e registra a correspondência de cláusulas."
+  },
+  "tempos_ms": [
+    "H2D do plano por eventos CUDA",
+    "janela CUDA de todos os kernels de todas as repetições; pode incluir espera de lançamentos pelo host",
+    "D2H dos f numeradores",
+    "preparo e planejamento do host, incluindo seleção/guardas/alocação se aplicáveis na construção",
+    "tempo de espera do host na sincronização final, sobreposto às fases CUDA"
+  ],
+  "stats": {
+    "layout": "Uma estrutura por fórmula, 48 bytes, ordem abaixo; quatro uint32 seguidos de quatro uint64.",
+    "width": "máximo |F_j|",
+    "domain_width": "máximo |F_j ∪ vars(C_j)|",
+    "active_variables": "variáveis presentes em alguma cláusula",
+    "max_cells": "2^width",
+    "states": "1 inicial + soma das células da nova fronteira em cada cláusula",
+    "transitions": "pares (célula nova, atribuição aos rótulos antigos que se retiram) por avaliação",
+    "expanded_terms": "soma de 2^|D| antes de agrupar analiticamente rótulos que nascem e morrem na mesma cláusula",
+    "table_bytes": "duas tabelas uint64 de 2^width células; tamanho lógico por fórmula. Estatísticas derivadas do plano por repetição."
+  },
+  "memoria": {
+    "limites": "Até largura 11 em shared; de 12 até 20 em global; acima de 20 recusa antes dos kernels. Orçamento explícito conjunto de 512 MiB e reserva de 2 GiB de VRAM na admissão.",
+    "values": [
+      "cudaMalloc retido",
+      "host pinned retido",
+      "máximo de shared declarado por bloco",
+      "carga atual: device + host pinned + limite superior de shared simultâneo",
+      "pico dessa carga desde init"
+    ],
+    "escopo": "Pico calculado das alocações explícitas e da cota conservadora da shared; contexto, driver, heap Python, registradores e fontes do chamador têm contabilidade separada."
+  },
+  "matematica": {
+    "estatuto": "[DERIVED] especialização computacional inteira; enunciado Lean consultado sobre o resumo real em tempo finito.",
+    "coeficiente": "Para Z(z)=Σ_x z^custo(x), [z⁰]Z=K. O termo constante dos fatores de uma cláusula é 1 se satisfeita e 0 se falsa. A potência z=e^(−t) positiva ainda atribui peso a violações. C devolve 4K pelo contrato de SondaContagem.",
+    "normalizacao": "Se S_j são variáveis já vistas, o coeficiente constante da tabela Lean é 2^(n−|S_j|) vezes a tabela inteira C em cada célula. O quociente por 2^fresh de advanceTable cancela exatamente a mudança de escala. Início 1. Ao terminar, multiplicar pela potência das variáveis jamais vistas.",
+    "atualizacao": "Para cada célula de G, manter F∩G e somar sobre F\\G. Variáveis que estreiam em G expandem as células de saída. As que só aparecem nesta cláusula têm 2^l extensões: todas passam se outro literal satisfaz ou se há tautologia local; caso contrário exatamente uma extensão falha.",
+    "limite": "A parede depende da ordem da CNF e de sua largura. Nenhuma velocidade foi inferida da identidade algébrica."
+  }
+}

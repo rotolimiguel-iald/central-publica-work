@@ -1,0 +1,64 @@
+-- ORDEM-003, revisão 4: variantes paralelas com auxVal arbitrário.
+-- Os três símbolos aceitos sem o sufixo `_av` permanecem inalterados.
+
+theorem bloco_transforma_pivo_apagado_av {n : ℕ}
+    (mp : Fin n → Bool) (vp : ZMod 2) (ip : Fin n)
+    (ac : Fin n → Bool) (vc : ZMod 2) (i : Fin n) (hbit : mp i = false)
+    (v : EstadoE) (a₀ : Option SimboloE) (av : List SimboloE)
+    (e sa pi rest : List SimboloE) :
+    correrE aEscalonadora
+      (aConfigE (some FaseE.leTransforma) { v with achou := a₀ } e sa []
+        ((List.ofFn ac).map simboloDeBit) av pi
+        (SimboloE.sep :: (List.replicate ip.val SimboloE.tick ++
+          (((List.ofFn mp).map simboloDeBit).reverse ++ (simboloDeValor (vp = 1) :: rest))))
+        [] [] (List.replicate i.val SimboloE.tick) [] [] [] [] []
+        ((List.ofFn ac).map simboloDeBit).reverse [] [simboloDeValor (vc = 1)])
+      (custoTransformaPivoApagado n i.val ip.val)
+      = some (aConfigE (some FaseE.leTransforma)
+          ⟨v.fase, none, (simboloDeBit (mp i) == SimboloE.b1), v.xored⟩ e sa []
+        ((List.ofFn ac).map simboloDeBit) av
+        (simboloDeValor (vp = 1) :: (((List.ofFn mp).map simboloDeBit) ++
+          (List.replicate ip.val SimboloE.tick ++ (SimboloE.sep :: pi)))) rest
+        [] [] (List.replicate i.val SimboloE.tick) [] [] [] [] []
+        ((List.ofFn ac).map simboloDeBit).reverse [] [simboloDeValor (vc = 1)])
+
+theorem bloco_transforma_pivo_aceso_av {n : ℕ}
+    (mp : Fin n → Bool) (vp : ZMod 2) (ip : Fin n)
+    (ac : Fin n → Bool) (vc : ZMod 2) (i : Fin n) (hbit : mp i = true)
+    (v : EstadoE) (a₀ : Option SimboloE) (av : List SimboloE)
+    (e sa pi rest : List SimboloE) :
+    correrE aEscalonadora
+      (aConfigE (some FaseE.leTransforma) { v with achou := a₀ } e sa []
+        ((List.ofFn ac).map simboloDeBit) av pi
+        (SimboloE.sep :: (List.replicate ip.val SimboloE.tick ++
+          (((List.ofFn mp).map simboloDeBit).reverse ++ (simboloDeValor (vp = 1) :: rest))))
+        [] [] (List.replicate i.val SimboloE.tick) [] [] [] [] []
+        ((List.ofFn ac).map simboloDeBit).reverse [] [simboloDeValor (vc = 1)])
+      (custoTransformaPivoAceso n i.val ip.val)
+      = some (aConfigE (some FaseE.leTransforma)
+          ⟨v.fase, none, ((some (simboloDeValor (vc = 1))) == some SimboloE.v1), v.xored⟩ e sa []
+        ((List.ofFn ac).map simboloDeBit) av
+        (simboloDeValor ((vp + vc : ZMod 2) = 1) ::
+          (((List.ofFn (xorPonto ac mp)).map simboloDeBit) ++
+            (List.replicate ip.val SimboloE.tick ++ (SimboloE.sep :: pi)))) rest
+        [] [] (List.replicate i.val SimboloE.tick) [] [] [] [] []
+        ((List.ofFn ac).map simboloDeBit).reverse [] [simboloDeValor (vc = 1)])
+
+theorem ciclo_da_transformacao_av {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (ac : Fin n → Bool) (vc : ZMod 2) (i : Fin n)
+    (v : EstadoE) (a₀ : Option SimboloE) (av : List SimboloE)
+    (e sa pi₀ : List SimboloE) :
+    correrE aEscalonadora
+      (aConfigE (some FaseE.leTransforma) { v with achou := a₀ } e sa []
+        ((List.ofFn ac).map simboloDeBit) av pi₀
+        (R.flatMap encodePivoInv)
+        [] [] (List.replicate i.val SimboloE.tick) [] [] [] [] []
+        ((List.ofFn ac).map simboloDeBit).reverse [] [simboloDeValor (vc = 1)])
+      (custoCicloTransforma ac i vc R + 1)
+      = some (aConfigE (some FaseE.transferePivots)
+        (estadoDoCicloTransforma v ac vc i R) e sa []
+        ((List.ofFn ac).map simboloDeBit) av
+        ((R.map (transformaPivo ac i vc)).reverse.flatMap encodePivo ++ pi₀)
+        [] [] [] (List.replicate i.val SimboloE.tick) [] [] [] [] []
+        ((List.ofFn ac).map simboloDeBit).reverse [] [simboloDeValor (vc = 1)])

@@ -1,0 +1,6 @@
+import TGLExt.AAlvoDoFechamentoComputacional
+import TGLExt.AAlvoDoFechamentoComputacional
+
+theorem tgl_v415_final_probe_term_sorry : TGLExt.AAlvoDoFechamentoComputacional.AlvoFechamentoComputacional := sorry
+
+#print axioms tgl_v415_final_probe_term_sorry

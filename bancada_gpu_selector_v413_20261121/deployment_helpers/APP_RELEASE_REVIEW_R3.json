@@ -1,0 +1,86 @@
+{
+  "veredito": "CORRIGIR_RETOMADA_ANTES_DO_DEPLOY",
+  "escopo": "Revisão independente e focada de deploy_app.py. prepare_release.py mantém os bytes aprovados no R2.",
+  "sha256": {
+    "deploy_app.py": "82c010e6585b07e8ca7b74d93f424443ebd288dfb11ba14c99e3ebb909767f27",
+    "prepare_release.py": "e01048a92db406c142206c22424b5ac76b286f6e93f0df590c40b73d4bb0a717",
+    "APP_PLAN.json": "b1b2e11d30bfb7aaf6b1ba355cd64e7d0841aa9844bc8965aa00576545122186",
+    "maintenance.py": "949c59a71bc581546eb3f7e50ee9837681652f15bd23d3128f73d2a98e8c1414",
+    "APP_RELEASE_REVIEW_R2.json": "63254ccf8d6bd965766b83fa7e9b06083b54709a6aa9a3bcf3eaed2ff165fbc5"
+  },
+  "metodo": "Onze fixtures com dois arquivos em diretório temporário, funções e entrada principal dos bytes atuais. Segunda invocação em namespace novo, autenticada pelo SHA do plano, usando contexto e backups em disco. Processos, ledger e HTTP simulados. Prova complementar do comportamento de suspend/resume em filhos descartáveis no Windows, com resposta pelo pipe e sem operações em serviços reais.",
+  "resultados": {
+    "success": "PASS_CONTEXTO_ANTES_DA_PRIMEIRA_TROCA",
+    "live": "PASS_RESTAURACAO_COM_HTTP_SIMULADO",
+    "absent": "PASS_RESTAURACAO_COM_HTTP_SIMULADO",
+    "receipt_fail": "PASS_ROLLBACK_MESMO_COM_FALHA_NA_PUBLICACAO_DO_RECIBO",
+    "cas": "PASS_DRIFT_PRESERVADO_SUPERVISOR_SUSPENSO",
+    "partial": "FALHA_REENTRADA_EM_SUSPENSAO_HERDADA_BYTES_RESTAURADOS_SEM_HTTP",
+    "partial_running": "PASS_REENTRADA_COM_SUPERVISOR_INICIALMENTE_EM_EXECUCAO",
+    "temp_changed": "PASS_TEMP_DIVERGENTE_RECUSADO",
+    "repetir": "FALHA_REPETICAO_REINICIA_BASELINE_E_COLIDE_COM_RECIBO_TERMINAL",
+    "bad_backup": "PASS_BACKUP_DIVERGENTE_RECUSADO",
+    "bad_plan": "PASS_PIN_DIVERGENTE_RECUSADO"
+  },
+  "casos_aprovados": 9,
+  "casos_com_falha": 2,
+  "corrigido_R2": [
+    "Recibos em temporário exclusivo com flush/fsync, conferência dos bytes e rename. A falha injetada na publicação de APP_STARTUP_FAILURE não impediu o rollback e preservou a ausência de recibo final parcial.",
+    "CAS interno releu o destino e o temporário junto à troca. O conteúdo de um escritor concorrente foi preservado.",
+    "O contexto de recuperação precedeu a primeira cópia do candidato. A entrada explícita reconheceu estado misto, pulou o arquivo restaurado e reutilizou o temporário com hash correto. Recusou hash de plano, backup ou temporário divergentes nos casos exercitados."
+  ],
+  "achados": [
+    {
+      "gravidade": "ALTA",
+      "linhas": [
+        100,
+        124,
+        126
+      ],
+      "cenario": "Depois da falha no segundo replace da recuperação, o conjunto fica misto e o supervisor suspenso. Em --recover, nova suspensão seguida de um único resume restaura os dois arquivos, mas deixa uma suspensão pendente e o HTTP não volta na fixture. O controle com supervisor inicialmente em execução conclui.",
+      "ajuste": "Registrar e reconciliar a posse da suspensão da mesma identidade PID/criação na retomada. Reutilizar a suspensão herdada e liberar apenas a suspensão atribuível à transação quando ambos os hashes estiverem coerentes. Confirmar que o supervisor voltou a executar e que o filho atende. A observação de status() sozinha foi inconclusiva no ensaio nativo."
+    },
+    {
+      "gravidade": "MEDIA",
+      "linhas": [
+        39,
+        45,
+        126
+      ],
+      "cenario": "Repetir --recover após APP_STARTUP_ROLLBACK concluído encerrou o filho saudável e iniciou outro. O novo PID tornou o conteúdo incompatível com o recibo terminal imutável e a invocação terminou em erro.",
+      "ajuste": "Antes de suspender, reconciliar o recibo terminal, o plano/contexto, os dois hashes before e a saúde do processo correspondente. Quando coerentes, retornar o resultado existente. Divergência deve permanecer visível."
+    }
+  ],
+  "sonda_windows": {
+    "psutil": "7.2.2",
+    "observations": [
+      {
+        "suspends": 1,
+        "status_suspended": "running",
+        "reply_while_suspended": null,
+        "status_after_resume": "running",
+        "reply_after_1": "ack:held",
+        "reply_after_2": null
+      },
+      {
+        "suspends": 2,
+        "status_suspended": "running",
+        "reply_while_suspended": null,
+        "status_after_resume": "stopped",
+        "reply_after_1": null,
+        "reply_after_2": "ack:held"
+      },
+      {
+        "suspends": 2,
+        "status_suspended": "running",
+        "reply_while_suspended": null,
+        "status_after_resume": "stopped",
+        "reply_after_1": null,
+        "reply_after_2": "ack:held"
+      }
+    ]
+  },
+  "comando_retomada_powershell": "& \"C:/Python314/python.exe\" -B -X utf8 \"C:/IALD/Central de Patentes/work/bancada_gpu_selector_v413_20261121/deploy_app.py\" --recover b1b2e11d30bfb7aaf6b1ba355cd64e7d0841aa9844bc8965aa00576545122186",
+  "uso_comando": "Sintaxe e pin do plano lido. Para retomada operacional somente após corrigir e revisar o controle da suspensão e a repetição terminal.",
+  "efeitos": "Somente fixtures descartáveis e o presente parecer. Nenhum deploy, restart, requisição HTTP de produção ou teste GPU."
+}

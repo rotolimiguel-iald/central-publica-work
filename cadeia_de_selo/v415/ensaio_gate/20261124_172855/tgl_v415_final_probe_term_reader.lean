@@ -1,0 +1,6 @@
+import TGLExt.AAlvoDoFechamentoComputacional
+import TGLExt.AAlvoDoFechamentoComputacional
+
+theorem tgl_v415_final_probe_term_reader : TGLExt.AAlvoDoFechamentoComputacional.AlvoDaMaquinaComLeitor := TGLExt.AAlvoDoFechamentoComputacional.a_maquina_com_o_leitor_decide_SAT
+
+#print axioms tgl_v415_final_probe_term_reader

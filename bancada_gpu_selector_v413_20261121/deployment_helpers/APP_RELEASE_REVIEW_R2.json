@@ -1,0 +1,62 @@
+{
+  "veredito": "PREPARO_APTO_DEPLOY_APP_REQUER_CORRECAO",
+  "estatuto": "[REAL] R2 independente dos scripts do parent, nos bytes identificados abaixo.",
+  "sha256": {
+    "prepare_release.py": "e01048a92db406c142206c22424b5ac76b286f6e93f0df590c40b73d4bb0a717",
+    "deploy_app.py": "00ef323cc8bfd263398a9bb6a2b534208834b09fa05fb7cfa327450ea65f125c",
+    "maintenance.py": "949c59a71bc581546eb3f7e50ee9837681652f15bd23d3128f73d2a98e8c1414",
+    "continuous_update_adapter.py": "2caf33ee1c781b5e98413a04b45e3832f128296e72798f3146fbf26bf05582f2",
+    "APP_RELEASE_REVIEW.json": "1fe54972c9c13d122394b84e762a09f963bdf8058e547f94e7225774d8ec3913"
+  },
+  "metodo": "Dez cenários com arquivos temporários sob deployment_helpers. Funções lidas dos scripts, diretórios de produção substituídos, supervisor, filho, ledger, listener e resposta HTTP simulados. Captura e digest do plano conferidos no código.",
+  "resultados_fixture": {
+    "preparo_fiel": "PASS",
+    "baseline_divergente_recusada": "PASS",
+    "success": "PASS",
+    "live": "PASS",
+    "absent": "PASS",
+    "busy": "PASS",
+    "foreign": "PASS",
+    "partial": "MISTO_SUSPENSO_REENTRADA_RECUSADA",
+    "receipt_error": "RECUPERACAO_NAO_CHAMADA",
+    "rollback_drift": "ESCRITA_CONCORRENTE_SOBRESCRITA"
+  },
+  "resolvido": [
+    "prepare_release.py deriva o candidato e o before do mesmo manifesto autenticado pelo BASELINE. Preserva a identidade científica e os contratos, recusa -O e mantém o lançador só no plano operacional.",
+    "deploy_app.py autentica o buffer usado para obter as duas linhas. A instalação direta verifica o temporário e o destino junto ao replace.",
+    "Após timeout de startup, os fluxos ordinários de filho vivo e ausente restauraram ambos os originais e chegaram à verificação final simulada. Atividade em curso e listener estrangeiro recusaram a intervenção."
+  ],
+  "pendencias": [
+    {
+      "gravidade": "ALTA",
+      "linhas": [
+        71,
+        104,
+        107
+      ],
+      "caso": "partial",
+      "observado": "Falha injetada na segunda substituição do rollback deixa um arquivo before e outro after. O supervisor fica suspenso conforme previsto. Até chamar recover diretamente com o recibo falha na exigência de todos os hashes after. A entrada normal também exige os dois before e intenção inédita.",
+      "correcao": "Criar entrada explícita de retomada pelo plano e recibo existentes. Sob a identidade original congelada, aceitar por arquivo somente before ou after, pular os já restaurados, repor os restantes e recusar hashes estranhos. Reconciliar temporários e verificar o listener do supervisor original antes de encerrar."
+    },
+    {
+      "gravidade": "ALTA",
+      "linhas": [
+        12,
+        60
+      ],
+      "caso": "receipt_error",
+      "observado": "Uma falha de escrita do recibo após timeout saiu do tratador antes de recover. Os dois módulos candidatos ficaram instalados. save escreve diretamente no destino exclusivo, sem publicação atômica ou fsync.",
+      "correcao": "Publicar recibos por temporário verificado, flush/fsync e rename exclusivo. Garantir a tentativa de recuperação em finally quando falhar o registro do erro, usando a intenção e os backups já conferidos."
+    },
+    {
+      "gravidade": "MEDIA",
+      "linhas": [
+        54
+      ],
+      "caso": "rollback_drift",
+      "observado": "Ao inserir uma alteração no destino após a cópia do backup, a reversão interna da instalação sobrescreveu esses bytes. O teste de after ocorre antes de copy.",
+      "correcao": "Ao restaurar dentro de stopped_web, conferir novamente destino==after e temporário==before imediatamente antes do replace. Se o destino divergir, preservar os bytes e a suspensão."
+    }
+  ],
+  "escopo": "Dois módulos de backend do app. A saúde HTTP em produção e a instalação continuam a cargo do parent. Não há alteração de cliente que exija build mobile."
+}

@@ -1,0 +1,722 @@
+{
+  "summary": "Verificação dirigida aos consertos da custódia v415 antes do trecho final da Central: runner, camada e pedra, e os textos que vão sair, com céticos e crítico",
+  "agentCount": 7,
+  "logs": [],
+  "result": {
+    "results": [
+      {
+        "key": "runner",
+        "r": {
+          "dimension": "Runner v78 depois dos consertos (runner_desde_a_verificacao.diff) e os dois resultados novos do C7 (fronteira_2026-11-26T18-04-01.json e 18-04-52.json)",
+          "examined": [
+            "work\\custodia_v415_26nov\\VERIFICACAO_INDEPENDENTE_v415\\RESUMO_parte1.txt (inteiro) e RESUMO_parte2.txt (l.60-149: TX-01..TX-15, L01..L14, crítico)",
+            "work\\custodia_v415_26nov\\VERIFICACAO_DIRIGIDA_v415\\runner_desde_a_verificacao.diff, conferido contra one_fronteira.py.bak_v78_antes_da_verificacao_20261126_145146 (multiconjuntos de 55 linhas + e 16 linhas − iguais); pedra_generica.diff; g1_patches.diff",
+            "fronteira_tgl\\runner\\one_fronteira.py (sha256 3257d7ee0be2afda…, 9081 linhas, mtime 14:54:13): l.483-503, 532-566, 3830-3910, 4065-4130, 4273-4349, 4352-4549, 6327-6423, 6426-6777, 6780-7127, 8052-8085 (render3d), 8214-8350, 8440-8458, 8697-8835, 9055-9070; git diff HEAD (todas as linhas novas varridas por frases de gate)",
+            "fronteira_tgl\\runner\\custodia_generica.py = tools\\custodia_g1\\generico\\custodia_generica.py (sha16 5324b195fee129e8 nas duas): l.26-95, 268-320, 363-419",
+            "fronteira_tgl\\results\\fronteira_2026-11-26T18-04-01.json (sha256 41ce3ea5…) e 18-04-52.json (ca4f053f…), varredura recursiva completa (5752 folhas cada); 16-13-24.json (pré-conserto); 2026-11-21T07-49-10.json (v413); veredito dos 6 resultados de 26/11",
+            "work\\custodia_v415_26nov\\RECIBO_C7_v415.json; runner_v415_r1.txt e r2.txt (stdout do C7)",
+            "fronteira_tgl\\render3d.json (nó qg_gate, mtime 15:05:34)",
+            "vault\\originals_copy\\um_unificado_v412, v413, v415: um.py (dict _EMBEDDED_KERNEL_FILES por tokenize, sem executar), tgl_kernel_proof_manifest.json, rodada_vNNN_stdout.txt, CUSTODY_MANIFEST.json, FATOS_CUSTODIA.json (sha256 conferido com o pino), um_absoluto_selo.json (qg_closure_verdict, four_degrees, final_proof_v415), SEMANTICA_CUSTODIA.rev1.json",
+            "tools\\custodia_g1\\central.py l.633-657 (C6), 683-746 (C7), 1011-1044 (C14); tools\\custodia_g1\\memorias.py l.125-158",
+            "Testes em processo (runner importado sem main; _medir_* trocados por dublês; nada gravado fora do rascunho): b1 (estação: 7 pares escritos/inalterados na cópia do cofre v415, runner atual e .bak de antes; v412 e v413 nos cofres reais só leitura), b2 (regex sintética + controle), b4 (RC-07: 8 malformações na cópia mínima; arco, covdef, cauda e pedra genérica), b5 (pass/ok nos dois resultados)",
+            "Scripts e saídas: C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\runner\\ (a1..a12, b1..b5, cofre_copia_v415\\, cofre_copia_v415_sintetico\\, rc07\\)",
+            "Não feito, de propósito: inscrição ACOM (init) e registro no Mapa de Rotas, porque gravam fora do rascunho, o que esta tarefa proíbe"
+          ],
+          "findings": [
+            {
+              "id": "RV78-01",
+              "severity": "MEDIO",
+              "file": "fronteira_tgl/runner/one_fronteira.py",
+              "line": 8455,
+              "claim": "O conserto do RC-06 ficou incompleto e gerou uma frase que se contradiz. A chave gate_raiz_v134_preservada_como_prefixo voltou a ser só o literal (l.7056), mas quem a lê não foi atualizado. A evidência do item [45] do livro-razão honesto (SELADO_REAL) agora diz, sobre o selo da v415, «prefixo=False (o gate NAO se moveu: passou a declarar o proprio alcance)» e termina em «gate INALTERADO». Antes do conserto a frase já era falsa para a v415 (dizia =True); agora é falsa e contradiz o próprio valor. O stdout (l.9066) imprime «(raiz v134 preservada=False)» no mesmo lugar. O JSON vai no commit do C14.",
+              "evidence": "a11_ledger.py → v413 (21/11): «[45] prefixo=True (o gate NAO se moveu: passou a declarar o proprio alcance)»; v415 antes do conserto (16-13-24): igual, com =True; v415 nova (18-04-01 e 18-04-52): «[45] prefixo=False (o gate NAO se moveu: passou a declarar o proprio alcance)» e «[45] gate INALTERADO». Trecho exato: «gate igual ao pinado=True com a RAIZ v134 preservada como prefixo=False (o gate NAO se moveu: passou a declarar o proprio alcance), manifesto cruzado=True … gate INALTERADO». runner_v415_r1.txt l.153: «gate=True (raiz v134 preservada=False)». Grep em tools\\: nenhum outro consumidor da chave.",
+              "fix": "Em l.8455, tornar o parêntese e o «gate INALTERADO» final condicionais a covdef['selo_v198_conferido']['gate_no_degrau_da_prova_final_aceito'], como já foi feito no arco (l.4545-4546). Com o gate aceito, imprimir também gate_raiz_v134_preservada_nos_quatro_degraus_ao_lado e usar a frase ratificada 1 em ASCII. Fazer o mesmo no stdout (l.9066 e l.9069). Depois, refazer o C7 e o recibo.",
+              "owner": "claude-site-custodia (redação: gerência c1)"
+            },
+            {
+              "id": "RV78-02",
+              "severity": "MEDIO",
+              "file": "fronteira_tgl/runner/one_fronteira.py",
+              "line": 6755,
+              "claim": "O critério do próprio RC-06 é a frase velha nos dicionários que os consertos tocaram, e ele não foi aplicado inteiro. O arco ganhou a negação condicional. Os outros dois dicionários tocados ficaram como estavam e dizem, nos resultados da v415, «qualquer veredito fisico (physical_verdict_allowed=False; …; gate INALTERADO, SEAL_UNMOVED)»: a estação (l.6755-6756) e o defeito de covariância (l.7116). O _medir_v357_revisao_geral lê o cofre corrente (CUSTODY_DIR, v415) e emite o mesmo «gate INALTERADO» (l.4345).",
+              "evidence": "a7_frases_gate.py sobre 18-04-01.json: «/the_station/nao_se_afirma[3] | qualquer veredito fisico (physical_verdict_allowed=False; does_not_gate_core; gate INALTERADO, SEAL_UNMOVED)»; «/covariance_defect/nao_se_afirma[6] | … gate INALTERADO, SEAL_UNMOVED»; «/the_station/revisao_geral_v357/nao_se_afirma[2] | … gate INALTERADO»; e, ao lado, já consertado: «/the_station/arco_v358_v368/nao_se_afirma[4] | … esta pedra nao move o gate: o gate do selo esta no degrau da prova final, com os quatro degraus ao lado». a9: as funções que leem CUSTODY_DIR direto e têm esse literal são shadow_the_station, shadow_the_covariance_defect e _medir_v357_revisao_geral.",
+              "fix": "Aplicar nos três lugares a mesma escolha condicional do arco (l.4545-4546), com a condição _gate_do_cofre(CUSTODY_DIR)['aceito']. Deixar o literal antigo no ramo do else, intacto. Refazer o C7.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "RV78-03",
+              "severity": "MEDIO",
+              "file": "fronteira_tgl/runner/one_fronteira.py",
+              "line": 8801,
+              "claim": "O veredito de topo da v415 diz «KERNEL_EMBUTIDO_0_ARQUIVOS_MATERIALIZADOS_LIDOS_DO_STDOUT_SELADO», e isso é falso: o stdout selado diz 2027 escritos e 0 inalterados. A fórmula usa só station['kernel_materializado']['inalterados']. Na v413 saiu 1917, mas foram 1940 (23 + 1917). No mesmo bloco que o RC-05 mexeu, kernel_materializado.fonte segue dizendo «rodada_v206_stdout.txt», e o arquivo lido é o rodada_v415_stdout.txt (l.6715). O número não depende do gate, mas é valor da v415 emitido falso no veredito que vai ao commit.",
+              "evidence": "18-04-01.json, veredito: «…__KERNEL_EMBUTIDO_0_ARQUIVOS_MATERIALIZADOS_LIDOS_DO_STDOUT_SELADO__HERDA_V169…»; the_station.kernel_materializado = {escritos: 2027, inalterados: 0, fonte: 'rodada_v206_stdout.txt (custodia; LIDO do arquivo em runtime)'}. O veredito emitido da v413 (21-07-49-10) traz KERNEL_EMBUTIDO_1917, com rodada_v413_stdout = 23 escritos e 1917 inalterados. Já estava no 16-13-24 e a verificação anterior não apontou.",
+              "fix": "Em l.8801, usar escritos + inalterados, ou arquivos_embutidos_no_um_py_do_cofre. Em l.6715, pôr o nome do stdout que foi de fato lido (_stds[-1].name). Escrever a errata ao lado, com o nome de quem a assina, e refazer o C7.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "RV78-04",
+              "severity": "MEDIO",
+              "file": "fronteira_tgl/runner/custodia_generica.py",
+              "line": 370,
+              "claim": "A pedra genérica, que entra nos resultados do C7 como the_station.custodia_v415, ainda emite a leitura que o TX-01 recusou: «gate movido pelo degrau da prova final (decisao do operador)» (S9_gate.esperado, l.370). Também emite «o gate so se move pelo degrau da prova final, por decisao do operador» (nao_se_afirma[3], l.417-418). A leitura ratificada é outra: o gate alcançou o degrau pelos dois caminhos que o programa calcula, e o degrau existe por decisão do operador. O conserto do TX-01 (FRASES e LEDGER) não alcançou estas duas cópias do texto, a do runner e a de tools\\custodia_g1\\generico (mesmo sha16 5324b195fee129e8).",
+              "evidence": "b5 e a8 sobre 18-04-01.json: S9_gate.esperado = «gate movido pelo degrau da prova final (decisao do operador); os quatro degraus identicos ao gate do cofre v413»; nao_se_afirma[3] = «qualquer veredito fisico (physical_verdict_allowed=False; o gate so se move pelo degrau da prova final, por decisao do operador, e os quatro degraus ficam inalterados)». Grep em *.py: só as duas cópias de custodia_generica.py, nas l.370 e 417. Em contraste, o runner já usa «o degrau existe por decisao do operador» (l.488, 4354, 4433). O item TX-07 da mesma pedra bate byte a byte com a redação 6.",
+              "fix": "Reescrever as duas frases pela frase ratificada 1, em ASCII. Por exemplo: «gate no degrau da prova final, alcancado pelos dois caminhos que o programa calcula (o degrau existe por decisao do operador de 24/11/2026); os quatro degraus identicos ao gate do cofre v413». A redação final é da gerência c1. Atualizar as duas cópias, conferir que o sha continua igual entre elas e refazer o C7.",
+              "owner": "claude-site-custodia (redação: gerência c1)"
+            },
+            {
+              "id": "RV78-05",
+              "severity": "NOTA",
+              "file": "fronteira_tgl/runner/one_fronteira.py",
+              "line": 6633,
+              "claim": "A regra nova da estação está certa e estreita. Em processo, com 2027 embutidos: (2026,0) e (2000,26) reprovam, e antes do conserto passavam. (2027,0), (27,2000), (0,2027) e (2026,1) passam. (2028,0) reprova. Vale para a v412 (1919, fora do um.py só _check_damming.lean) e para a v413 (1940). Mas a regex conta como embutida qualquer chave do manifesto que apareça no começo de linha em outra tabela do um.py, e 500 caminhos do manifesto aparecem assim fora do dict. Hoje isso não muda a conta: o conjunto da regex menos o dict real é vazio na v412, na v413 e na v415. O caso que passaria calado exige um arquivo embutido fora do manifesto e outro do manifesto não embutido, mas citado numa tabela.",
+              "evidence": "a5: v412/v413/v415 → |R| = |T| = soma do stdout (1919/1940/2027), R−T = [] e «chaves do manifesto que casam a regex MAIS DE UMA VEZ: 500» (ex.: um.py v415 l.314547 «'TGLExt/TimeGravitonScalar.lean': '7c175efa…'» e l.267371 «'README.md': {'sha256': …}»; o dict vai de l.8719 a l.128579). b1: «(2026, 0) NOVO: coerente=False … pass=False | ANTES: coerente=True pass=True»; «(2000, 26) NOVO: coerente=False | ANTES: True»; «(27, 2000) NOVO: coerente=True pass=True»; «v412 … n_embutidos 1919 | coerente True»; «v413 … 1940 | coerente True». b2 (sintético, na cópia): renomeei a chave de l.127785 para 'TGLExt/ZZ_EMBUTIDO_FORA_DO_MANIFESTO.lean' → «coerente=True pass=True n_embutidos(regex)=2027 manifesto_fora_do_um_py=[]», com T−kmf = ['…ZZ…'] e kmf−T = ['TGLExt/TimeGravitonScalar.lean']. Controle, sem a linha da tabela: «coerente=False … 2026 … ['TGLExt/TimeGravitonScalar.lean']».",
+              "fix": "Tirar as chaves só do literal `_EMBEDDED_KERNEL_FILES = {` (tokenize ou ast dessa atribuição) e comparar conjuntos: T ⊆ manifesto e escritos + inalterados == |T|. Reportar T−manifesto e manifesto−T. A chave pasta_vazia_com_lake_manifest_embutido já não confere o lake-manifest e pode ser renomeada, com nota ao lado.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "RV78-06",
+              "severity": "NOTA",
+              "file": "fronteira_tgl/runner/custodia_generica.py",
+              "line": 80,
+              "claim": "O conserto do RC-07 está certo para _gate_do_cofre, mas o runner continua caindo com o mesmo cofre malformado. Com fatos_custodia string, ou com FATOS lista, o arco e o defeito de covariância reprovam sem exceção. A pedra genérica, porém, levanta AttributeError em fatos_do_cofre e em medir_custodia_generica, que só capturam OSError, ValueError e KeyError (l.80 e l.288). Ela é chamada por _medir_v415_custodia dentro do dicionário de shadow_the_station (l.6749), e _custodia_generica (l.6327-6333) não tem try. Fora dos quatro casos pedidos: com o selo como lista, o arco levanta em sl.items() (l.4520); com o CUSTODY_MANIFEST como lista, o defeito de covariância levanta em _cm.get (l.6958), e antes disso o verify_custody também levantaria.",
+              "evidence": "b4, cópia mínima do cofre no rascunho, resultado de _gate_do_cofre: aceito=True na base; aceito=False, sem erro, em fatos_custodia string, FATOS lista, final_proof_v415 lista, selo ausente, selo lista, manifesto lista e fatos_custodia.arquivo int. «fatos_custodia string | … arco pass=False … covdef pass=False … cauda=__SEAL_UNMOVED_GATE_INALTERADO…». «generica medir (fatos_custodia string) LEVANTOU AttributeError(\"'str' object has no attribute 'get'\")»; «generica medir (FATOS lista, cofre real so leitura) LEVANTOU AttributeError(\"'list' object has no attribute 'get'\")»; «selo lista | arco LEVANTOU AttributeError(\"'list' object has no attribute 'items'\")».",
+              "fix": "Na pedra genérica, nas duas cópias: conferir com isinstance antes de .get e capturar AttributeError e TypeError, devolvendo out['erro']. Ou envolver _custodia_generica em try no runner e devolver {'pass': False, 'erro': repr(e)}.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "RV78-07",
+              "severity": "NOTA",
+              "file": "tools/custodia_g1/central.py",
+              "line": 702,
+              "claim": "O vínculo entre os resultados do C7 e o fonte não é pinado. O RECIBO_C7 não guarda o sha256 do one_fronteira.py nem o da pedra genérica, e _ja_c7 dá «aplicado» com quaisquer 2 resultados que tenham o veredito da versão. Hoje os dois resultados novos batem com o fonte atual, pelo conteúdo e pelo mtime, e as chaves novas estão presentes. Mas, se o runner for editado depois do C7, nada obriga a rodar de novo. E continuam em results\\, fora do git, os dois resultados aprovados de antes do conserto (16-12-53 e 16-13-24), com «NENHUM_MOVE_O_GATE … GATE_INALTERADO» no segmento V415. Eles satisfazem _runs_com_veredito; o TX-14 só tratava os dois FALHA.",
+              "evidence": "RECIBO_C7_v415.json tem só resultados, segundos, veredito[:120], recibo, versao, gravado_em e pin16. «fronteira_2026-11-26T16-13-24.json | FRONTEIRA_SINCRONIZADA_V415… | custodia_v415.pass True | NENHUM_MOVE no seg V415: True | GATE_INALTERADO no seg V415: True», e o mesmo para o 16-12-53. git status: os seis de 26/11 aparecem como «??». O C14 (l.1025-1028) leva só os do recibo; o C13 (memorias.py l.134) usa o mais novo.",
+              "fix": "Gravar no recibo do C7 o sha256 do runner e o da pedra genérica, e fazer o _ja_c7 e o C14 conferirem esses valores contra os arquivos que vão ao commit. Tirar de results\\ os quatro resultados superados de 26/11 (por exemplo, para work\\sobras_v415) ou declará-los ignorados.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "RV78-08",
+              "severity": "NOTA",
+              "file": "fronteira_tgl/runner/one_fronteira.py",
+              "line": 3839,
+              "claim": "O TX-09 segue aberto no resultado novo: há textos herdados com valores da v415 dizendo que o gate não mudou. great_attractor e breuer_trace (gate_unmoved = selo == pino do mesmo selo, l.3839 e l.4072) e i_am (l.4222) emitem gate_inalterado: true, que é autocomparação, sem a nota que a estação ganhou. O livro-razão honesto os transforma em «gate INALTERADO=True» ([41] e [42], l.8447 e l.8449). O render3d.json põe, depois do veredito da prova final, «… => MODELO FORMALMENTE FECHADO» (l.8075-8078). No veredito, o bloco v198 sem etiqueta mistura valor da v415 com «O_GATE_NAO_SE_MOVEU_PASSOU_A_DECLARAR_O_PROPRIO_ALCANCE» (l.8787-8790) e com «GATE_INTACTO». A redação 2 só cobriu o segmento V415 e a cauda. Não é texto novo desta custódia.",
+              "evidence": "a7/a11 sobre 18-04-01.json: «[41] gate INALTERADO=True», «[42] gate INALTERADO=True»; /great_attractor/selo_v159_conferido/gate_inalterado = True; /breuer_trace/selo_v167_conferido/gate_inalterado = True; /i_am/selo_conferido_ao_vivo/gate_inalterado = True. No veredito: «…BURACO_DO_AXIOM_REPORT_MEDIDO_46033_TEOREMAS_NOVOS_AUDITADOS…__O_GATE_NAO_SE_MOVEU_PASSOU_A_DECLARAR_O_PROPRIO_ALCANCE_WITHIN_LOCAL_BULK…» (46033 vem do cofre v415). render3d.json, nó qg_gate: desc «TGL_QG_FINAL_PROOF__…: o gate tem QUATRO selos legitimos … => MODELO FORMALMENTE FECHADO, teste da natureza COMPLETADO».",
+              "fix": "A decisão é da gerência c1: deixar como texto herdado, ou condicionar ao gate aceito, como foi feito com a cauda. No mínimo, pôr ao lado de cada gate_inalterado autocomparado a mesma nota da estação.",
+              "owner": "gerência c1 (decisão) / claude-site-custodia"
+            }
+          ],
+          "summary": "(1) O segmento V415 e a cauda batem byte a byte com a redação ratificada 2, no fonte e nos dois resultados. Os segmentos V413 e anteriores ficaram iguais ao HEAD e ao veredito emitido da v413. Mudaram só o prefixo, o V415, a etiqueta __V413 e a cauda.\n(2) Testado em processo, com o stdout trocado e 2027 embutidos: (2026,0) e (2000,26) reprovam; antes do conserto passavam. (2027,0) e (27,2000) passam. A regra vale nos cofres v412 (1919) e v413 (1940). A regex pode contar chave que não é de arquivo embutido: 500 caminhos aparecem em tabelas de hash fora do dict. Hoje isso não muda a conta; um caso sintético passa calado (NOTA).\n(3) _gate_do_cofre não levanta em nenhuma das 8 malformações. O arco e o defeito de covariância reprovam sem derrubar. Mas a pedra genérica (custodia_v415) ainda derruba o runner com fatos_custodia string ou FATOS lista (NOTA).\n(4) As chaves novas da covariância (literal False, nos quatro degraus True) e a nota de autocomparação da estação dizem a verdade. A negação condicional do arco está certa.\n(5) O RC-06 ficou incompleto:\n- o item [45] do livro-razão honesto agora diz «prefixo=False (o gate NAO se moveu…)… gate INALTERADO» (MEDIO);\n- a estação, a covariância e a revisão geral v357 seguem com «gate INALTERADO» sobre o cofre v415 (MEDIO);\n- a pedra genérica emite a leitura que o TX-01 recusou, «gate movido… (decisao do operador)» (MEDIO);\n- o veredito diz «KERNEL_EMBUTIDO_0_ARQUIVOS_MATERIALIZADOS», quando foram 2027 (MEDIO).\n(6) Os dois resultados têm 509 chaves pass/ok/all_pass/all_verified, iguais e todas True; diferem só no timestamp e no result_hash. Os únicos passa/PASSA/passed False são registros históricos do piso V1, iguais na v413.\nNada BLOQUEIA. Os quatro MEDIO custam uma edição cada e uma nova rodada do C7 antes do C14.\nNão inscrevi na memória ACOM nem registrei no Mapa de Rotas, porque gravam fora do rascunho, o que esta tarefa proíbe."
+        },
+        "verdicts": [
+          {
+            "id": "RV78-01",
+            "refuted": false,
+            "reason": "Não refutado. A evidência se reproduz. O item [45] do SELADO_REAL é uma f-string montada a cada rodada em main() (l.8455), com o valor corrente: não é literal histórico selado. Na 16-13-24 ele dizia prefixo=True; na 18-04-01 e na 18-04-52 diz prefixo=False, com o mesmo parêntese «(o gate NAO se moveu: passou a declarar o proprio alcance)» e o fecho «gate INALTERADO». O gate lido é TGL_QG_FINAL_PROOF__…, e o próprio runner diz, ao lado (l.487-489, achado RC-01), que «o gate NAO se moveu» é da v198 e vale para a v198. A redação ratificada 2 também troca GATE_INALTERADO por O_RUNNER_NAO_MOVE_O_GATE quando o gate é aceito. O JSON entra no C14: caminhos_a_commitar (central.py l.1025-1028) lê os resultados do RECIBO_C7, que são 18-04-01 e 18-04-52. A chave só é lida no runner, em l.8455, 9061 e 9066; em tools não há outro consumidor. Acréscimo: a l.9061 do stdout é a pior e o achado não a lista. Ela diz «GATE: o texto MUDOU e o gate NAO se moveu -- a raiz v134 segue prefixo EXATO (=False)». O arquivo termina as linhas em CR CR LF, então a «l.153» citada no runner_v415_r1.txt é a l.77 contada por LF.",
+            "evidence": "C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\cetico_runner\\c1_ledger45.py → 21-07-49-10: «[45] … prefixo=True (o gate NAO se moveu …)»; 16-13-24: prefixo=True, com gate_lido TGL_QG_FINAL_PROOF__…; 18-04-01 e 18-04-52: «com a RAIZ v134 preservada como prefixo=False (o gate NAO se moveu: passou a declarar o proprio alcance)», fim «gate INALTERADO»; covdef.selo_v198_conferido: prefixo False, nos_quatro_degraus True, aceito True. Na mesma linha, runner_v415_r1.txt l.72 (por LF): «… segue prefixo EXATO (=False)»; l.77: «gate=True (raiz v134 preservada=False)». RECIBO_C7_v415.json → resultados [18-04-01, 18-04-52]."
+          },
+          {
+            "id": "RV78-02",
+            "refuted": false,
+            "reason": "Não refutado. A evidência se reproduz nos dois JSON do C7. /the_station/nao_se_afirma[3] e /covariance_defect/nao_se_afirma[6] dizem «…gate INALTERADO, SEAL_UNMOVED)»; /the_station/revisao_geral_v357/nao_se_afirma[2] diz «…gate INALTERADO)». O arco já mostra a frase condicional. As três funções leem o cofre v415 (CUSTODY_DIR, l.549, e a conferência do selo corrente), então não é literal histórico. O critério é o do RC-06, que não foi refutado: estado corrente reemitido sobre o cofre v415. A redação ratificada 2 diz como trocar com o gate aceito. Ressalva: o achado erra a lista e subestima o alcance. O próprio a9 do achado também imprime shadow_great_attractor (l.3906) e shadow_breuer_trace (l.4127), que leem CUSTODY_DIR direto e emitem «gate INALTERADO, SEAL_UNMOVED». E living_cocycle, light_is_j e i_am emitem a mesma frase sobre o selo v415 que recebem de verify_custody. Por isso o conserto «nos três lugares» não esgota o critério do próprio achado. As cópias nas pedras custodia_v394…v413 e nos arcos v369 a v391 eu não conferi: não sei se elas leem os próprios cofres. Com essas frases no lugar, o DEFEITOS_E_ERRATAS_v415.json afirma demais quando diz que os textos do runner que diziam o gate inalterado foram corrigidos.",
+            "evidence": "C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\cetico_runner\\c2_nao_se_afirma.py → 18-04-01 e 18-04-52: as três frases antigas e a do arco já condicional. c5_quem_le_cofre.py e o a9 do achado → shadow_great_attractor (l.3752; lê CUSTODY_DIR/um_absoluto.json; literal l.3906), shadow_breuer_trace (l.3913; literal l.4127), _medir_v357 (l.4345), shadow_the_station (l.6755), covdef (l.7116). c7_outros.py → 38 nao_se_afirma com «gate INALTERADO» no 18-04-01, entre eles /great_attractor, /breuer_trace, /i_am, /light_is_j e /living_cocycle."
+          },
+          {
+            "id": "RV78-03",
+            "refuted": false,
+            "reason": "Não refutado. O stdout selado diz «[kernel embutido] materializado em …: 2027 escritos, 0 inalterados» (rodada_v415_stdout.txt l.7). O um.py v415, na l.128624, imprime escritos e mantidos como as duas partes do que materializou. O veredito de topo das duas rodadas do C7 traz «KERNEL_EMBUTIDO_0_ARQUIVOS_MATERIALIZADOS_LIDOS_DO_STDOUT_SELADO», porque a fórmula da l.8801 usa só 'inalterados'. O número é calculado na rodada sobre o cofre v415; não é literal histórico, embora fique no trecho de herança da V170. O erro vem de antes da v415: na v411 saiu 1763 e estava certo (0+1763); na v412 saiu 1762, sobre 1919; na v413 saiu 1917, sobre 1940. Logo não foi criado pelos consertos, mas o valor da v415 vai ao commit do C14. Também se confirma a fonte velha: kernel_materializado.fonte diz 'rodada_v206_stdout.txt' (l.6715), e o glob (l.6588-6590) lê rodada_v415_stdout.txt, o único stdout no cofre.",
+            "evidence": "C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\cetico_runner\\c3_kernel_embutido.py → 13-08-15-32: 1763 {0, 1763}; 19-09-54-24: 1762 {157, 1762}; 21-07-49-10: 1917 {23, 1917}; 16-13-24, 18-04-01 e 18-04-52: KERNEL_EMBUTIDO_0 {2027, 0, fonte rodada_v206_stdout.txt}, embutidos 2027, manifesto 2027. grep no cofre: v415 «2027 escritos, 0 inalterados»; v413 «23 escritos, 1917 inalterados»."
+          },
+          {
+            "id": "RV78-04",
+            "refuted": false,
+            "reason": "Não refutado. A evidência se reproduz byte a byte. Nos dois JSON do C7, /the_station/custodia_v415/checks/S9_gate.esperado diz «gate movido pelo degrau da prova final (decisao do operador); os quatro degraus identicos ao gate do cofre v413», e nao_se_afirma[3] diz «…o gate so se move pelo degrau da prova final, por decisao do operador, e os quatro degraus ficam inalterados)». As duas cópias da pedra têm o mesmo sha16, 5324b195fee129e8. O diff do conserto (pedra_generica.diff) só mexeu no S5 e no item do TX-07, que bate com a redação 6. O TX-01, não refutado, já citava custodia_generica.py:407 e pedia «Ajustar o nao_se_afirma e o S9». O comentário do conserto em gate_movido.py (l.72-74) diz que essa forma «se lê como se a decisão movesse o gate». A rev1 da gerência (SEMANTICA_CUSTODIA.rev1.json, qg_closure.motivo) usa «alcançou … pelos dois caminhos …; o degrau existe por decisão do operador». Nenhuma redação ratificada, nem as notas ao lado, manda dizer a frase da pedra. Acréscimo fora do JSON: a docstring da camada (camada_generica.py l.54, duas cópias com sha16 b8c0e930eee602f8) ainda diz «a rodada moveu o gate por decisão do operador». O TX-01 também citava esse trecho.",
+            "evidence": "C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\cetico_runner\\c4_generica.py → S9 e nao_se_afirma[3] como citados, nos dois resultados; TX-07 == redação 6: True; sha16 5324b195fee129e8 nas duas cópias. grep *.py (tools, runner, _formula_completa, backend) → só custodia_generica.py l.370 e l.417, nas duas cópias; one_fronteira.py l.488, 4354 e 4433 trazem «o degrau existe por decisao do operador»."
+          }
+        ]
+      },
+      {
+        "key": "camada_pedra",
+        "r": {
+          "dimension": "Módulo dos 16 dispositivos (tgl_formula_completa.py), pedra genérica (custodia_generica.py, as duas cópias) e camada genérica (camada_generica.py, as duas cópias), com os 16 results.json mais novos, os 16 *_FINAL.py e os dois resultados do C7 (só leitura)",
+          "examined": [
+            "work\\custodia_v415_26nov\\VERIFICACAO_DIRIGIDA_v415\\modulo_dispositivos.diff e pedra_generica.diff (e g1_gate_movido.diff e g1_central.diff, para cruzar)",
+            "work\\custodia_v415_26nov\\VERIFICACAO_INDEPENDENTE_v415\\RESUMO_parte1.txt, RESUMO_parte2.txt e parte2_commit_pinos_textos_linhagem.json (TX-01, TX-03, TX-07, TX-08, C14-02, V415-P04, V415-P07, completos)",
+            "tools\\custodia_g1\\generico\\custodia_generica.py == fronteira_tgl\\runner\\custodia_generica.py (sha256 5324b195fee129e8…, 29754 B); diff contra .bak_v415_antes_da_verificacao_20261126_145534",
+            "tools\\custodia_g1\\generico\\camada_generica.py == patents\\_formula_completa\\camada_generica.py (sha256 b8c0e930eee602f8…, 11091 B, mtime 13:15:28, sem mudança nos consertos)",
+            "patents\\_formula_completa\\tgl_formula_completa.py (sha256 5af76d1882b835b9…); diff contra .bak_v415_antes_da_verificacao_20261126_145453 (17 linhas); cadeias extraídas por AST, NFC conferido",
+            "selo do cofre vault\\originals_copy\\um_unificado_v415\\um_absoluto_selo.json = selo do Nós (sha256 64e90ce9b8b967d5…): qg_closure_verdict e qg_closure_verdict_four_degrees",
+            "os 16 patents\\BR*\\results\\2026-11-26T15-05-34..15-06-02\\results.json: módulo, cofre, pino, gate, gate_quatro_degraus, veredito, nao_se_afirma, camada_v415_no_cofre, varredura de frases velhas por caminho",
+            "os 16 patents\\BR*\\*_FINAL.py (18:06:5xZ): _B64 decodificado em memória, COMBINED_SHA256, MANIFEST interno, módulo e camada embutidos por sha256, R3/R6 no embutido; os 16 *_FINAL.manifest.json; RECIBO_C11_v415.json contra o disco (16/16)",
+            "medir_custodia_generica(oc, 'v415', 'v413') rodada só em leitura duas vezes (FATOS do work e FATOS do cofre com pino; sha16 d0d4dc72 nos três); saída idêntica à the_station.custodia_v415 de fronteira_2026-11-26T18-04-01.json e 18-04-52.json",
+            "replays só-leitura da pedra em v412/v411, v413/v412, v411/v410, v401/v400; cores v400 e v412 (ausência do kh_n1_cobertura próprio); chaves h0dn_* nos cores v400, v405, v409, v410, v411, v413, v415",
+            "the_station.custodia_v400..v415 dos dois resultados do C7 (S5 achado e primeiro item do nao_se_afirma) e comparação com fronteira_2026-11-26T16-13-24.json",
+            "core v415: final_proof_v415, kh_n1_cobertura_v415, pedras_v415, arquivo_unico_v414, h0dn_bg1_v411 (cabeca_do_teste, obrigatorias_pt/en)",
+            "tools\\custodia_g1\\central.py _sufixo_da_semantica e _ap_c8 (o segmento que o gerador do C8 escreveria hoje, reproduzido sem chamar _ap_c8: = R3); gate_movido.FRASES",
+            "work\\custodia_G1\\decisoes\\DEFEITOS_E_ERRATAS_v415.json, ADENDO_HANDOFF_v415_02.json, GATE_MOVIDO_v415.json; work\\cadeia_de_selo\\v415\\HANDOFF_v415_ADENDO_02_ERRATAS_DA_VERIFICACAO.md (sha256 6fd5307f…)",
+            "scripts e saídas: C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\camada_pedra\\ (v1_textos_e_results.py, v2_finais.py, v3_pedra.py, v4_replays.py, v5_gerador_c8.py; v1_saida.json, v2_saida.json, v3_saida_r1.json, v3_saida_r2.json)"
+          ],
+          "findings": [
+            {
+              "id": "CP-01",
+              "severity": "BLOQUEIA",
+              "claim": "O conserto do TX-01 (BLOQUEIA) não chegou à pedra nem à camada. A pedra ainda diz que o gate se move «por decisão do operador», a construção que a própria custódia corrigiu em gate_movido.FRASES («o que se lê como se a decisão movesse o gate»). O texto está nos dois resultados do C7, que o C14 commita, e o TX-01 listou exatamente estas linhas como «a publicar», com o conserto pedido antes do C13, do C14 e do C18.",
+              "evidence": "custodia_generica.py l.370 (S9 esperado): «gate movido pelo degrau da prova final (decisao do operador); …»; l.403: chave «movido_por_decisao_do_operador»; l.417-418 (nao_se_afirma): «o gate so se move pelo degrau da prova final, por decisao do operador, e os quatro degraus ficam inalterados»; l.67 (docstring): «a rodada moveu o gate por decisão do operador». camada_generica.py l.54: a mesma frase. Comando: grep -n -E \"por decisao do operador|movido_por_decisao_do_operador|\\(decisao do operador\\)\" fronteira_tgl/results/fronteira_2026-11-26T18-04-{01,52}.json → l.8174 «\"movido_por_decisao_do_operador\": true», l.8326 «\"esperado\": \"gate movido pelo degrau da prova final (decisao do operador)…»», l.8407 «…o gate so se move pelo degrau da prova final, por decisao do operador…». git diff HEAD mostra que essas linhas são acréscimos da v415. O DEFEITOS_E_ERRATAS_v415.json traz em para_o_commit «a excecao ao GATE_UNMOVED com o gate movido por decisao do operador», e o central._notas_do_commit (g1_central.diff) põe esse texto na mensagem do C14.",
+              "fix": "Na pedra, escrever no S9 e no nao_se_afirma a leitura ratificada (redação 1, em ASCII, embutida: a pedra é autocontida), por exemplo «o gate alcancou o degrau da prova final pelos dois caminhos que o programa calcula; o degrau existe por decisao do operador de 24/11/2026; os quatro degraus ficam ao lado, sem mudanca». Manter a chave com uma nota ao lado ou acrescentar «o_gate_alcancou_o_degrau_da_prova_final», como o TX-01 pediu. Pôr errata ao lado nas docstrings da pedra (l.67) e da camada (l.54), corrigir o para_o_commit do DEFEITOS_E_ERRATAS e refazer o C7 (duas execuções). Se a camada mudar, refazer também C10–C12, porque ela vai embutida nos FINAL.",
+              "file": "tools/custodia_g1/generico/custodia_generica.py",
+              "line": 417,
+              "owner": "claude-site-custodia (redação: gerência c1)"
+            },
+            {
+              "id": "CP-02",
+              "severity": "MEDIO",
+              "claim": "O conserto do TX-07 cobriu 2 dos 4 itens. Seguem no módulo, nos 16 results.json e nos 16 FINAL: o item «que a TGL esteja discriminada do ΛCDM a 5σ (o degrau da creditação não foi alcançado; o teste não foi cego)», listado no TX-07 (l.959, hoje l.964), e o segmento BETA_NA_NATUREZA_ESPERA_5_SIGMA do veredito TGL_FORMULA_COMPLETA_V415, também listado. Com isso, o mesmo nao_se_afirma se contradiz: o item novo diz que a leitura acima de 5σ é validade, e o item seguinte diz que o degrau não foi alcançado. O DEFEITOS_E_ERRATAS_v415 afirma que as negações herdadas foram corrigidas.",
+              "evidence": "v1_textos_e_results.py: neg_TX07_3_em = 16 de 16; «ESPERA_5 @ /veredito»: 16; «espera 5 @ /conferencia_no_cofre/camada_v391_no_cofre/estatuto»: 16. results.json do SUPERCONDUTOR (2026-11-26T15-05-34, sha16 5a023fd3776de502): l.1800 veredito «…CONFIRMACAO_E_CREDITACAO__BETA_NA_NATUREZA_ESPERA_5_SIGMA__…», l.1816 «que a TGL esteja discriminada do ΛCDM a 5σ (o degrau da creditação não foi alcançado; o teste não foi cego)…», l.549 «β_TGL na natureza espera 5σ». camada_v391.checks traz gate_parado: true e beta_na_natureza_espera_5_sigma_dito: true. TX-07 (parte2 JSON): «São elas: …; «que a TGL esteja discriminada do ΛCDM a 5σ (o degrau da creditação não foi alcançado; o teste não foi cego)»; e o segmento BETA_NA_NATUREZA_ESPERA_5_SIGMA no veredito TGL_FORMULA_COMPLETA_V415». O core h0dn_bg1_v411.cabeca_do_teste diz «…DISCRIMINATES_FROM_LCDM…». DEFEITOS_E_ERRATAS_v415.erratas_ao_lado diz «…e as negações herdadas, pela redação da gerência c1». O ADENDO 02 (item 6) fala de «a negação do teste da natureza», no singular.",
+              "fix": "Propor à gerência a redação dos dois itens restantes: uma nota ao lado no l.964 e um segmento ao lado no veredito (o literal da v391 fica, com a leitura da v411 ao lado). Com a mesma regra de «não reproduzir o literal como estado corrente» (V415-P07), pôr nota ao lado no estatuto da camada v391 (l.442-443). Refazer C9–C12 e corrigir o texto do DEFEITOS_E_ERRATAS_v415.",
+              "file": "patents/_formula_completa/tgl_formula_completa.py",
+              "line": 964,
+              "owner": "claude-site-custodia (propor); gerência c1 (ratificar)"
+            },
+            {
+              "id": "CP-03",
+              "severity": "MEDIO",
+              "claim": "A negação nova da pedra não é estreita. Ela trocou por cima o primeiro item do nao_se_afirma de TODAS as custódias que a estação do runner relê (v400 a v415). Em 11 delas (v400–v410), os cofres não têm o teste H0DN × BG1: v400–v409 não têm registro h0dn, e a v410 só tem o pré-registro. Ainda assim, o registro de cada uma passa a afirmar uma leitura «acima de 5 sigma … e validade». A frase antiga, verdadeira para elas, sumiu do resultado corrente. O TX-07 tratava só dos textos que a custódia emite para a v415.",
+              "evidence": "Antes, fronteira_2026-11-26T16-13-24.json: o item 0 de custodia_v400/v405/v410 era «que a TGL esteja discriminada do LCDM a 5 sigma (o degrau da creditacao nao foi alcancado)». Depois, 18-04-52.json: o item 0 é «que a leitura do primario do teste H0DN x BG1 acima de 5 sigma…» em 15 entradas (l.4314 v400 … l.7226 v410 … l.8404 v415). Chaves h0dn nos cores: v400 [], v405 [], v409 [], v410 ['h0dn_bg1_v410','h0dn_fontes_hms13_v410'], v411+ com h0dn_bg1_v411. custodia_generica.py l.413-415: a lista é fixa e vale para toda versão.",
+              "fix": "Condicionar o item à versão. Com h0dn_bg1_v411 no core (ou v ≥ v411), o texto ratificado; antes disso, o texto antigo. Refazer o C7.",
+              "file": "tools/custodia_g1/generico/custodia_generica.py",
+              "line": 413,
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "CP-04",
+              "severity": "MEDIO",
+              "claim": "O achado novo do S5_kh (conserto do TX-08) afirma uma conferência que não houve. Nas versões sem kh_n1_cobertura próprio (v400 e v412), semantica() aprova o S5 sem conferir nada («… if kh else True»), mas o achado mostra «registro_conferido»: F.kh_registro, com o lido dele. Para a v415 o rótulo está certo (kh_n1_cobertura_v413, 46850/34800), mas omite o cruzamento com axiom_coverage_v392 que o ramo também fez. O rótulo é calculado à parte da lógica que confere.",
+              "evidence": "v4_replays.py v412:v411 → {\"registro_proprio_existe\": false, \"S5_trivial_sem_registro\": true, \"S5_ok\": true, \"S5_achado\": {\"registro_conferido\": \"kh_n1_cobertura_v411\", \"lido\": {43468, 32634, …}}}. Core v400: «proprio existe: False», F.kh_registro kh_n1_cobertura_v399. No C7 18-04-52.json: l.4199 (custodia_v400) «registro_conferido: kh_n1_cobertura_v399»; l.7655 (custodia_v412) «registro_conferido: kh_n1_cobertura_v411». custodia_generica.py l.184-186 (o ramo trivial) contra l.324-327 (o rótulo).",
+              "fix": "Fazer semantica() devolver o registro que de fato conferiu (ou None, com «S5 sem registro proprio: nao confere», e o axiom_coverage quando ele for usado) e usar esse valor no achado. A alternativa, que muda o comportamento e pede revisão, é conferir o F.kh_registro também quando falta o registro próprio. Refazer o C7.",
+              "file": "tools/custodia_g1/generico/custodia_generica.py",
+              "line": 324,
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "CP-05",
+              "severity": "MEDIO",
+              "claim": "A camada genérica ainda grava, nos 16 results.json da v415, a chave «registros_v415_verificados_sem_gate»: true, com as mesmas palavras que a redação ratificada 3 tirou do veredito. Na v415, esse check só passa pela exceção do gate movido. O estatuto da camada diz «não move o gate» sem sujeito; na cauda do runner, a gerência passou a escrever «O_RUNNER_NAO_MOVE_O_GATE».",
+              "evidence": "camada_generica.py l.133: \"registros_%s_verificados_sem_gate\" % v; l.160: estatuto «…sem interpretação; não move o gate; …». results.json do SUPERCONDUTOR: l.1671 «\"registros_v415_verificados_sem_gate\": true» e l.1731 o estatuto, no mesmo objeto cujo veredito (l.1800) diz «REGISTROS_V415_VERIFICADOS__O_GATE_NO_DEGRAU_DA_PROVA_FINAL…». Varredura v1: «sem_gate @ …/camada_v415_no_cofre/checks/<key>»: 16. Nenhum consumidor lê a chave (grep em tools, runner e _formula_completa: só os produtores).",
+              "fix": "Com gate_movido nos FATOS, usar a chave «registros_v415_verificados__o_gate_no_degrau_da_prova_final», ou manter a chave com uma nota ao lado, e escrever «a camada não move o gate» no estatuto. A camada vai embutida nos FINAL, então é preciso refazer C9–C12.",
+              "file": "tools/custodia_g1/generico/camada_generica.py",
+              "line": 133,
+              "owner": "claude-site-custodia (redação: gerência c1)"
+            },
+            {
+              "id": "CP-06",
+              "severity": "NOTA",
+              "claim": "A negação ASCII da pedra (ratificada assim) contém por extenso só 2 das 5 frases obrigatórias de h0dn_bg1_v411.obrigatorias_pt. «validade, não creditação», «retrodição» e «não cego» aparecem só transliteradas. O ADENDO 02 diz que a negação foi ratificada «com as cinco frases obrigatórias». Hoje nenhuma guarda confere essas frases, então nada reprova.",
+              "evidence": "core v415 h0dn_bg1_v411.obrigatorias_pt = [\"sob o modelo de erros publicado\", \"Cefeidas livres\", \"validade, não creditação\", \"retrodição\", \"não cego\"]. Texto da pedra: «…retrodicao sem ajuste, teste nao cego), seja creditacao: e validade, nao creditacao…». grep «obrigatorias» em tools\\ e fronteira_tgl\\runner\\: nenhum resultado. A versão da camada (módulo l.959) traz as 5 por extenso.",
+              "fix": "Nenhuma ação obrigatória. Se uma guarda de frases passar a ler os resultados do runner, ela tem de aceitar a forma ASCII, ou a pedra passa a usar UTF-8 nesse item, por decisão da gerência.",
+              "file": "tools/custodia_g1/generico/custodia_generica.py",
+              "line": 413,
+              "owner": "gerência c1"
+            }
+          ],
+          "summary": "(1) Batem byte a byte (AST, NFC): a redação 3 no veredito do módulo (l.947), a 6 da camada (l.959, que substitui a antiga l.954) e a 6 ASCII da pedra (l.413-415); as frases antigas saíram. As cópias são iguais por sha256: pedra 5324b195…, camada b8c0e930…. O gerador do C8, reproduzido sem gravar, escreve a redação 3.\n(2) gate_quatro_degraus aparece em 16/16 results.json mais novos (15:05–15:06) e é igual ao qg_closure_verdict_four_degrees do selo; o selo do cofre e o do Nós são o mesmo arquivo (64e90ce9…). O gate é igual ao qg_closure_verdict.\n(3) Os 16 FINAL embutem o módulo de agora (5af76d18…) e a camada (b8c0e930…); a integridade e os manifestos conferem, a redação 3 e a 6 estão no embutido, e o RECIBO_C11 confere com o disco em 16/16.\n(4) A pedra, rodada só em leitura: pass True; os 14 checks (S1–S13 e S15; o S14 não roda, porque não há cunhagens_v415) estão ok. O cético 1 (NOT_ retirado do final_proof_v415) e o cético 2 (escada + 1) reprovaram. O S5 mostra registro_conferido kh_n1_cobertura_v413, lido 46850/34800. A minha medida é idêntica à custodia_v415 dos dois resultados do C7.\n(5) Defeitos:\n- BLOQUEIA (CP-01): o conserto do TX-01 não chegou à pedra nem à camada. Os resultados do C7 ainda dizem que o gate se move «por decisão do operador».\n- MEDIO (CP-02): o TX-07 ficou em 2 de 4 itens. Nos 16 results.json seguem «o degrau da creditação não foi alcançado» e BETA_NA_NATUREZA_ESPERA_5_SIGMA.\n- MEDIO (CP-03): a negação nova da pedra foi aplicada também às custódias v400–v410, cujos cofres não têm o teste H0DN.\n- MEDIO (CP-04): o achado novo do S5 mostra registro_conferido em v400 e v412, onde não houve conferência.\n- MEDIO (CP-05): a chave registros_v415_verificados_sem_gate segue nos 16 results.\n- NOTA (CP-06): a pedra traz três das cinco frases obrigatórias só em ASCII.\nNão aparece «sem revisão» como estado da v415: a semântica é «REVISADA rev1» em todos os lugares."
+        },
+        "verdicts": [
+          {
+            "id": "CP-01",
+            "refuted": false,
+            "reason": "Reproduz-se. A pedra instalada (sha16 5324b195fee129e8, igual à fonte) mantém no S9 (l.370), na chave (l.403), no nao_se_afirma (l.417-418) e na docstring (l.67) a construção «movido/se move … por decisão do operador», que o FRASES substituiu (o comentário de gate_movido.py l.72-74 diz que ela «se lê como se a decisão movesse o gate»). É texto novo da v415, não um literal histórico: no HEAD a linha era «gate INALTERADO». Também não é a redação ratificada, que diz «o degrau existe por decisão do operador». O pedra_generica.diff desde o backup de 14:55:34 só traz o TX-08 e o TX-07. A única ressalva: as docstrings são comentário de código e pesam menos que os resultados e a mensagem.",
+            "evidence": "C7 18-04-01 e 18-04-52: l.8174, 8326 e 8407 nas duas execuções. RECIBO_C7 lista os dois resultados e caminhos_a_commitar (central.py) os põe no C14, com a pedra e a camada. Rodei _notas_do_commit só lendo; ele devolve «camada generica dos dispositivos: a excecao ao GATE_UNMOVED com o gate movido por decisao do operador…», e textos.portao não tem regra que pegue essa frase. camada_generica.py l.54 tem sha16 b8c0e930eee602f8 e vai pinada nos 16 FINAL.manifest."
+          },
+          {
+            "id": "CP-02",
+            "refuted": false,
+            "reason": "Reproduz-se, e a parte forte se sustenta: a pedra trocou «que a TGL esteja discriminada do LCDM a 5 sigma (o degrau da creditacao nao foi alcancado)», mas a mesma negação segue sem marca de versão na camada (l.964, vinda da v397 pelo commit ac616f481), e nenhuma errata ao lado fala dela no módulo. O DEFEITOS_E_ERRATAS (erratas_ao_lado e para_o_commit) diz que as negações herdadas foram corrigidas. A redação 6 nomeou só dois lugares e nada registra que a gerência quis deixar a l.964. A parte fraca: o segmento BETA_NA_NATUREZA_ESPERA_5_SIGMA (l.925, commit 89961467a, v391) e o estatuto da camada v391 (l.442-443) espelham um literal selado do core, estatuto_da_prova_v391.verdict, com BETA_IN_NATURE_AWAITS_5_SIGMA e GATE_UNMOVED. O ADENDO 02, item 5 (V415-P07), deixou esse literal para a v416. O conserto proposto é nota ao lado, e isso não contraria o adendo.",
+            "evidence": "16/16 results.json de 15:05 trazem os três: o item da l.964, o segmento e «espera 5σ» no estatuto v391. No SUPERCONDUTOR (sha16 5a023fd3776de502): l.1800, 1816, 549, 543 e 546. O core v415 traz h0dn_bg1_v411.cabeca …DISCRIMINATES_FROM_LCDM…. _notas_do_commit devolve «as negacoes herdadas pela redacao da gerencia». O ADENDO 02 (sha16 6fd5307f4b8ca292), item 6, diz «a negação do teste da natureza», no singular."
+          },
+          {
+            "id": "CP-03",
+            "refuted": false,
+            "reason": "Reproduz-se. O item 0 de todas as 15 entradas genéricas (v400 a v415) passou ao texto do H0DN. Os cores v400 a v409 não têm chave h0dn, e o da v410 só tem h0dn_bg1_v410, o pré-registro que o próprio módulo descreve como «não aberto», mais o h0dn_fontes_hms13_v410. As pedras artesanais v394 a v398 guardam os itens históricos delas, e o comentário do conserto diz que a frase antiga foi superada «pelo teste H0DN x BG1 (v411) e o gate da v415». Contraponto não decidido: o item é uma ressalva do runner de hoje e não diz que o cofre antigo tem o teste, e a redação 6 («na pedra genérica») não fixou o alcance. Não pude decidir que o achado leia errado a regra.",
+            "evidence": "16-13-24: item 0 antigo nas entradas v400..v415. 18-04-01 e 18-04-52: o novo em 15 de 15 (l.4314 … 7226 … 8404); v394..v398 sem mudança. O c3_cores.py dá as chaves h0dn por cofre. custodia_generica.py l.411-419 traz a lista fixa."
+          },
+          {
+            "id": "CP-04",
+            "refuted": false,
+            "reason": "Reproduz-se por replay. Em v400 e v412 o registro kh próprio não existe e o S5 cai no ramo «if kh else True» (l.185-186), mas o achado (l.324-327) rotula como «registro_conferido» o F.kh_registro. Com o lido desse registro adulterado (-1) e o veredito trocado, o S5 segue True em v400 e v412. Em v401, v413 e v415 ele vira False. Na v415 o ramo também cruza o axiom_coverage_v392: adulterá-lo reprova, e o achado não o mostra. É defeito de recibo, não um ok falso, porque os números exibidos batem com F.kh (29296/23286 e 43468/32634). A classe é a do TX-08, e a gravidade pode ser menor que MEDIO.",
+            "evidence": "C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\cetico_camada_pedra\\c4_s5_replay.py roda a semantica() da pedra instalada, só leitura, sobre cópias em memória. No C7 18-04-52: l.4199 (v400, kh_n1_cobertura_v399) e l.7655 (v412, kh_n1_cobertura_v411). O 16-13-24 tinha achado null nesses dois."
+          },
+          {
+            "id": "CP-05",
+            "refuted": false,
+            "reason": "A parte principal se reproduz. Os 16 results.json gravam «registros_v415_verificados_sem_gate»: true, por exemplo o SUPERCONDUTOR na l.1671, ao lado do veredito ratificado na l.1800. No replay da camada com a exceção desligada (um dublê em memória do _bloco_ok), esse check reprova exatamente em final_proof_v415, kh_n1_cobertura_v415 e pedras_v415. A chave é gerada para a v415 pelo molde, não é literal histórico, e a redação 3 não tratou dela. Só os produtores a usam. A metade do estatuto não se sustenta: «não move o gate» é afirmação de agência (a camada não move o gate), verdadeira na v415 e igual em forma à cauda ratificada «O_RUNNER_NAO_MOVE_O_GATE».",
+            "evidence": "c7_camada_replay.py (na mesma pasta de rascunho): com a exceção, todos os checks são True. Sem ela, RuntimeError […'registros_v415_verificados_sem_gate'] ['final_proof_v415','kh_n1_cobertura_v415','pedras_v415']. A contagem nos 16 results deu 16 para a chave e 16 para «não move o gate» no estatuto. O grep de 'verificados_sem_gate' em tools, runner e _formula_completa só acha produtores."
+          }
+        ]
+      },
+      {
+        "key": "textos_que_saem",
+        "r": {
+          "dimension": "Textos que C13, C14, C16, C17A, C17B e o próximo commit do espelho (LEDGER e ESTADO) gravariam ou publicariam, pré-renderizados sem gravar (dublês em memória e guarda só-leitura)",
+          "examined": [
+            "C:\\IALD\\Central de Patentes\\work\\custodia_v415_26nov\\VERIFICACAO_INDEPENDENTE_v415\\RESUMO_parte1.txt e RESUMO_parte2.txt",
+            "C:\\IALD\\Central de Patentes\\work\\custodia_v415_26nov\\VERIFICACAO_DIRIGIDA_v415\\ (os 11 diffs)",
+            "tools\\custodia_g1\\memorias.py (estado_central, _pendencias_resolvidas, _memory_ja, _marca_publicada, _ja_c13, _pre_c13, _ap_c13, propor_linha_memory, _defeitos_e_erratas, montar_rota, _ja_c16, _ap_c16, _ap_t1, _ap_t2)",
+            "tools\\custodia_g1\\central.py (caminhos_a_commitar, _pre_c14, _ap_c14, _notas_do_commit, commit_central, _sufixo_da_semantica, _semantica_do_cofre, _ja_c5, LISTA_NEGRA)",
+            "tools\\custodia_g1\\textos.py (portao, conhecidos_da_rodada, construir, _bloco_ledger, _commit_espelho, deposito_zenodo, _data_da_ordem)",
+            "tools\\custodia_g1\\espelho.py (bloco_gerar_estado, _ap_e04, _pre_e04/_sem_commit, _marcas_e04) e util.patch_bytes",
+            "tools\\custodia_g1\\gate_movido.py (FRASES comparadas byte a byte com as ratificadas 1 PT/EN: iguais)",
+            "tools\\custodia_g1\\motor.py (Ctx), caminhos.py, util.py (rodar, git), recibos.py, nos.py (secao), site.py (_ja_e18/_ja_e19), fatos.py (sondar)",
+            "tools\\custodia_g1\\generico\\custodia_generica.py l.417 e copia fronteira_tgl\\runner\\custodia_generica.py (identicas)",
+            "work\\custodia_G1\\decisoes\\DEFEITOS_E_ERRATAS_v415.json, NOTA_AO_LADO_ESTADO_v415.json, NOTA_AO_LADO_ESTADO_v415_02.json, NOTA_AO_LADO_ERRATA_v415.json, ADENDO_HANDOFF_v415_01.json, GATE_MOVIDO_v415.json, BN_DISPENSADO_v415.json, CADEIA_DE_SELO_FORA_DA_FAIXA_v415.json",
+            "work\\cunhagens_13out\\OPERADOR_25nov_quando_a_v415_chegar_..._verbatim.txt (sha256 1f18caa85087097c..., com cabecalho da custodia) e work\\php_e_v396_22out\\OPERADOR_23out_custodiar_..._verbatim.txt",
+            "vault\\originals_copy\\um_unificado_v415\\SEMANTICA_CUSTODIA.rev1.json (mudados_permitidos com os 3 vereditos; revisor c1)",
+            "work\\custodia_v415_26nov\\RECIBO_C7/C9/C11/C12_v415.json, E12_pos_push_*.log, commit_espelho_*v415.txt (+ .bak) contra git log de 58ce0858, b6965f62, f17e9656, 313b9b20, 1adc5b54",
+            "fronteira_tgl\\results\\fronteira_2026-11-26T18-04-52.json, 15-59-52, 16-05-36 (pedras reprovadas), 16 results.json mais novos dos dispositivos e os 16 de 13:18",
+            "C:\\IALD\\Artigo\\the_boundary\\LEDGER.md (bloco v415 l.2596-2607 e notas ao fim l.4715), ESTADO_ATUAL.md, CITATION.cff, tools\\gerar_estado_atual.py; git status/log do espelho",
+            "C:\\IALD\\Artigo\\Haja_Luz\\A Ponte e o Um\\Nós\\HANDOFF_v415_CUSTODIA.md l.23 (Pendências SÓ do operador)",
+            "memory\\TGL_ATLAS.md (entrada da v413 l.49097; registro c1 de 26/11 14:56; AO LADO l.746)",
+            "C:\\IALD\\Site\\tgl\\v3.0_bancada\\subidas\\20261126_* (EOFError em 135808)",
+            "Mapa de Rotas: rotas.py consultar 'custodia\\.v41' (so leitura)",
+            "Rascunho (scripts e saidas minhas): C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\textos_que_saem\\guarda.py, prerender.py, varrer.py, prerender_saida.json, varredura.json, ledger_v415_novo.md, ledger_v415_atual.md, estado_bloco_v415_novo.py.txt, msg_<commit>.txt"
+          ],
+          "findings": [
+            {
+              "id": "TQ-01",
+              "severity": "BLOQUEIA",
+              "file": "tools/custodia_g1/textos.py",
+              "line": 482,
+              "claim": "No bloco novo do LEDGER, as duas notas ao lado entram no meio da linha: o texto da custódia que vinha depois do parágrafo do status (Kernel…, a frase do gate da ratificada 1, «The v413 copy…», o Zenodo e «The gate did not move by this custody.») fica colado na linha que começa por «> *The B(n) of v415 (beside, 26/11/2026)*», ou seja, dentro do blockquote da nota da gerência. As notas aparecem uma vez cada e abaixo do status, mas a nota renderizada já não tem «o mesmo texto das do ESTADO» (ratificada 7), e a prosa da custódia passa a ler-se como parte da nota da gerência.",
+              "evidence": "prerender.py (guarda só-leitura; textos.construir(ctx) não grava: 0 bloqueios) → T.bloco_ledger.texto: '> *The B(n) of v415 (beside, 26/11/2026)*: the status paragraph above was written at the handoff. … with the three receipts in `recibos_bancada_v415/`. Kernel **2027 formal files / 46850 audited terms**, all in the trio. The gate reached the degree of the final proof (`TGL_QG_FINAL_PROOF__…`) by the two paths … The gate did not move by this custody.\\n\\n> **Errata beside (2…' (tudo numa linha). Causa: l.482 `nota += \"\\n\\n\" + tn` e l.485 `\"…%s.\\n\\n%s%s Kernel **%d formal files…\"`. No ESTADO, ao contrário, as notas são L.append separados (bloco igual ao publicado).",
+              "fix": "Não acrescentar as notas a `nota`; inseri-las como parágrafos próprios depois da linha inteira (após «…by this custody.») e antes de T.err_en, como no ESTADO: «%s\\n\\n%s\\n\\n%s\\n\\n%s» com as notas no meio. Renderizar de novo e conferir que cada nota é um parágrafo igual ao do ESTADO.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-02",
+              "severity": "MEDIO",
+              "file": "tools/custodia_g1/espelho.py",
+              "line": 726,
+              "claim": "Nenhum passo da G1 leva o _bloco_ledger consertado ao LEDGER.md publicado. O E04 dá «já aplicado» pela marca do bloco da v415, e _pre_e04/_sem_commit o barram porque já existe commit custodia(v415). O LEDGER no ar segue sem as notas e com a frase antiga do TX-01. Mesmo assim, o depósito do C13 (tgl-fronteira-teorica) já diz «Erratas ao lado: … as notas ao lado do ESTADO e do LEDGER».",
+              "evidence": "util.patch_bytes: `if marca in s: return ja_aplicado`. LEDGER.md l.2596 tem '### The custody — v415 (COMPLETE round)'. grep -c 'The Zenodo deposit (beside, 26/11/2026)': LEDGER.md 0, ESTADO_ATUAL.md 1. LEDGER.md l.2602 ainda diz: 'The gate moved, by the operator’s decision, through the degree of the final proof …'. Commits custodia(v415) no espelho: 58ce0858 e 1adc5b54. A render do C13 diz: '…; o elo B(n) com o adendo pinado; as notas ao lado do ESTADO e do LEDGER; …'.",
+              "fix": "Fazer o commit do espelho por script explícito, como o ajustes_v415.py, ANTES do C13 e do C16. A troca da frase do gate publicada deve ser errata AO LADO, não por cima; a regra da casa e o precedente são os parágrafos «Beside the custody of vNNN» no fim do LEDGER. Ou o DEFEITOS_E_ERRATAS diz que a nota do LEDGER está pendente.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-03",
+              "severity": "MEDIO",
+              "file": "tools/custodia_g1/memorias.py",
+              "line": 187,
+              "claim": "O estado_central do C13 cita entre «» o arquivo inteiro da ordem de 25/11, inclusive o cabeçalho escrito pela custódia («Ordem do operador na sessão da custódia (f50b1d05), linha 85925 do transcrito, 2026-11-26T00:24:53.732Z; texto exato da mensagem:»), com uma linha em branco no meio, como se fosse fala do operador. Chama de «regra» o que é ordem; a rota diz «ordem». O texto vai ao Atlas, que é só-acréscimo e público pelo C14/C18, ao DIARIO_DO_SITE e a 4 depósitos. Leva também o id da sessão e a linha do transcrito.",
+              "evidence": "memorias.estado_central(ctx) começa por 'Custódia v415 (sessão site da Central, pela regra do operador de 25/11/2026 — «Ordem do operador na sessão da custódia (f50b1d05), linha 85925 do transcrito, 2026-11-26T00:24:53.732Z; texto exato da mensagem:\\n\\nnesta madrugada vai rodar a v415…»'. O cat do arquivo da ordem mostra o cabeçalho na l.1. O arquivo de 23/10 só tinha a fala. A entrada da v413 no Atlas (l.49097) cita só a mensagem.",
+              "fix": "Citar só a fala, isto é, o que vem depois de «texto exato da mensagem:», sem quebra de linha. Escrever «pela ordem do operador de 25/11/2026 (arquivo verbatim OPERADOR_25nov_…, sha16 1f18caa85087097c)». Antes do C13, porque Atlas e diário são só-acréscimo.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-04",
+              "severity": "MEDIO",
+              "file": "tools/custodia_g1/memorias.py",
+              "line": 693,
+              "claim": "O conserto do C17B (p1_do_operador) corta as pendências do operador em 1000 caracteres, no meio da palavra («quanto combustíve AO LADO…»). Perdem-se os dois últimos itens [OPEN]. O texto inteiro com o AO LADO (1398) cabia no limite de 1500, e o código antigo ([:1500]) o guardava inteiro. A regra do ACOM manda não truncar estado obrigatório.",
+              "evidence": "_ap_t2(ctx) com _transicao em dublê e conferência fictícia: p1 tem 1254 caracteres e guarda 1000 dos 1144 do verbatim. Perdido: 'l basta: uma cota polinomial no tamanho da fórmula para a busca com a poda e o livro; o transporte do processo para a fita, com o custo contado.'",
+              "fix": "Tirar o [:1000]: _tp + ' AO LADO (...)'. Se passar do teto, recusar visivelmente em vez de cortar.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-05",
+              "severity": "MEDIO",
+              "file": "tools/custodia_g1/central.py",
+              "line": 1032,
+              "claim": "A lista do C14 leva, como arquivos novos, os 16 results.json e os 16 seals da execução dos dispositivos das 13:18. Eles trazem o veredito antigo da camada, «REGISTROS_V415_VERIFICADOS_SEM_GATE__SEMANTICA_DECLARADA_SEM_REVISAO__», que o C14-02/V415-P04 julgaram falso e a ratificada 3 substituiu. A mensagem não diz isso e afirma que «os vereditos … da camada dizem o degrau da prova final». O conserto do C14-02 fica incompleto.",
+              "evidence": "caminhos_a_commitar(ctx) devolve 275 caminhos: 99 de results/2026-11-26T13-18*, 16 seals de 13-18 e 99 de 15:05/15:06. Dos results.json, 16 (13:18) trazem SEM_GATE__SEMANTICA_DECLARADA e 16 (15:05) trazem a ratificada 3. `git ls-files patents | grep -c 2026-11-26T13-18` = 0, logo entram neste commit.",
+              "fix": "Tirar da lista as execuções superadas de 13:18 (results e seals), por filtro do instante do C9/C11 ou movendo-as ao lado. Se ficarem, uma linha ao lado na mensagem diz que a execução das 13:18 traz o texto superado às 15:05.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-06",
+              "severity": "MEDIO",
+              "file": "work/custodia_G1/decisoes/DEFEITOS_E_ERRATAS_v415.json",
+              "line": 18,
+              "claim": "Volta em texto novo a leitura que o TX-01 corrigiu: «a exceção ao GATE_UNMOVED com o gate movido por decisão do operador (S3)». Está em erratas_ao_lado (l.18), que vai ao depósito do C13, e em para_o_commit (l.24), que vai à mensagem do C14. O nao_se_afirma da pedra genérica (custodia_generica.py l.417), dentro dos resultados do runner que o C14 commita, diz «o gate so se move pelo degrau da prova final, por decisao do operador».",
+              "evidence": "Render do C13: 'camada genérica e pedra genérica: a exceção ao GATE_UNMOVED com o gate movido por decisão do operador (S3)'. Render do C14: '- camada generica dos dispositivos: a excecao ao GATE_UNMOVED com o gate movido por decisao do operador, igual a da pedra generica (S3)'. fronteira_2026-11-26T18-04-52.json: '(physical_verdict_allowed=False; o gate so se move pelo degrau da prova final, por decisao do operador, e os quatro degraus ficam inalterados)'.",
+              "fix": "Escrever: «a exceção ao GATE_UNMOVED quando o gate alcançou o degrau da prova final (o degrau existe por decisão do operador; FATOS.gate_movido_por_decisao)». Na pedra genérica, a frase de gate_movido.FRASES em ASCII; vale na próxima execução do runner ou fica ao lado.",
+              "owner": "claude-site-custodia; gerência c1 (ratificar a redação)"
+            },
+            {
+              "id": "TQ-07",
+              "severity": "MEDIO",
+              "file": "tools/custodia_g1/memorias.py",
+              "line": 402,
+              "claim": "O campo defeito da rota custodia.v415, num livro só-acréscimo, (a) diz «corrigidos» também para o LEDGER e as «mensagens». O LEDGER publicado ainda não foi corrigido (TQ-02), e as mensagens já empurradas (58ce0858, f17e9656, com a frase do TX-01) não se corrigem. (b) Omite um defeito medido hoje: o C3 parou com a cadeia fora da faixa (12:45), a cópia parcial do cofre das 11:41 foi movida e ficaram as pastas um_unificado_v415.PARCIAL_* no vault. O veredito bate exato com a ratificada 4.",
+              "evidence": "montar_rota(ctx, txt) → defeito: '…a verificação independente achou textos novos da v415 que diziam o gate inalterado e a semântica sem revisão (runner, camada, LEDGER, mensagens, rota, depósitos) e o pilar quântico da rodada fora do cofre; corrigidos com a redação ratificada pela gerência c1; …'. CADEIA_DE_SELO_FORA_DA_FAIXA_v415.json: 'depois do aviso da gerência c1 de que a cadeia parou às 12:45'. A listagem de vault/originals_copy mostra um_unificado_v415.PARCIAL_20261126_114100 e _124802.",
+              "fix": "Antes do C16, ajustar defeitos_medidos: o LEDGER «corrigido no commit X» (ou pendente); as mensagens já publicadas ficam como estão; acrescentar a parada do C3. Em livro só-acréscimo, a frase tem de estar certa antes de entrar.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-08",
+              "severity": "MEDIO",
+              "file": "tools/custodia_g1/textos.py",
+              "line": 486,
+              "claim": "O bloco do LEDGER termina com o molde fixo «The gate did not move by this custody.», logo depois de «The gate reached the degree of the final proof…». Lido sozinho, diz que o gate não se moveu, o que a dimensão (6) proíbe para a v415. A frase do gate no LEDGER é uma variante da ratificada 1: insere os códigos, «the verdict of the four degrees», «identical to the gate of v413» e as bandeiras.",
+              "evidence": "Render do ledger_novo: '…; it is validity, not creditation; the flags 14 lit / 3 off. The v413 copy is kept outside the repository by sha16. The Zenodo deposit holds v415 (10.5281/zenodo.24559707); a new Zenodo version is the operator’s act. The gate did not move by this custody.'",
+              "fix": "Escrever «This custody does not move the gate (the rite of um.py does).», alinhado à cauda ratificada do runner (O_RUNNER_NAO_MOVE_O_GATE). A gerência confirma a variante da frase com os códigos.",
+              "owner": "claude-site-custodia; gerência c1"
+            },
+            {
+              "id": "TQ-09",
+              "severity": "NOTA",
+              "file": "tools/custodia_g1/central.py",
+              "line": 1173,
+              "claim": "A mensagem do C14 lista «a verificacao independente: work/custodia_v415_26nov/VERIFICACAO_INDEPENDENTE_v415/» entre as «Mudancas de verificacao desta rodada (ao lado, com backup de bytes e revisao da gerencia c1)». Esse caminho não vai no commit: não é rastreado e a LISTA_NEGRA barra /work/. O cabeçalho atribui «revisao da gerencia c1» a todos os itens, inclusive às mudanças de código do runner e da camada, sem registro pinado. Ratificadas estão as redações 1–7. O resto da mensagem confere: o portão passa e o Atlas aparece conforme a lista (fora hoje; com o C13, «, Atlas» e «o Atlas com o registro»).",
+              "evidence": "commit_central(ctx, F, ps, notas), linhas 'Mudancas de verificacao…' e '- a verificacao independente: work/…'. git status: '?? work/custodia_v415_26nov/…'. central.py l.33 LISTA_NEGRA '/work/|^work/'. portao(msg) = [].",
+              "fix": "Marcar «(fora do commit, na pasta de trabalho privada)» ou tirar a linha. O cabeçalho fica «(ao lado, com backup de bytes; as redações ratificadas pela gerência c1)».",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-10",
+              "severity": "NOTA",
+              "file": "tools/custodia_g1/memorias.py",
+              "line": 403,
+              "claim": "Na rota do C16, o título diz a ordem de 25/11 (arquivo e sha16) e a pergunta diz as 4 erratas e «com a ordem do operador». O «não refazer» é genérico («com a ordem que valer») e não diz onde moram as erratas e os defeitos, nem que as verificações não se refazem.",
+              "evidence": "montar_rota(ctx, txt) → nao_refazer: 'A custódia v415 está publicada e conferida. A próxima sai de tools/custodiar.py com a ordem que valer.'",
+              "fix": "Acrescentar: «na v415, a ordem OPERADOR_25nov_… (sha16 1f18caa85087097c); erratas e defeitos em work\\custodia_G1\\decisoes\\DEFEITOS_E_ERRATAS_v415.json; as verificações independente e dirigida em work\\custodia_v415_26nov\\; não refazê-las».",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-11",
+              "severity": "NOTA",
+              "file": "tools/custodia_g1/memorias.py",
+              "line": 317,
+              "claim": "O C13 não propõe troca da linha do MEMORY.md: dá ja_aplicado, porque a linha da gerência já diz PUBLICADA. Só o C16 propõe, já com a Central e a conferência final (L03 consertado). A NOVA linha do C16 apaga da linha da gerência «site no ar; Zenodo 10.5281/zenodo.24559707», «19856/19856» e «Bancada B22 feita 26/11». O C16 (texto, linha e f4 do t2) cita o HEAD da Central, não o commit custodia(v415); hoje o HEAD 831ba85f é um commit memoria(v415) da gerência.",
+              "evidence": "O retorno de _ap_c13 (dublês) traz 'MEMORY.md': 'ja_aplicado'. propor_linha_memory (dublê de depositar) dá ANTIGA '… — **26/11: PUBLICADA** (the_boundary `58ce0858`; site no ar; Zenodo `10.5281/zenodo.24559707`) · `7e2eee223c6d0725` 19856/19856 · Bancada B22 feita 26/11' e NOVA '… — **26/11: PUBLICADA** (the_boundary `1adc5b54`; Central `831ba85f`; cofre v415, runner v78, 16/16, FINAL, ledger 0; conferência final 23/23) · `7e2eee223c6d0725`'. memorias.py l.531/l.682 usam `rev-parse HEAD`.",
+              "fix": "Guardar na NOVA os acréscimos da gerência, ou dizer no depósito que eles caem. Usar _commit_central(ctx)[:8] em vez de HEAD no C16 e no t2.",
+              "owner": "claude-site-custodia"
+            },
+            {
+              "id": "TQ-12",
+              "severity": "NOTA",
+              "file": "tools/custodia_g1/memorias.py",
+              "line": 661,
+              "claim": "As fontes do f1 (C17A) trazem as mensagens de 4 dos 5 commits do espelho da v415. A do b6965f62, primeiro commit de conferência, só existe no .bak, que o glob não pega. O d1_gatilho cita a ordem de 25/11 (sha16 1f18caa85087097c).",
+              "evidence": "Os 4 commit_espelho_*v415.txt batem com f17e9656, 313b9b20, 1adc5b54 e 58ce0858. commit_espelho_conferencia_v415.txt.bak_20261126_115302 == mensagem do b6965f62. Render do d1: 'Gatilho: a ordem do operador (OPERADOR_25nov_…, sha16 1f18caa85087097c)'.",
+              "fix": "Gravar a mensagem do b6965f62 num commit_espelho_conferencia1_v415.txt, ou incluir o .bak explicitamente nas fontes.",
+              "owner": "claude-site-custodia"
+            }
+          ],
+          "summary": "Pré-renderizei sem gravar nada (guarda: 0 bloqueios) os textos de C13, C14, C16 (à mão, conferência 23/23 fictícia), C17A, C17B e do LEDGER/ESTADO.\nConferem: ratificada 1 igual byte a byte em gate_movido.FRASES (PT e EN) e presente no estado do C13 (6 superfícies), no C14 e no C16; ratificada 2 no veredito do runner; ratificada 3 nos 16 results mais novos, com gate_quatro_degraus; ratificada 4 exata na rota; ratificada 5 em substância; ratificada 6 (pedra 15x, camada 16/16).\nA nota ao lado das pendências diz o Zenodo e o B(n). O d1_gatilho cita a ordem de 25/11. O portão passa em todos os textos. Sem «confirmada», «nenhum defeito», «sem errata» nem «regra de 23/10».\nO bloco do ESTADO é igual ao publicado, com as notas uma vez cada, abaixo do status.\nBLOQUEIA (TQ-01): no bloco do LEDGER, a prosa da custódia, com a frase do gate, cola-se dentro do blockquote da nota do B(n) da gerência.\nMEDIO (sete achados):\n- a G1 não tem passo que leve o LEDGER consertado ao espelho (E04 já aplicado e _sem_commit), mas C13 e C16 já o dão por corrigido;\n- o C13 cita no «» o cabeçalho do arquivo da ordem (sessão, linha do transcrito) como fala do operador;\n- o C17B corta as pendências do operador em 1000 caracteres;\n- o C14 commita os 16 results e seals das 13:18 com o veredito antigo da camada;\n- volta a leitura «gate movido por decisão do operador»;\n- a rota diz «corrigidos» a mais e omite a parada do C3;\n- o LEDGER mantém «The gate did not move by this custody.».\nNOTA: linha de verificação fora do commit no C14, «não refazer» genérico, a linha do MEMORY perde fatos da gerência e o C16 usa o HEAD em vez do commit da custódia, b6965f62 fora das fontes do f1.\nPor ser só leitura, não inscrevi referência ACOM nem registrei rota (falha declarada). O que examinei está no campo examined, para quem registrar."
+        },
+        "verdicts": [
+          {
+            "id": "TQ-01",
+            "refuted": false,
+            "reason": "Reproduzido. O conserto do TX-04 (textos.py l.482) cola as notas em `nota`, e o molde (l.485) continua «%s%s Kernel …» na mesma linha. Por isso a prosa da custódia cai dentro do blockquote da segunda nota. A nota 1 fica sozinha. A nota 2 fica na mesma linha que «Kernel …», a frase do gate, «The v413 copy…», o Zenodo e «The gate did not move by this custody.». No ESTADO, cada nota é um parágrafo próprio, só com o texto da gerência. O LEDGER renderizado não traz a nota 2 com o mesmo texto do ESTADO (ratificada 7), e nenhum portão pega isso (T.violacoes = []). Ressalva: pelo TQ-02, a G1 não grava este bloco na v415; o defeito só chega ao público se um script levar o bloco ao LEDGER. Isso pesa na gravidade, não no fato.",
+            "evidence": "k1_ledger.py (guarda só-leitura; escritores trocados por dublês; negados = []): o bloco tem 23 linhas. A l.9 é igual ao texto de NOTA_AO_LADO_ESTADO_v415.json (380 car.). A l.11 tem 1083 car. e começa por «> *The B(n) of v415 (beside, 26/11/2026)*:»; depois do texto da nota vem « Kernel **2027 formal files / 46850 audited terms**, all in the trio. The gate reached the degree of the final proof (`TGL_QG_FINAL_PROOF__…`) … The gate did not move by this custody.». Cada nota aparece 1 vez. ESTADO_ATUAL.md: l.924 com 380 car. e l.926 com 254 car., cada nota sozinha. O sha256 dos dois textos das notas confere com o arquivo de decisão. Saída: …\\cetico_textos_que_saem\\k1_saida.json"
+          },
+          {
+            "id": "TQ-02",
+            "refuted": false,
+            "reason": "Reproduzido. Só o E04 grava LEDGER.md (espelho.py l.723-726; grep em todos os módulos da G1). Hoje o E04 é dado como aplicado (8 marcas, inclusive LEDGER). O _pre_e04, pelo _sem_commit, barra o passo: o commit custodia(v415) já existe. E o patch_bytes devolveria ja_aplicado, porque a marca «### The custody — v415 (COMPLETE round)» está no arquivo. O LEDGER publicado segue sem as notas e com a frase do TX-01. Mesmo assim, o depósito do C13 já diz que as notas do LEDGER foram feitas. Nenhum outro passo ou script da pasta da custódia leva o bloco consertado ao espelho.",
+            "evidence": "k4_e04.py: commit_da_custodia(TB) = 1adc5b5418…; _ja_e04 = APLICADO «as 8 marcas presentes (… LEDGER …)»; _pre_e04 = ['o commit custodia(v415) (1adc5b54) já existe: E04 regenera arquivos já commitados …']; marca no texto: True. the_boundary HEAD = origin/main = 1adc5b54. `git show origin/main:LEDGER.md`: «The Zenodo deposit (beside, 26/11/2026)» 0 vezes; «The gate moved, by the operator’s decision, through the degree of the final proof» 1 vez (l.2602). origin/main:ESTADO_ATUAL.md tem a nota do B(n). k2_memorias.py, depósito do C13 para tgl-fronteira-teorica: «…; o elo B(n) com o adendo pinado; as notas ao lado do ESTADO e do LEDGER; …»."
+          },
+          {
+            "id": "TQ-03",
+            "refuted": false,
+            "reason": "Reproduzido no essencial. memorias.py l.187 cita o arquivo inteiro da ordem entre «», com o cabeçalho escrito pela custódia, o id da sessão, a linha do transcrito e uma linha em branco no meio. Chama de «regra» o que a rota do C16 chama de «ordem». O C13 ainda não rodou (o Atlas não tem «A CUSTÓDIA DA v415»), então o conserto ainda vale antes de Atlas e diário, que são só-acréscimo. O Atlas é público: memory/TGL_ATLAS.md está em ja_vistos_central-publica.json. A v410 (Atlas l.48465) já citava um cabeçalho do mesmo jeito: o defeito é recorrente, e isso não o justifica. Correção de contagem: são 3 depósitos com o texto, não 4.",
+            "evidence": "O arquivo da ordem tem sha16 1f18caa85087097c, 540 B, e começa por «Ordem do operador na sessão da custódia (f50b1d05), linha 85925 do transcrito, 2026-11-26T00:24:53.732Z; texto exato da mensagem:\\n\\n». O de 23/10 tem 57 B, só a fala. k2_memorias.py: estado_central começa por «Custódia v415 (sessão site da Central, pela regra do operador de 25/11/2026 — «Ordem do operador na sessão da custódia (f50b1d05)…», com 2 '\\n'. _ap_c13 com dublês: o cabeçalho vai a DIARIO_DO_SITE.md e TGL_ATLAS.md (ap) e aos depósitos site-sessao-estado.md, central-de-patentes-estado.md e handoff-v415-custodia.md. A rota diz «pela ordem do operador (OPERADOR_25nov_…, sha16 1f18caa85087097c)». As entradas da v411 (l.48631), da v412 (l.48970) e da v413 (l.49097) citam só a fala."
+          },
+          {
+            "id": "TQ-04",
+            "refuted": false,
+            "reason": "Reproduzido. Com pendências resolvidas, memorias.py l.693 corta o verbatim do handoff em 1000 caracteres, no meio da palavra, antes do AO LADO, e perde o fim da lista [OPEN]. O texto inteiro com o AO LADO cabia no teto de 1500 que o código ainda aplica. O código anterior (bak_v415_antes_da_verificacao l.605: `…replace(\"\\n\",\" \")[:1500]`) guardava o verbatim inteiro. O C17B ainda não rodou: não há referência ACOM da v415 em MEMORIA_IALD\\sessions. O corte ainda não entrou, mas entra se o código não mudar.",
+            "evidence": "k2_memorias.py (_transicao e _conf_final em dublê): o verbatim tem 1144 car.; o p1 gravado tem 1254 e guarda 1000 do verbatim. O corte cai em «…que não é o alvo do gate (seção 6); quanto combustíve AO LADO (26/11/2026): …». Perde-se «l basta: uma cota polinomial no tamanho da fórmula para a busca com a poda e o livro; o transporte do processo para a fita, com o custo contado.». Verbatim mais AO LADO, sem corte: 1398 ≤ 1500."
+          },
+          {
+            "id": "TQ-05",
+            "refuted": false,
+            "reason": "Reproduzido. Os 13:18 são uma execução superada. Os 16 results.json dela dizem o veredito antigo da camada, que o C14-02/V415-P04 julgaram falso. Nada no C14 filtra execução superada, e a mensagem afirma que a camada diz o degrau da prova final, sem dizer que essa execução vai junto. O C14-02 citava justamente esses results.json; com eles no commit, o conserto fica incompleto. Precedente medido: os commits da custódia da v411, da v412 e da v413 levaram uma execução só, com 16 seals cada; aqui iriam 32. Guardar a execução antiga ao lado seria legítimo, mas então a mensagem tem de dizê-lo.",
+            "evidence": "k3_c14.py: caminhos_a_commitar devolve 275 caminhos. Dos results: 99 de 2026-11-26T13-18, 92 de 15-05 e 7 de 15-06. Dos seals: 16 de 13-18, 15 de 15-05 e 1 de 15-06. Os results.json das 13:18 trazem 16 vezes «REGISTROS_V415_VERIFICADOS_SEM_GATE__SEMANTICA_DECLARADA_SEM_REVISAO__RECALCULADA_E_CONFERIDA_NO_COFRE__NOT_A_CONFIRMATION»; os das 15:05/15:06 trazem 16 vezes a ratificada 3. git ls-files: 0 rastreados de 13-18. commitar_so_a_lista (central.py l.1089) não filtra. A mensagem renderizada diz «- os vereditos do runner e da camada dizem o degrau da prova final, os quatro degraus ao lado e a semantica revisada (rev1 pela gerencia c1)…». `git show --name-only` de 4222f64ca, 9106add8e e a8c333f26: 16 seals em cada."
+          },
+          {
+            "id": "TQ-06",
+            "refuted": false,
+            "reason": "Reproduzido. O DEFEITOS_E_ERRATAS_v415.json (mtime 15:03) é posterior ao conserto do TX-01 (gate_movido.py e textos.py, 14:56-14:57) e repete a leitura que o TX-01 corrigiu: «com o gate movido por decisão do operador». O texto vai ao depósito do C13 e à mensagem do C14. O nao_se_afirma da pedra genérica (l.417) entrou às 11:31 (bak_20261126_113138_residuo) e o conserto não o tocou. Ele repete quase palavra por palavra a frase antiga que o próprio comentário do TX-01 em gate_movido.py registra como corrigida («o gate só se moveu pelo degrau da prova final, por decisão do operador…», que «se lê como se a decisão movesse o gate»). Está nos dois resultados do runner que o C14 commita. A frase não está em negação. A ratificada 6 cobre só o primeiro item do nao_se_afirma.",
+            "evidence": "DEFEITOS l.18: «camada genérica e pedra genérica: a exceção ao GATE_UNMOVED com o gate movido por decisão do operador (S3)»; l.24 é a versão ASCII. Render do C13 (k2) e da mensagem do C14 (k3): as mesmas frases. Na pedra genérica, custodia_generica.py l.417: «o gate so se move pelo degrau da prova final, por decisao do operador, e os quatro degraus ficam inalterados». Está nos arquivos fronteira_2026-11-26T18-04-01.json e T18-04-52.json, 1 vez em cada, e os dois estão na lista do C14."
+          },
+          {
+            "id": "TQ-07",
+            "refuted": false,
+            "reason": "Reproduzido. O veredito bate letra por letra com a ratificada 4. O campo defeito não cumpre a segunda metade dela («os defeitos medidos hoje»). (a) Diz «corrigidos» também para o LEDGER e as mensagens, mas o LEDGER no ar segue com a frase do TX-01 e sem as notas (TQ-02), e as mensagens já empurradas não se corrigem. (b) Omite as duas paradas do C3 com a cadeia fora da faixa e as pastas parciais que ficaram no cofre. Pelo critério do próprio arquivo, que inclui eventos de ambiente como E12 e E18, a parada do C3 entra. A rota ainda não foi registrada (não há rota_custodia_v415.json), e o livro é só-acréscimo: a frase tem de estar certa antes do C16.",
+            "evidence": "k2: montar_rota(ctx, '<estado>'). Veredito: «CUSTODIA_V415_PUBLICADA_POR_G1__ERRATAS_AO_LADO_NAS_PEDRAS_ANTIGAS_DO_RUNNER_E_NA_CAMADA__O_GATE_NO_DEGRAU_DA_PROVA_FINAL__QUATRO_DEGRAUS_AO_LADO». Defeito: «…(runner, camada, LEDGER, mensagens, rota, depósitos) e o pilar quântico da rodada fora do cofre; corrigidos com a redação ratificada pela gerência c1; …», sem nenhum item do C3. Mensagens publicadas: 58ce0858, l.3 «gate movido pelo degrau da prova final, por decisao do operador» e l.10; f17e9656, l.5. Do C3: CADEIA_DE_SELO_FORA_DA_FAIXA_v415.json e C3_CADEIA_FORA_DA_FAIXA_v415_candidato.json (12:48; 482 contra 3539, razão 0,136) e mover_cofre_parcial_c3_v415.py. No cofre, vault/originals_copy/um_unificado_v415.PARCIAL_20261126_114100 e _124802, este com arquivos das 12:48."
+          },
+          {
+            "id": "TQ-08",
+            "refuted": false,
+            "reason": "Não consigo decidir o achado inteiro. A primeira metade não se sustenta e a segunda se reproduz. (a) «The gate did not move by this custody.» nomeia quem não moveu: a custódia. É verdade e diz o mesmo que a cauda ratificada do runner (ratificada 2, O_RUNNER_NAO_MOVE_O_GATE); o conserto proposto diz a mesma coisa em outra forma. Ler que «o gate não se moveu» tira o agente da frase. É molde desde 24/10 (git -S → 574b46833) e está em 34 blocos do LEDGER, inclusive no bloco publicado da v415 (l.2602). (b) Reproduz-se: a frase do gate no LEDGER não é a ratificada 1 ao pé da letra. Ela insere os dois códigos, troca «the four degrees stay» por «the verdict of the four degrees stays», acrescenta «identical to the gate of v413» e as bandeiras. Só o comentário do código diz «redação da gerência c1»; não achei registro da ratificação desta variante. Pelo TQ-02, a G1 não publica este bloco na v415.",
+            "evidence": "k5_frases.py: gate_movido.FRASES pt e en são iguais à ratificada 1 (True/True). A ratificada 1, EN, não aparece no bloco do LEDGER (False). O fg renderizado: «The gate reached the degree of the final proof (`TGL_QG_FINAL_PROOF__…`) by the two paths the program computes, nature and computation with the reader; the degree exists by the operator's decision of 24/11/2026, and the verdict of the four degrees stays beside it, unchanged (`TGL_QG_MODEL_FORMALLY_CLOSED__…`), identical to the gate of v413; it is validity, not creditation; the flags 14 lit / 3 off. … The gate did not move by this custody.» grep -c no LEDGER.md: 34 ocorrências da frase final. A busca nas decisões e nas pastas de trabalho da v415 não achou a ratificação da variante."
+          }
+        ]
+      }
+    ],
+    "critica": {
+      "gaps": [
+        {
+          "what": "O terceiro commit do espelho muda a árvore, o LEDGER e o ESTADO, e esses hashes estão citados em outras superfícies que nenhum dos três verificadores leu. A árvore candidata da gerência (ADENDO 02 §1; work\\cadeia_de_selo\\v415\\A_PROVA_DA_QG_TGL_arvore.CANDIDATA_v415_20261126_1505.md, sha16 83a03f795decf797, 117046 B) muda os bytes. O hash antigo a752ad65… está em: the_boundary\\secoes\\04 (l.101) e secoes\\06 (l.32 e l.61), que trazem trechos verbatim da árvore por faixa de bytes, com «sha256 of the file … (computed now)» e o sha256 de cada trecho; o PORTA.json da pasta «Um (absoluto) — Grande Atrator» (sha256_16 a752ad65df3c9fe2); o TUNEL.json; e, no site, o llms-full.txt (3 vezes) e o secoes/04. O PORTA.json e o TUNEL.json da raiz pinam ainda o sha16 do LEDGER.md e do ESTADO_ATUAL.md. Medido: na candidata, o trecho de bytes 1.013–2.359 tem sha 53a1442c…, contra 3735e038… do publicado, porque a linha dos quatro degraus entra na tabela. O cofre que vai no C14 fica com a árvore antiga: o CUSTODY_MANIFEST pina a752ad65…, a l.212 diz «o gate não se move» e não há nota ao lado.",
+          "why": "Um commit que leve só LEDGER, ESTADO e árvore publica um hash «computed now» que não é o do arquivo, e trechos «verbatim» que já não são os bytes da faixa indicada. Isso viola a regra da porta: hash lido do artefato, porta regenerada por script. Nada pegaria o erro. O _ja_e06 e o _ja_e08 só procuram o pin16. O _ja_e09 dá aplicado com qualquer recibo ok mais o commit custodia(v415). O E16–E19 fica satisfeito com a subida de 14:49 enquanto o site não for regerado. O C15 (conferencia.py, itens 1–6) não confere PORTA, TUNEL, secoes, árvore, LEDGER nem ESTADO.",
+          "severity": "BLOQUEIA",
+          "how_to_check": "Antes do push, recalcular por script o sha256 de LEDGER.md, ESTADO_ATUAL.md e da árvore. Grepar o resultado nos dois PORTA.json, no TUNEL.json e em secoes/04 e 06: tem de aparecer só o hash novo, e a752ad65 não pode sobrar. Regerar as secoes com Site\\tgl\\v3.0_bancada\\tools\\gerar_secoes.py e rodar o verificar_portas do E09 (ERROS 0). Depois regerar o site (llms-full.txt e secoes/04 sem a752ad65), fazer a subida verificada e rodar o leitor de IA. Para o cofre, a gerência decide entre pôr a candidata ao lado (como pilar_quantico_v415) e pôr uma nota na mensagem do C14."
+        },
+        {
+          "what": "Ninguém examinou a ordem entre o terceiro commit e o trecho final. Na memória ACOM da custódia (contexto 168328d6…, rev 31, 15:04), o next_action põe o terceiro commit depois do executar: «executar --publicar até C17B (C2, C13, C17A, C14, C15, C16, C17B) … ; terceiro commit do espelho …». Nessa ordem acontece o seguinte. O C13 grava no Atlas, que é só de acréscimo, e em 4 depósitos «Erratas ao lado: … as notas ao lado do ESTADO e do LEDGER» e «SITE no ar: SUBIDA VERIFICADA (subida 20261126_144919)». O C17A grava «Espelho the_boundary `1adc5b54` = origin/main … empurrado_e_conferido». O C15 confere 23/23 o estado de antes. O C16 grava no Mapa de Rotas, também só de acréscimo, «publicada e conferida». Tudo isso acontece antes de o LEDGER corrigido e a árvore irem ao ar, e depois ninguém confere de novo: o C15 roda uma vez, o _ja_e12 só lê o pino no README raw e as marcas E18/E19 ficam satisfeitas pela subida antiga. O item 6 do C15 também reprova se o espelho tiver mudança não commitada, ou se o Atlas mudar entre o C14 e o C15.",
+          "why": "O L14 e o V415-P10 da verificação anterior já fixaram que a conferência final vem depois do último push e da última subida. O terceiro commit é um push novo. Nessa ordem, ele tornaria falsos registros que só se corrigem por errata ao lado.",
+          "severity": "BLOQUEIA",
+          "how_to_check": "Fixar a ordem por escrito, nesta sequência. Primeiro o terceiro commit, já com as superfícies do item anterior. Depois o push, a conferência dos blobs depois do push (o mesmo script do E12_pos_push_OK_1adc5b54.log), a regeneração e a subida verificada do site e o leitor de IA. A mensagem do commit fica salva em ctx.W com nome próprio: o 313b9b20 sobrescreveu commit_espelho_conferencia_v415.txt, e por isso a do b6965f62 só existe no .bak (TQ-12). Só então C2, C13, C17A, C14, C15, C16 e C17B. Conferir com `custodiar.py planejar --versao v415 --seco --json`."
+        },
+        {
+          "what": "O bloco novo do LEDGER reescreve no lugar o parágrafo da v415 publicado em 58ce0858. A frase «The gate moved, by the operator’s decision, through the degree of the final proof…» some e a do FRASES entra, sem errata ao lado. Na pré-renderização da verificação dirigida, a frase antiga aparece 1 vez em ledger_v415_atual.md e 0 em ledger_v415_novo.md. Isso contraria o FIX do TX-01 («No espelho … errata ao lado no próximo commit») e o do TX-04 (as notas logo depois do bloco). Contraria também a convenção do próprio LEDGER, BESIDE_NOT_OVERWRITTEN (v386 na l.1854; v404 na l.2209). O TQ-01 e o TQ-08 só examinaram a forma do bloco.",
+          "why": "É uma escolha de desenho que a gerência não leu. O ESTADO é regenerado a cada versão; o LEDGER é registro.",
+          "severity": "MEDIO",
+          "how_to_check": "Diff de C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\textos_que_saem\\ledger_v415_atual.md contra ledger_v415_novo.md. Levar à gerência, antes do terceiro commit, as duas saídas: substituir no lugar, ou manter a frase publicada e acrescentar depois do bloco uma errata ao lado com a ratificada 1 e as duas notas."
+        },
+        {
+          "what": "O ADENDO 02 da gerência está pinado em decisoes\\ADENDO_HANDOFF_v415_02.json (sha256 6fd5307f…, «vale_para: o registro da custódia v415»), mas nenhum código usa o conteúdo dele. O fatos._sha16s_do_adendo só lê a tabela de recibos B(n), e o 02 não tem essa tabela. Por isso: (a) o estado_central do C13 (Atlas, DIARIO e 4 depósitos) e o p1 do C17B copiam «1: concordo», «pelos bytes do autor», mas os bytes dizem «1:concordo» (§4); (b) os blocos novos do LEDGER e do ESTADO repetem «15 computed + 3 literal gate flags», e o core (bandeiras_do_gate_v403) diz que as 18 são calculadas (§3); (c) o DEFEITOS_E_ERRATAS_v415 e as erratas do C13 e do C16 não citam a árvore (§1) nem os 78 módulos (§2). O verificador de textos só examinou o ADENDO 01; o de camada leu o 02 só para o CP-06.",
+          "why": "A régua manda atribuir ao operador só por bytes, e o C13 escreve em superfícies só de acréscimo. Uma errata ao lado que a gerência fixou para o registro não chega ao registro.",
+          "severity": "MEDIO",
+          "how_to_check": "Grepar «1: concordo» e «15 computed + 3 literal» em textos_que_saem\\prerender_saida.json: C13/estado_central, ESPELHO/ledger_novo e estado_bloco_novo. Decidir com a gerência uma NOTA_AO_LADO_ESTADO_v415_03, que o textos._bloco_ledger leva também ao LEDGER, e um AO LADO no estado_central e no p1, lidos do ADENDO 02."
+        },
+        {
+          "what": "O V415-P09 não foi coberto, e os consertos aumentaram o peso dele. O CUSTODY_MANIFEST do cofre, que vai no C14, diz semantica_custodia = SEMANTICA_CUSTODIA.json, DECLARADO, revisão 0 (sha 6079f6da…). Nenhum arquivo pina a rev1 (sha16 a0a673c6e7e93571; o grep no cofre e em decisoes\\ volta vazio). central._semantica_do_cofre (l.674-680) pega a rev de maior número por glob, sem conferir pino. A rev1 cita a fala da revisora como «mensagem de 26/11, cerca de 12h55», sem bytes. Mesmo assim, dizem REVISADA_REV1: as ratificadas 2 e 3 (o veredito do runner e o da camada nos 16 results e FINAL), o depósito do C13 («revisados na rev1») e a mensagem do C14.",
+          "why": "O mesmo commit levaria dois artefatos que se contradizem: o manifesto com DECLARADO rev0 e os vereditos com REVISADA rev1. E os textos passam a depender de um arquivo sem pino; uma rev2 deixada no cofre os mudaria sem aviso.",
+          "severity": "MEDIO",
+          "how_to_check": "Calcular o sha256 de vault\\originals_copy\\um_unificado_v415\\SEMANTICA_CUSTODIA.rev1.json, grepar no cofre e em decisoes\\, e ler CUSTODY_MANIFEST.semantica_custodia. O conserto vai ao lado: um pino da rev1 junto do cofre, como o MANIFESTO_PILAR_QUANTICO_v415, com a fala da gerência por bytes, e uma linha na mensagem do C14."
+        },
+        {
+          "what": "O MEDIO do crítico anterior sobre os parâmetros continua sem conserto e sem exame. Sem --trabalho, motor.Ctx.W (l.222-228) vale o último de sorted(work\\custodia_v415_*), que é custodia_v415_texto_26nov, e lá não há fatos_v415.json. O C16 lista ctx.W\\fatos_v415.json entre os artefatos da rota (memorias.py:408), e o rotas.py recusa a rota depois de os depósitos e o DIARIO já estarem gravados. Os recibos, o CONFERENCIA_FINAL e o t1/t2 também iriam para essa pasta. Os consertos ainda puseram mais texto na dependência do --ordem: o título e a pergunta da rota, o d1_gatilho e, no C2, o objective_file. Nenhuma guarda compara o sha256 de ctx.ordem com o CUSTODY_MANIFEST.ordem_sha256 (1f18caa8…); sem --ordem, volta calada a regra de 23/10. E os RELATORIO.json não guardam os argumentos.",
+          "why": "São atos para fora que gravam em livros só de acréscimo: ACOM, Mapa de Rotas e Atlas.",
+          "severity": "MEDIO",
+          "how_to_check": "Escrever a linha de comando completa antes de executar: --versao v415 --publicar --trabalho \"C:\\IALD\\Central de Patentes\\work\\custodia_v415_26nov\" --sessao site --ator claude-site-custodia --ordem <arquivo de 25/11>. Conferir com planejar --seco usando os mesmos parâmetros. Ou pôr um _pre que pare se ctx.W não tiver fatos_vNNN.json, ou se o sha256 da ordem divergir do do cofre."
+        },
+        {
+          "what": "O V415-P02 não foi consertado nem dito. fatos._checks_ok (l.213-219) ainda recusa checks em pares [texto, bool]. O FATOS pinado no cofre, que vai no C14, grava checks_ok false para final_proof_v415, o registro do gate, cujas 16 checagens no core são todas true. O DEFEITOS_E_ERRATAS_v415 não o menciona.",
+          "why": "É um valor falso num artefato pinado e publicado. Hoje nenhum leitor usa esse campo (só o molde de reserva de textos.py:286), mas o erro volta na v416.",
+          "severity": "NOTA",
+          "how_to_check": "Ler fatos.py:213-219 e FATOS_CUSTODIA.json, em blocos.final_proof_v415.checks_ok."
+        },
+        {
+          "what": "O V415-P08 segue aberto. Os 8 arquivos tgl_v415_final_probe_* (term_0, bare_0 e os dois controles, com as capturas), no Nós desde 08:23, e o um_absoluto_selo_acom.json não estão no cofre v415 nem ao lado dele (contagem 0).",
+          "why": "Os textos consertados agora afirmam o caminho «da computação com o leitor», e são essas sondas que o documentam. O C14 commitaria o cofre sem elas.",
+          "severity": "NOTA",
+          "how_to_check": "Listar o Nós e vault\\originals_copy\\um_unificado_v415 e comparar."
+        },
+        {
+          "what": "O conserto do C14-04 ficou parcial. A mensagem do C14 pré-renderizada ainda diz «modulo novo» para 87 nomes. Ela também não cita o _check_damming.lean removido com o RESIDUO_ACEITO_v415.json, nem o GATE_MOVIDO_v415.json, nem as execuções reprovadas 15-59-52 e 16-05-36; o FIX do C14-04 pedia os três. O TQ-09 deu «o resto confere» sem olhar esses itens.",
+          "why": "A mensagem é o registro permanente do commit da Central.",
+          "severity": "NOTA",
+          "how_to_check": "Ler prerender_saida.json, C14.msg_se_atlas_entrar, e procurar check_damming, RESIDUO_ACEITO e GATE_MOVIDO (hoje: ausentes)."
+        },
+        {
+          "what": "O L07 foi coberto só em parte. Na referência da sessão (168328d6…, rev 31, lida em sqlite mode=ro), o handle vigia-v415-20261125 segue «running», e o FIX pedia para fechá-lo. O refazer-c7-c12-v415 também segue «running», embora o RECIBO_C12 seja das 15:08. O C17A e o C17B gravam na referência do C2, então não fecham esses handles. Nenhum verificador dirigido olhou o ACOM.",
+          "why": "Pelo protocolo de missão, estado obsoleto ou execução incerta impede avanço silencioso.",
+          "severity": "NOTA",
+          "how_to_check": "Fazer o project da própria referência e uma transition da sessão com os handles atuais preservados, por get e CAS, antes do C2."
+        },
+        {
+          "what": "O TX-11 e a NOTA do B1 seguem abertos. O texto do B1 em quadro.py:488 ainda diz «o B(n) de v415 foi dispensado pelo operador … não há Bancada da versão a conferir». O TX-11 corrigiu essa leitura: o B(n) foi adiado e rodou às 13:16. Nenhuma decisão ao lado supera o BN_DISPENSADO_v415.json, e o B1 nunca confere os três recibos.",
+          "why": "O texto vai ao plano e ao RELATORIO da rodada; é atribuição ao operador que não confere com os bytes.",
+          "severity": "NOTA",
+          "how_to_check": "Ler quadro.py:483-488 e listar decisoes\\*_v415.json."
+        },
+        {
+          "what": "O V415-P12 segue aberto. O work\\custodia_v415_26nov\\chave_zenodo.txt (678 B, 11:53:25; não o abri) continua lá, sem regra no .gitignore e sem classificação.",
+          "why": "No C14 não pesa, porque ele usa lista de permissão. Mas a região pública do C18 varre work\\ e, ali, a única barreira é o detector de credencial por conteúdo. É dado para a decisão do operador sobre o C18.",
+          "severity": "NOTA",
+          "how_to_check": "O dono confirma o que é o arquivo; se for credencial, tirar de work\\ antes de destravar o C18."
+        },
+        {
+          "what": "O C14-07 segue aberto. O código que gerou os textos e os vereditos do C14 não entra em nenhum commit planejado: tools\\custodia_g1 modificado, mais gate_movido.py e manifesto_conferencia.py não rastreados, que módulos rastreados importam. Mesmo assim, a mensagem do C14 lista essas «mudanças de verificação desta rodada».",
+          "why": "Na Central não fica o código que reproduz o commit. E um C18 futuro (C18-03) levaria ao público o tools rastreado da árvore de trabalho sem o gate_movido.py.",
+          "severity": "NOTA",
+          "how_to_check": "git status -- tools/; planejar com a gerência o commit ferramentas(26/11) com os dois não rastreados."
+        },
+        {
+          "what": "O L10 segue aberto. O TETO_MEMORY continua em 24*1024 (memorias.py:36), e o aviso da troca diz «95% do teto de 24 KB». A régua da fila é ≤ 24.000 B e ≤ 195 linhas, e o MEMORY.md está em 23.458 B e 190 linhas.",
+          "why": "Uma troca de linha que cresça mais de 542 B passa do limite da casa, e o aviso não diz isso certo.",
+          "severity": "NOTA",
+          "how_to_check": "Medir wc -c do MEMORY.md e o tamanho da linha NOVA que o C16 deposita."
+        },
+        {
+          "what": "O RC-08 segue aberto. As regras novas desta rodada não ganharam cético no código: a materialização pelas chaves do um.py, as chaves do RC-06, o achado do S5_kh e a troca do veredito da camada por movido_nos_fatos. Os testes do verificador do runner ficaram no rascunho dele.",
+          "why": "Uma regra sem injeção que a reprove pode afrouxar sem aviso numa próxima versão.",
+          "severity": "NOTA",
+          "how_to_check": "Procurar injeções novas no diff do runner e da pedra genérica (hoje: nenhuma)."
+        }
+      ],
+      "summary": "Os consertos ratificados estão certos, mas o terceiro commit do espelho e a ordem planejada para ele ficaram fora de toda verificação, e é ali que estão os dois bloqueios.\n\nLi os dois RESUMOs e os JSON completos da verificação anterior, os 11 diffs dos consertos, a pré-renderização do verificador de textos, o ADENDO 02 da gerência e a árvore candidata. Li também o cofre, a referência ACOM da sessão (sqlite, só leitura) e as superfícies do espelho e do site que pinam a árvore. Tudo só em leitura; meus scripts estão em C:\\Users\\rotol\\AppData\\Local\\Temp\\claude\\b4ca26c934d2167f\\f50b1d05-8292-4283-87ca-6534734053b5\\scratchpad\\verif_v415_consertos\\critico\\.\n\nO que confere:\n- As redações 1 a 5 saem como ratificadas. O FRASES é igual byte a byte; o segmento V415 e a cauda do runner estão nos dois resultados do C7; a camada R3 está nos 16 results, com gate_quatro_degraus; o veredito da rota é o da redação 4.\n- O pilar quântico ao lado do cofre confere 3/3 pinos do selo e é igual byte a byte à origem em C:\\t\\k415, sem padrão sensível.\n- O L05, o crítico (c) e a Torre foram resolvidos pela gerência (commit 831ba85f e TORRE_v415.json com os dois vereditos).\n\nOs dois bloqueios:\n1. O terceiro commit muda a árvore, o LEDGER e o ESTADO, e o hash deles está pinado por script em PORTA.json, TUNEL.json, secoes/04 e 06 e no llms-full.txt do site. Nenhum passo da G1 e nenhum item do C15 pegaria um pino velho. O cofre ficaria com a árvore antiga, sem nota ao lado.\n2. A ordem da memória ACOM põe esse commit depois do C13–C17B. Assim, Atlas, ACOM e Mapa de Rotas, que são só de acréscimo, e a conferência do C15 registrariam um estado que muda logo depois, e ninguém conferiria de novo.\n\nOs quatro achados médios:\n- O bloco novo do LEDGER reescreve no lugar a frase publicada, sem errata ao lado.\n- O ADENDO 02 está pinado para o registro da custódia, mas nenhum código usa o que ele diz.\n- A rev1 que os vereditos citam não está pinada, e o CUSTODY_MANIFEST do mesmo commit diz DECLARADO rev0.\n- O --trabalho e o --ordem não têm guarda.\n\nNotas: P02, P08, C14-04, handles do ACOM, B1/TX-11, P12, ferramentas fora de commit, teto do MEMORY e céticos.\n\nNão fiz a inscrição ACOM nem o registro no Mapa de Rotas, porque gravam fora do rascunho. A consulta ao mapa, só leitura, voltou vazia."
+    }
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Encontrar"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Refutar"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 3,
+      "title": "Criticar"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "find:runner",
+      "phaseIndex": 1,
+      "phaseTitle": "Encontrar",
+      "agentId": "abbf2c909d52791bc",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795716603880,
+      "queuedAt": 1795716603866,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Runner v78 depois dos consertos (runner_desde_a_verificacao…",
+      "promptPreview": "Você é um verificador SÓ-LEITURA e independente da custódia v415 da Central de Patentes da IALD (C:\\IALD\\Central de Patentes). Quem constrói não aprova: a custódia (sessão claude-site-custodia) fez consertos depois de uma verificação independente anterior (relatório em C:\\IALD\\Central de Patentes\\work\\custodia_v415_26nov\\VERIFICACAO_INDEPENDENTE_v415\\RESUMO_parte1.txt e RESUMO_parte2.txt), e você …",
+      "promptFramed": true,
+      "lastProgressAt": 1795718158789,
+      "tokens": 421837,
+      "toolCalls": 115,
+      "durationMs": 1554908,
+      "resultPreview": "{\"dimension\":\"Runner v78 depois dos consertos (runner_desde_a_verificacao.diff) e os dois resultados novos do C7 (fronteira_2026-11-26T18-04-01.json e 18-04-52.json)\",\"examined\":[\"work\\\\custodia_v415_26nov\\\\VERIFICACAO_INDEPENDENTE_v415\\\\RESUMO_parte1.txt (inteiro) e RESUMO_parte2.txt (l.60-149: TX-01..TX-15, L01..L14, crítico)\",\"work\\\\custodia_v415_26nov\\\\VERIFICACAO_DIRIGIDA_v415\\\\runner_desde_a…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "find:camada_pedra",
+      "phaseIndex": 1,
+      "phaseTitle": "Encontrar",
+      "agentId": "a221382071b8da690",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795716603880,
+      "queuedAt": 1795716603866,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Módulo dos 16 dispositivos (tgl_formula_completa.py), pedra…",
+      "promptPreview": "Você é um verificador SÓ-LEITURA e independente da custódia v415 da Central de Patentes da IALD (C:\\IALD\\Central de Patentes). Quem constrói não aprova: a custódia (sessão claude-site-custodia) fez consertos depois de uma verificação independente anterior (relatório em C:\\IALD\\Central de Patentes\\work\\custodia_v415_26nov\\VERIFICACAO_INDEPENDENTE_v415\\RESUMO_parte1.txt e RESUMO_parte2.txt), e você …",
+      "promptFramed": true,
+      "lastProgressAt": 1795717653723,
+      "tokens": 346812,
+      "toolCalls": 65,
+      "durationMs": 1046209,
+      "resultPreview": "{\"dimension\":\"Módulo dos 16 dispositivos (tgl_formula_completa.py), pedra genérica (custodia_generica.py, as duas cópias) e camada genérica (camada_generica.py, as duas cópias), com os 16 results.json mais novos, os 16 *_FINAL.py e os dois resultados do C7 (só leitura)\",\"examined\":[\"work\\\\custodia_v415_26nov\\\\VERIFICACAO_DIRIGIDA_v415\\\\modulo_dispositivos.diff e pedra_generica.diff (e g1_gate_movi…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "find:textos_que_saem",
+      "phaseIndex": 1,
+      "phaseTitle": "Encontrar",
+      "agentId": "ad5069bfa6870b29c",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795716603880,
+      "queuedAt": 1795716603867,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Textos que C13, C14, C16, C17A, C17B e o próximo commit do …",
+      "promptPreview": "Você é um verificador SÓ-LEITURA e independente da custódia v415 da Central de Patentes da IALD (C:\\IALD\\Central de Patentes). Quem constrói não aprova: a custódia (sessão claude-site-custodia) fez consertos depois de uma verificação independente anterior (relatório em C:\\IALD\\Central de Patentes\\work\\custodia_v415_26nov\\VERIFICACAO_INDEPENDENTE_v415\\RESUMO_parte1.txt e RESUMO_parte2.txt), e você …",
+      "promptFramed": true,
+      "lastProgressAt": 1795718112582,
+      "tokens": 489696,
+      "toolCalls": 107,
+      "durationMs": 1505063,
+      "resultPreview": "{\"dimension\":\"Textos que C13, C14, C16, C17A, C17B e o próximo commit do espelho (LEDGER e ESTADO) gravariam ou publicariam, pré-renderizados sem gravar (dublês em memória e guarda só-leitura)\",\"examined\":[\"C:\\\\IALD\\\\Central de Patentes\\\\work\\\\custodia_v415_26nov\\\\VERIFICACAO_INDEPENDENTE_v415\\\\RESUMO_parte1.txt e RESUMO_parte2.txt\",\"C:\\\\IALD\\\\Central de Patentes\\\\work\\\\custodia_v415_26nov\\\\VERIFI…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "refute:camada_pedra",
+      "phaseIndex": 2,
+      "phaseTitle": "Refutar",
+      "agentId": "a1c7cc6ebb9337f84",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795717653736,
+      "queuedAt": 1795717653729,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Você é um cético independente da verificação dirigida aos consertos da custódia v415 da Central de Patentes da IALD. Outro verificador (dimensão camada_pedra) levantou os achados abaixo. Tente REFUTAR cada um: reproduza a evidência você mesmo, só lendo. Refutado = a evidência não se reproduz, ou o achado lê errado a regra (literal histórico de versão antiga tratado como texto novo; «confirmada» em…",
+      "promptFramed": true,
+      "lastProgressAt": 1795718487402,
+      "tokens": 285403,
+      "toolCalls": 56,
+      "durationMs": 833665,
+      "resultPreview": "{\"verdicts\":[{\"id\":\"CP-01\",\"refuted\":false,\"reason\":\"Reproduz-se. A pedra instalada (sha16 5324b195fee129e8, igual à fonte) mantém no S9 (l.370), na chave (l.403), no nao_se_afirma (l.417-418) e na docstring (l.67) a construção «movido/se move … por decisão do operador», que o FRASES substituiu (o comentário de gate_movido.py l.72-74 diz que ela «se lê como se a decisão movesse o gate»). É texto n…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "refute:textos_que_saem",
+      "phaseIndex": 2,
+      "phaseTitle": "Refutar",
+      "agentId": "a48e50e5244eb5748",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795718112592,
+      "queuedAt": 1795718112589,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Você é um cético independente da verificação dirigida aos consertos da custódia v415 da Central de Patentes da IALD. Outro verificador (dimensão textos_que_saem) levantou os achados abaixo. Tente REFUTAR cada um: reproduza a evidência você mesmo, só lendo. Refutado = a evidência não se reproduz, ou o achado lê errado a regra (literal histórico de versão antiga tratado como texto novo; «confirmada»…",
+      "promptFramed": true,
+      "lastProgressAt": 1795718982685,
+      "tokens": 309939,
+      "toolCalls": 77,
+      "durationMs": 870092,
+      "resultPreview": "{\"verdicts\":[{\"id\":\"TQ-01\",\"refuted\":false,\"reason\":\"Reproduzido. O conserto do TX-04 (textos.py l.482) cola as notas em `nota`, e o molde (l.485) continua «%s%s Kernel …» na mesma linha. Por isso a prosa da custódia cai dentro do blockquote da segunda nota. A nota 1 fica sozinha. A nota 2 fica na mesma linha que «Kernel …», a frase do gate, «The v413 copy…», o Zenodo e «The gate did not move by t…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "refute:runner",
+      "phaseIndex": 2,
+      "phaseTitle": "Refutar",
+      "agentId": "ad1fc88ab41cf554f",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795718158798,
+      "queuedAt": 1795718158795,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "Você é um cético independente da verificação dirigida aos consertos da custódia v415 da Central de Patentes da IALD. Outro verificador (dimensão runner) levantou os achados abaixo. Tente REFUTAR cada um: reproduza a evidência você mesmo, só lendo. Refutado = a evidência não se reproduz, ou o achado lê errado a regra (literal histórico de versão antiga tratado como texto novo; «confirmada» em negaç…",
+      "promptFramed": true,
+      "lastProgressAt": 1795719074647,
+      "tokens": 289176,
+      "toolCalls": 64,
+      "durationMs": 915849,
+      "resultPreview": "{\"verdicts\":[{\"id\":\"RV78-01\",\"refuted\":false,\"reason\":\"Não refutado. A evidência se reproduz. O item [45] do SELADO_REAL é uma f-string montada a cada rodada em main() (l.8455), com o valor corrente: não é literal histórico selado. Na 16-13-24 ele dizia prefixo=True; na 18-04-01 e na 18-04-52 diz prefixo=False, com o mesmo parêntese «(o gate NAO se moveu: passou a declarar o proprio alcance)» e o …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "critico",
+      "phaseIndex": 3,
+      "phaseTitle": "Criticar",
+      "agentId": "a1f409212f124b84f",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1795719074659,
+      "queuedAt": 1795719074652,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Os consertos ratificados estão certos, mas o terceiro commi…",
+      "promptPreview": "Você é o crítico de completude da verificação dirigida aos consertos da custódia v415 da Central de Patentes da IALD, antes do trecho final (C2, C13, C17A, C14 commit e push da Central, C15, C16, C17B, C19-C21, C17C; o C18 da Central pública está PARADO à espera do operador) e antes do terceiro commit do espelho (o LEDGER e o ESTADO com a frase nova e a árvore da prova corrigida pela gerência). Ab…",
+      "promptFramed": true,
+      "lastProgressAt": 1795720589430,
+      "tokens": 434838,
+      "toolCalls": 94,
+      "durationMs": 1514770,
+      "resultPreview": "{\"gaps\":[{\"what\":\"O terceiro commit do espelho muda a árvore, o LEDGER e o ESTADO, e esses hashes estão citados em outras superfícies que nenhum dos três verificadores leu. A árvore candidata da gerência (ADENDO 02 §1; work\\\\cadeia_de_selo\\\\v415\\\\A_PROVA_DA_QG_TGL_arvore.CANDIDATA_v415_20261126_1505.md, sha16 83a03f795decf797, 117046 B) muda os bytes. O hash antigo a752ad65… está em: the_boundary\\…"
+    }
+  ],
+  "totalTokens": 2577701,
+  "totalToolCalls": 578
+}

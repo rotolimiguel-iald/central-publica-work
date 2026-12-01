@@ -1,0 +1,109 @@
+--- REV26
++++ R27
+@@ -727,25 +727,41 @@
+         try:
+             log("the launcher's arguments do not parse (%r): nothing was started" % (e,), console=False)
+             exit_flush(LOG_RELAUNCH_FLUSH_S)
+-        except Exception:
++        except BaseException:
+             pass
+         return 27
+     try:
+-        with open(out, "ab") as f:
+-            p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
+-                                 stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
+-    except Exception as e:
++        f = open(out, "ab")
++    except BaseException as e:
+         try:
+-            log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
++            log("the detached launcher's console file could not be opened (%r): nothing was started" % (e,), console=False)
+             exit_flush(LOG_RELAUNCH_FLUSH_S)
+-        except Exception:
++        except BaseException:
+             pass
+         return 27
+-    try:                                 # the detached launcher exists: 30, whatever happens to this line
++    try:
++        p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
++                             stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
++    except BaseException as e:           # Popen did not return the process: 27 (an interruption inside Popen may leave a launcher
++        try:                             # this caller cannot see; that launcher's own log would show its start)
++            f.close()
++        except BaseException:
++            pass
++        try:
++            log("Popen did not return the detached launcher (%r): this caller exits with 27" % (e,), console=False)
++            exit_flush(LOG_RELAUNCH_FLUSH_S)
++        except BaseException:
++            pass
++        return 27
++    try:                                 # the detached launcher exists: 30, whatever happens from here
++        f.close()
++    except BaseException:
++        pass
++    try:
+         log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out),
+             console=False)               # only the log file: the caller's inherited console is never written or flushed
+         exit_flush(LOG_RELAUNCH_FLUSH_S)
+-    except Exception:
++    except BaseException:
+         pass
+     return 30
+ 
+@@ -765,7 +781,10 @@
+         log("launcher failed before the run record: %r" % (e,))
+         return 21
+     finally:
+-        exit_flush(LOG_EXIT_FLUSH_S)      # the lines after the decision (the code is already decided and recorded): one bound
++        try:
++            exit_flush(LOG_EXIT_FLUSH_S)  # the lines after the decision (the code is already decided and recorded): one bound
++        except BaseException:
++            pass                          # never replaces the code already decided
+ 
+ 
+ INPUTS_PROBE = ("import importlib.util, json, os, sys\n"
+@@ -895,10 +914,10 @@
+             p = os.path.join(root, *r["rel"].split("/"))
+             if not os.path.exists(p) or os.path.getsize(p) != r["bytes"] or sha(p) != r["sha256"]:
+                 refuse(9, "external input changed: " + r["rel"])
+-    # python.exe and pythonw.exe; a process whose command line cannot be read counts as a failed reading, never as «not um.py»
++    # python.exe and pythonw.exe; a process whose command line cannot be read (null, empty or blank) counts as a failed reading
+     rc, n = ps("$ErrorActionPreference = 'Stop'; try { $p = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('python.exe', 'pythonw.exe') }); "
+                "'#' + @($p | Where-Object { $_.CommandLine -match '(^|[\\\\/ \"])u[m]\\.py(\"| |$)' }).Count + '/' + "
+-               "@($p | Where-Object { $null -eq $_.CommandLine }).Count } catch { 'ERRO'; exit 1 }")
++               "@($p | Where-Object { [string]::IsNullOrWhiteSpace($_.CommandLine) }).Count } catch { 'ERRO'; exit 1 }")
+     if rc != 0 or n != "#0/0":
+         refuse(10, "another um.py may be running, or a python command line cannot be read (%r)" % n)
+     # the program's own check of all its pinned inputs, on the copy in the run folder, before anything is touched
+@@ -1083,7 +1102,7 @@
+                             break
+                         try:
+                             lis_ = listening()
+-                        except Exception as e:      # a query that raises is a failed attempt, revalidated below like the others
++                        except BaseException as e:  # any error of the query is a failed attempt, revalidated below like the others
+                             lis_ = None
+                             log("a reading of port 8081 raised %r" % (e,))
+                         if lis_ is not None:
+@@ -1266,8 +1285,8 @@
+             ctl.release()
+         else:
+             terminal("the watch still held the control of the server 1200 s after the run's end")
+-    except BaseException as e:
+-        internal.append("server control: %r" % (e,))
++    except BaseException as e:       # without the control, as with its timeout: terminal, and the server is not restarted
++        terminal("the control of the server could not be acquired: %r" % (e,))
+     log("closing: no stop of the server is admitted any more; the server control was %s" % ("obtained" if got_ctl else "not obtained"))
+     watch_alive = False
+     try:
+@@ -1325,7 +1344,9 @@
+     log("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
+     log_flush(LOG_FLUSH_S)          # the queued lines written, or counted as failed, before the code is decided
+     if LOG_FAILED:
+-        internal.append("log lines not written: %d failure(s): %s" % (len(LOG_FAILED), "; ".join(LOG_FAILED[:10])))
++        internal.append("log lines not written: %d failure(s): %s%s" % (len(LOG_FAILED), "; ".join(LOG_FAILED[:10]),
++                                                                       " (the complete list in falhas_do_log)" if len(LOG_FAILED) > 10 else ""))
++    rec["falhas_do_log"] = list(LOG_FAILED)        # every failure of the log, complete
+     # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+     # else the refusal, else the program's code; 22 (below) only replaces a 0
+     prog = rec.get("rc", 1)

@@ -1,0 +1,146 @@
+--- C:\IALD\Bancada_Um\ferramentas\iniciar_persistente.py
++++ C:\IALD\Central de Patentes\work\bancada_inicio_22nov\staged\iniciar_persistente.py
+@@ -67,6 +67,49 @@
+ def hash_bytes(data):
+     return hashlib.sha256(data).hexdigest()
+ 
++
++@contextlib.contextmanager
++def startup_step(name):
++    try:
++        yield
++    except Exception as exc:
++        if not hasattr(exc, "bancada_step"):
++            exc.bancada_step = name
++        raise
++
++class JobBasicLimits(ctypes.Structure):
++    _fields_ = [("process_time", ctypes.c_longlong), ("job_time", ctypes.c_longlong),
++                ("flags", ctypes.c_ulong), ("min_ws", ctypes.c_size_t),
++                ("max_ws", ctypes.c_size_t), ("active", ctypes.c_ulong),
++                ("affinity", ctypes.c_size_t), ("priority", ctypes.c_ulong),
++                ("scheduling", ctypes.c_ulong)]
++
++class JobExtendedLimits(ctypes.Structure):
++    _fields_ = [("basic", JobBasicLimits), ("io", ctypes.c_ulonglong * 6),
++                ("process_memory", ctypes.c_size_t), ("job_memory", ctypes.c_size_t),
++                ("peak_process_memory", ctypes.c_size_t), ("peak_job_memory", ctypes.c_size_t)]
++
++@startup_step("launch.job_policy")
++def launch_flags():
++    flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
++    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
++    in_job = ctypes.c_int()
++    if not k32.IsProcessInJob(ctypes.c_void_p(-1), None, ctypes.byref(in_job)):
++        raise ctypes.WinError(ctypes.get_last_error())
++    if in_job.value:
++        limits = JobExtendedLimits()
++        if not k32.QueryInformationJobObject(None, 9, ctypes.byref(limits), ctypes.sizeof(limits), None):
++            raise ctypes.WinError(ctypes.get_last_error())
++        policy = limits.basic.flags
++        if policy & 0x1000:  # SILENT_BREAKAWAY_OK: Windows detaches automatically.
++            return flags
++        if policy & 0x0800:  # BREAKAWAY_OK: requesting it is permitted.
++            return flags | subprocess.CREATE_BREAKAWAY_FROM_JOB
++        # The measured Scheduler job has flags=0 and its child survives task exit.
++        # Do not claim survival for a job explicitly configured to kill on close.
++        require(not policy & 0x2000, "Job kills children on close and forbids breakaway")
++    return flags
++
+ @contextlib.contextmanager
+ def start_lock():
+     # Persistent lock file, process-owned byte lock released by Windows on exit.
+@@ -79,6 +122,7 @@
+             handle.seek(0)
+             msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+ 
++@startup_step("process.inspect")
+ def process(stop=None):
+     env = dict(os.environ, BANCADA_HELPER_ACTION="inspect")
+     if stop:
+@@ -109,6 +153,7 @@
+                 canonical_manifest_sha256=hash_bytes(data), um_py_sha256=canonical["script"]["sha256"],
+                 seal_sha256=canonical["seal"]["sha256"])
+ 
++@startup_step("verify.contract")
+ def check_contract(expected):
+     response = api("contratos")
+     require(response.get("ok") is True and all(response.get(k) == v for k,v in expected.items()),
+@@ -135,6 +180,7 @@
+         time.sleep(1)
+     raise TimeoutError("Timed out draining; retain maintenance record and reconcile")
+ 
++@startup_step("launch.prepare")
+ def launch(attempt=None):
+     require(process()["state"] == "absent", "Server already present")
+     env = {k:v for k,v in os.environ.items() if not k.upper().startswith("PYTHON")
+@@ -142,21 +188,18 @@
+     # A new release uses its own bytecode location even for same-size replacements.
+     env["PYTHONPYCACHEPREFIX"] = str(STATE / "pycache_persistente" / hash_bytes(MANIFEST.read_bytes()))
+     env["PYTHONDONTWRITEBYTECODE"] = "1"
+-    flags = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+-    in_job = ctypes.c_int()
+-    require(k32.IsProcessInJob(ctypes.c_void_p(-1), None, ctypes.byref(in_job)), "Cannot inspect launcher job")
+-    if in_job.value:
+-        flags |= subprocess.CREATE_BREAKAWAY_FROM_JOB
++    flags = launch_flags()
+     args = [str(PYW), "-X", "utf8"]
+     if attempt is not None:
+         require(re.fullmatch("[0-9a-f]{32}", attempt), "Invalid launch attempt")
+         args.extend(["-X", "bancada_launch=" + attempt])
+-    with (STATE/"servidor.log").open("ab") as out, (STATE/"servidor_erros.log").open("ab") as err:
+-        return subprocess.Popen([*args, str(SERVER)], cwd=ROOT, env=env,
+-                                stdin=subprocess.DEVNULL, stdout=out, stderr=err, creationflags=flags)
+-
+-def verify_listener(expected, *, child=None, owner=None):
++    with startup_step("launch.logs"), (STATE/"servidor.log").open("ab") as out, (STATE/"servidor_erros.log").open("ab") as err:
++        with startup_step("launch.create_process"):
++            return subprocess.Popen([*args, str(SERVER)], cwd=ROOT, env=env,
++                                    stdin=subprocess.DEVNULL, stdout=out, stderr=err, creationflags=flags)
++
++@startup_step("verify.listener")
++def verify_listener(expected, *, child=None, owner=None, check_admission=True):
+     deadline = time.monotonic() + 180
+     observed = owner
+     while time.monotonic() < deadline:
+@@ -174,7 +217,8 @@
+         require(same_process(observed, current), "PID or creation time changed")
+         if current["state"] == "listening":
+             check_contract(expected)
+-            require(api("atividades").get("quiescing") is False, "Admission remains closed")
++            if check_admission:  # Deployment guard; logon health uses contratos only.
++                require(api("atividades").get("quiescing") is False, "Admission remains closed")
+             again = process()
+             require(again["state"] == "listening" and same_process(current, again), "Listener changed during health check")
+             return again
+@@ -182,19 +226,23 @@
+     raise TimeoutError("Server has not bound its listener")
+ 
+ def ensure():
+-    with start_lock():
+-        require(not PENDING.exists(), "Maintenance pending")
+-        expected = identity(MANIFEST.read_bytes())
++    with startup_step("startup.lock"), start_lock():
++        with startup_step("startup.manifest"):
++            require(not PENDING.exists(), "Maintenance pending")
++            expected = identity(MANIFEST.read_bytes())
+         current = process()
+         if current["state"] == "absent":
+-            verify_listener(expected, child=launch())
++            verify_listener(expected, child=launch(), check_admission=False)
+         else:
+-            verify_listener(expected, owner=current)
++            verify_listener(expected, owner=current, check_admission=False)
++        with startup_step("startup.maintenance"):
++            require(not PENDING.exists(), "Maintenance appeared during startup")
+ 
+ if __name__ == "__main__":
+     try:
+         ensure()
+     except Exception as exc:
+         with (STATE/"servidor_erros.log").open("a", encoding="utf8") as f:
+-            print(time.strftime("%Y-%m-%d %H:%M:%S"), "iniciar_persistente:", type(exc).__name__, str(exc)[:180], file=f)
++            print(time.strftime("%Y-%m-%d %H:%M:%S"), "iniciar_persistente:", "step=" + getattr(exc, "bancada_step", "startup"),
++                  type(exc).__name__, "winerror=" + str(getattr(exc, "winerror", None)), str(exc)[:180], file=f)
+         sys.exit(1)

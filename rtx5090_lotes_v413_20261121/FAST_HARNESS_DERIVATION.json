@@ -1,0 +1,92 @@
+{
+  "source": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_run.py",
+  "source_sha256": "a736cb5ed02ba717a30bfdfa65faacbafec498c46b8ce7c8b70eba6acbe07702",
+  "target": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\fast_run.py",
+  "target_sha256": "e0fc44c950e5ba3095b2d6e4abb2698d81dfdc72ca8cf311806c5205b294afbf",
+  "replacements": [
+    {
+      "old": "SEED=4135092",
+      "new": "SEED=4135093"
+    },
+    {
+      "old": "cpacket=cscratch=cshared=bhost=bdevice=0",
+      "new": "cpacket=cscratch=cshared=bhost=bdevice=csorting=0"
+    },
+    {
+      "old": "packet=((72*f+44*m+7)//8)*8+8*f;cpacket=max(cpacket,packet)",
+      "new": "packet=((72*f+44*m+7)//8)*8+8*f;cpacket=max(cpacket,packet)\n        csorting=max(csorting,12*m+196)"
+    },
+    {
+      "old": "total=2*cpacket+cscratch+max(cshared,bshared)+bhost+bdevice",
+      "new": "total=2*cpacket+cscratch+max(cshared,bshared)+bhost+bdevice+csorting"
+    },
+    {
+      "old": "batch_host=bhost,batch_device=bdevice,batch_shared=bshared,device=limits",
+      "new": "batch_host=bhost,batch_device=bdevice,batch_shared=bshared,sorting=csorting,device=limits"
+    },
+    {
+      "old": "W/\"frontier_reader.dll\"",
+      "new": "W/\"frontier_fast.dll\""
+    },
+    {
+      "old": "d.frontier_memory.argtypes=[c.POINTER(c.c_uint64)]",
+      "new": "d.frontier_components_batch.argtypes=[c.c_int,c.c_int,c.POINTER(c.c_uint32),c.POINTER(c.c_uint32),c.POINTER(c.c_uint32),c.c_int,c.POINTER(c.c_uint64),c.POINTER(Stats),c.POINTER(c.c_uint32),c.c_uint32,c.POINTER(c.c_uint64),c.POINTER(c.c_float)]\n        d.frontier_memory.argtypes=[c.POINTER(c.c_uint64)]"
+    },
+    {
+      "old": "def eval(self,args):",
+      "new": "def eval(self,args,ordered=False):"
+    },
+    {
+      "old": "stats=(Stats*f)()\n        start=",
+      "new": "stats=(Stats*f)();m=int(o[f]);t=(c.c_float*6)();permutation=(c.c_uint32*max(1,m))();sorting=c.c_uint64()\n        start="
+    },
+    {
+      "old": "rc=self.dll.frontier_batch(n,f,o,p,q,1,j,stats,t)",
+      "new": "rc=self.dll.frontier_components_batch(n,f,o,p,q,1,j,stats,permutation,m,c.byref(sorting),t) if ordered else self.dll.frontier_batch(n,f,o,p,q,1,j,stats,t)"
+    },
+    {
+      "old": "self.checked(rc)\n        rows=",
+      "new": "self.checked(rc)\n        self.last_permutations=[list(permutation)[o[i]:o[i+1]] if ordered else list(range(o[i+1]-o[i])) for i in range(f)]\n        self.last_sorting_bytes=sorting.value\n        rows="
+    },
+    {
+      "old": "prep_ms=times[3],sync_ms=times[4]),rows",
+      "new": "prep_ms=times[3],sync_ms=times[4],ordering_ms=times[5]),rows"
+    },
+    {
+      "old": "\"frontier_run.py\",\"frontier_stats.py\",\"frontier_reader.cu\",\"frontier_reader.h\",\"frontier_reader.dll\"",
+      "new": "\"fast_run.py\",\"fast_stats.py\",\"frontier_fast.cu\",\"frontier_fast.h\",\"frontier_fast.dll\""
+    },
+    {
+      "old": "\"FRONTIER_ABI.json\",\"FRONTIER_BUILD.json\",\"FRONTIER_REVIEW.json\"",
+      "new": "\"FRONTIER_FAST_ABI.json\",\"FRONTIER_FAST_BUILD.json\",\"FAST_REVIEW.json\",\"FAST_METHOD_REVIEW.json\",\"frontier_run.py\",\"frontier_stats.py\",\"prepare_fast_harness.py\",\"FRONTIER_REVIEW.json\""
+    },
+    {
+      "old": "math.lcm(len(ids),8)//len(ids)",
+      "new": "math.lcm(len(ids),64)//len(ids)"
+    },
+    {
+      "old": "for batch in [1,4,8]:",
+      "new": "for batch in [8,32,64]:"
+    },
+    {
+      "old": "through stable component permutation (C)",
+      "new": "through compiled stable component permutation (C)"
+    },
+    {
+      "old": "try:values,t,stats=f.eval(b.prep([transformed]))",
+      "new": "try:values,t,stats=f.eval(b.prep([row]),ordered=(mode==\"components\"))"
+    },
+    {
+      "old": "if expected[\"expected\"]!=\"count\" or stats!=[expected[\"shape\"]]:",
+      "new": "if f.last_permutations!=[order]:raise ValueError(\"native permutation mismatch\")\n                    if expected[\"expected\"]!=\"count\" or stats!=[expected[\"shape\"]]:"
+    },
+    {
+      "old": "arranged=[by_component(r) for r in current]\n                        payload=[r[0] for r in arranged];perm=[r[1] for r in arranged]\n                        values,t,stats=f.eval(b.prep(payload))",
+      "new": "values,t,stats=f.eval(b.prep(current),ordered=True)\n                        perm=f.last_permutations"
+    },
+    {
+      "old": "self.last_permutations=[list(permutation)[o[i]:o[i+1]] if ordered else list(range(o[i+1]-o[i])) for i in range(f)]",
+      "new": "flat=list(permutation)\n        self.last_permutations=[flat[o[i]:o[i+1]] if ordered else list(range(o[i+1]-o[i])) for i in range(f)]"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+import TGLExt.AAlvoDoFechamentoComputacional
+import TGLExt.AAlvoDoFechamentoComputacional
+
+theorem tgl_v415_final_probe_control_positive : Function.Injective TGLExt.APonteAoTM2.codificaFormula := TGLExt.AAlvoDoFechamentoComputacional.codificaFormula_injetiva
+
+#print axioms tgl_v415_final_probe_control_positive

@@ -1,0 +1,4 @@
+export V415_AUTORIZACAO_ARQ='C:\IALD\Central de Patentes\work\cunhagens_13out\OPERADOR_25nov_a_bancada_passa_para_a_v415_depois_da_custodia_verbatim.txt'
+export V415_AUTORIZACAO_SHA256=b20517f01efe3be6fa257972da22817352aaa8fc70b39bc1845c5c06c40613f9
+export V415_EVENTO_DECISAO=1742
+export V415_EVENTO_DECISAO_HASH=11caffc759818118

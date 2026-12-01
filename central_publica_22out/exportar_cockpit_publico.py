@@ -8,6 +8,9 @@ Dados pessoais (a regra do operador: «segredo são dados pessoais, somente»): 
 credenciais são trocados por «[dado pessoal removido]» (visível, nunca em silêncio) e contados no relatório; um binário (PDF) cujo texto
 traga dado pessoal NÃO é publicado (o mapa aponta para uma nota). Fora do público, por desenho: login, usuários, auditoria, orquestração
 de contas e o app IALD (dados de terceiros).
+AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados I2.1 e I7.7): o convite do TestFlight também. O texto o traz como
+«[convite do TestFlight removido]» e o binário original de um documento cujo texto o traga fica fora, como o de dado pessoal (o texto
+mascarado fica), com motivo próprio (convite_testflight), sem o rótulo de dado pessoal.
 Uso: C:\\Python314\\python.exe exportar_cockpit_publico.py <pasta_de_saida>"""
 import json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
@@ -16,7 +19,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 BASE = "http://127.0.0.1:8765"
 OUT = Path(sys.argv[1])
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mascara_pii import MASK, PII, mascarar  # noqa: E402  (a máscara única, corrigida em 22/10: o @ de matriz do Python não é e-mail)
+from mascara_pii import MASK, MASK_CONVITE, PII, mascarar  # noqa: E402  (a máscara única, corrigida em 22/10: o @ de matriz do Python não é e-mail)
 FORA_DO_PUBLICO = ("/api/auth", "/api/users", "/api/audit", "/api/whoami", "/api/iald/orquestracao", "/api/iald-app", "/api/cloud-writes")
 
 
@@ -139,6 +142,11 @@ for p in pats:
         salvar(tu)
         txt = (OUT / mapa[tu]).read_text(encoding="utf-8") if tu in mapa else ""
         pii = {k for k, _ in PII if k != "credencial"} if MASK in txt else set()
+        # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados I2.1 e I7.7): a condição olhava só o marcador de dado pessoal, e um
+        # documento cujo texto trouxesse só o convite iria ao retrato com o PDF original inteiro. Agora o marcador do convite também omite o
+        # binário (o texto mascarado fica), com motivo próprio.
+        if MASK_CONVITE in txt:
+            pii.add("convite_testflight")
         salvar("/api/documents/%s/file" % did, (txt, pii))
     for r in ((det or {}).get("renders") or []):
         if r.get("id") is not None:
@@ -153,10 +161,16 @@ for p in pats:
         salvar("/api/patents/%s/code/file?path=%s" % (q(pid), q(final["path"])))
 for dev in ("acom", "tgl_tensor"):   # os dois dispositivos que rodam de verdade (FUNCTIONAL_DEVICES do frontend)
     salvar("/api/device/%s/info" % dev)
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achado CRITICO.8): a nota do marcador, a R7-3 ratificada pela gerência c1, entra
+# onde o público lê a explicação do «[dado pessoal removido]»; e a página diz que o original também fica fora quando o texto traz o convite.
+# Era: "...contém dado pessoal (por exemplo, CPF, telefone ou e-mail pessoal) e não é publicado. O texto dele, com o dado pessoal trocado
+# por «[dado pessoal removido]», está na aba «texto»."
+R7_3_NOTA_DO_MARCADOR = "Convites de teste do app da IALD (links do TestFlight) aparecem como <code>%s</code>." % MASK_CONVITE
 (OUT / "omitido_dado_pessoal.html").write_text(
     "<!doctype html><meta charset=utf-8><title>Omitido</title><body style='font-family:sans-serif;background:#0b0b10;color:#ddd;padding:2rem'>"
-    "<h1>Documento omitido</h1><p>Este documento original contém dado pessoal (por exemplo, CPF, telefone ou e-mail pessoal) e não é "
-    "publicado. O texto dele, com o dado pessoal trocado por «[dado pessoal removido]», está na aba «texto».</p></body>", encoding="utf-8")
+    "<h1>Documento omitido</h1><p>Este documento original contém dado pessoal (por exemplo, CPF, telefone ou e-mail pessoal) ou o convite "
+    "de teste do app (link do TestFlight) e não é publicado. O texto dele, com o dado pessoal trocado por «[dado pessoal removido]», está "
+    "na aba «texto».</p><p>" + R7_3_NOTA_DO_MARCADOR + "</p></body>", encoding="utf-8")
 (OUT / "api").mkdir(parents=True, exist_ok=True)
 (OUT / "api" / "_mapa.json").write_text(json.dumps(mapa, ensure_ascii=False), encoding="utf-8")
 rel = {"gerado_em": time.strftime("%Y-%m-%d %H:%M:%S"), "fonte": BASE + " (só GET)", "n_urls": len(mapa), "falhas": falhas[:50], "n_falhas": len(falhas),

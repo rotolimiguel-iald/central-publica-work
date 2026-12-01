@@ -1,0 +1,21 @@
+--- ar/src/receipt.js
++++ nova/src/receipt.js
+@@ -25,3 +25,9 @@
+ export function validPayload(payload) {
+-  if (!exact(payload, ['format', 'release', 'mode', 'issuedAt', 'publicKey', 'machineHash', 'stages', 'run']) ||
++  const fields = ['format', 'release', 'mode', 'issuedAt', 'publicKey', 'machineHash', 'stages', 'run'];
++  if (payload && Object.hasOwn(payload, 'verdicts')) {
++    fields.push('verdicts');
++    if (!exact(payload.verdicts, ['gate', 'fourDegrees']) ||
++        !Object.values(payload.verdicts).every(value => typeof value === 'string' && /^[A-Z0-9_]{1,512}$/.test(value))) return false;
++  }
++  if (!exact(payload, fields) ||
+       payload.format !== FORMAT || !modes.includes(payload.mode) ||
+@@ -75,5 +81,5 @@
+ 
+-export function draftReceipt(edition, publicKey, machineHash, stages, mode = 'conference', run = null) {
++export function draftReceipt(edition, publicKey, machineHash, stages, mode = 'conference', run = null, verdicts = null) {
+   return { format: FORMAT, release: releaseIdentity(edition), mode, issuedAt: new Date().toISOString(), publicKey,
+-    machineHash, stages, run };
++    machineHash, stages, run, ...(verdicts ? { verdicts } : {}) };
+ }

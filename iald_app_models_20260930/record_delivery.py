@@ -19,7 +19,7 @@ report={'at':now,'mobile_commit':commit,
  'ios':{'build':'4.1 (25)','id':'a96a9ea7-e28d-469d-9960-ff4ddfb8ddf2',
   'cloud_run':'8f0f51f0-098a-4675-88b6-6125dcc17e2a','cloud':'Processada com sucesso',
   'internal':'Em testes','internal_testers':1,'external':'Em testes','external_testers':6,
-  'physical':'User says Ainda vou testar','invite':'https://testflight.apple.com/join/A5XEdy1H'},
+  'physical':'User says Ainda vou testar','invite':'[convite do TestFlight removido]'},
  'android':android,'metrics':calls,
  'validation':{'transport_cases':16,'route_cases':9,'stream_math_checks':149,'dom_checks':65,
   'android_build':'assembleRelease + bundleRelease successful','ios_build':'Xcode Cloud successful',
@@ -46,7 +46,7 @@ note=f'''
 
 [REAL — verificação] 16 casos de transporte, 9 de rotas reais isoladas, 149 verificações SSE/TeX e 65 DOM passaram. Releases Android e iOS compilaram. Um teste controlado DeepSeek na UI autenticada confirmou autor, beta e nome do núcleo: primeiro texto {success['first_text_seconds']} s, total {success['elapsed_seconds']} s, saída {success['calls'][0]['output_tokens']} tokens, cache {success['calls'][0]['cached_tokens']} tokens, custo estimado US$ {success['calls'][0]['cost_estimate_usd']}. Não é benchmark de física ou custo sem cache. Há outro registro anterior failed_or_uncertain/ValueError, sem consumo conhecido, preservado e não repetido por esta verificação; sua causa não foi recuperada do registro. MiMo/Kimi têm testes de transporte simulados e conexão do stack existente, sem nova geração completa do app certificada nesta entrega.
 
-[REAL — distribuição] Commit mobile {commit}. Web instalada e conferida autenticada; iOS 4.1 (25), build a96a9ea7-e28d-469d-9960-ff4ddfb8ddf2, Cloud 8f0f51f0-098a-4675-88b6-6125dcc17e2a processada com sucesso; IALD Equipe (1) e IALD Piloto (6) vinculados e Em testes, notificação automática habilitada. Convite existente https://testflight.apple.com/join/A5XEdy1H. Android 4.1 (22), APK/AAB assinados, assets conferidos contra web; link autenticado {android['download']}, APK SHA256 {android['apk_sha256']} ({android['apk_bytes']} bytes). Google Play continua sem publicação nesta entrega: pendência anterior de cadastro/DUNS não resolvida. Vencimento exato TestFlight não exibido; registrar apenas observação 90 dias e data de checagem na administração, sem inventar data exata.
+[REAL — distribuição] Commit mobile {commit}. Web instalada e conferida autenticada; iOS 4.1 (25), build a96a9ea7-e28d-469d-9960-ff4ddfb8ddf2, Cloud 8f0f51f0-098a-4675-88b6-6125dcc17e2a processada com sucesso; IALD Equipe (1) e IALD Piloto (6) vinculados e Em testes, notificação automática habilitada. Convite existente [convite do TestFlight removido]. Android 4.1 (22), APK/AAB assinados, assets conferidos contra web; link autenticado {android['download']}, APK SHA256 {android['apk_sha256']} ({android['apk_bytes']} bytes). Google Play continua sem publicação nesta entrega: pendência anterior de cadastro/DUNS não resolvida. Vencimento exato TestFlight não exibido; registrar apenas observação 90 dias e data de checagem na administração, sem inventar data exata.
 
 [OPEN — físico] Operador respondeu “Ainda vou testar” após liberação da 25. Instalação/teste em iPhone/iPad/Android não confirmados. Avaliação comparativa de qualidade/custo deve usar perguntas equivalentes e conferir hashes/cobertura de memória; não atribuir ganho matemático só pela renderização. Evidências: {work}/delivery.json e live_evaluation.json.
 '''

@@ -1,0 +1,22 @@
+--- tools/custodia_g1/espelho.py.bak_v415_antes_da_nota_02_20261126_132702	2026-11-26 13:27:02.427540300 -0300
++++ tools/custodia_g1/espelho.py	2026-11-26 13:27:11.874608600 -0300
+@@ -548,6 +548,19 @@
+         if s.count(linha_nota) != 1:
+             raise Parar("a linha do parágrafo do status não está uma vez no bloco do ESTADO", [str(pn)])
+         s = s.replace(linha_nota, linha_nota + '    L.append("")\n    L.append(%s)\n' % repr(tn), 1)
++        # AO LADO (26/11/2026, claude-site-custodia; HANDOFF_v415_ADENDO_01_BN_B22.md da gerência c1, item 2): notas SEGUINTES ao lado do mesmo
++        # parágrafo, cada uma logo abaixo da anterior, lidas de decisoes\NOTA_AO_LADO_ESTADO_vNNN_<nn>.json em ordem (texto e sha256 conferidos,
++        # como a primeira). Sem esses arquivos, nada muda.
++        anterior = '    L.append(%s)\n' % repr(tn)
++        for pn2 in sorted((ctx.c.G1 / "decisoes").glob("NOTA_AO_LADO_ESTADO_%s_[0-9][0-9].json" % ctx.versao)):
++            dn2 = util.ler_json(pn2)
++            tn2 = dn2.get("texto") or ""
++            if dn2.get("versao") != ctx.versao or not tn2 or util.sha256_bytes(tn2.encode("utf-8")) != dn2.get("texto_sha256"):
++                raise Parar("a nota ao lado do ESTADO não confere (versão, texto ou sha256)", [str(pn2)])
++            if s.count(anterior) != 1:
++                raise Parar("a nota anterior não está uma vez no bloco do ESTADO", [str(pn2)])
++            s = s.replace(anterior, anterior + '    L.append("")\n    L.append(%s)\n' % repr(tn2), 1)
++            anterior = '    L.append(%s)\n' % repr(tn2)
+     # AO LADO (26/11/2026, claude-site-custodia; a mesma regra): uma nota ao lado de um item da errata, com o texto da gerência, verbatim, lida de
+     # decisoes\NOTA_AO_LADO_ERRATA_vNNN.json; entra logo abaixo da lista da errata, fora dela. Sem o arquivo, nada muda.
+     pe = ctx.c.G1 / "decisoes" / ("NOTA_AO_LADO_ERRATA_%s.json" % ctx.versao)

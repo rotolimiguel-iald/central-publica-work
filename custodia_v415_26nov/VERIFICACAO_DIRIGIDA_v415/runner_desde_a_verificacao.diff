@@ -1,0 +1,170 @@
+--- fronteira_tgl/runner/one_fronteira.py.bak_v78_antes_da_verificacao_20261126_145146	2026-11-26 14:51:46.705000400 -0300
++++ fronteira_tgl/runner/one_fronteira.py	2026-11-26 14:54:13.751923100 -0300
+@@ -484,6 +484,9 @@
+ result_hash LIDOS do selo um_absoluto_selo.json em runtime — ver o bloco pos-CUSTODY_DIR),
+ fail-closed selado (negative_probes por returncode).
+ VEREDITO de fechamento (lido da origem): TGL_QG_MODEL_FORMALLY_CLOSED__NATURE_TEST_COMPLETED_WITHIN_LOCAL_BULK_AT_AVAILABLE_SENSITIVITY__MORE_SENSITIVE_DATA_COULD_REVISE
++AO LADO (26/11/2026, runner v78; achado RC-01): desde a v415 o gate do selo e o do degrau da prova final (TGL_QG_FINAL_PROOF__BY_NATURE_AND_COMPUTATION_WITH_THE_READER__VALIDITY_NOT_CREDITATION), alcancado pelos dois caminhos que o programa calcula, o da natureza
++e o da computacao com o leitor; o degrau existe por decisao do operador de 24/11/2026; o veredito acima e o dos quatro degraus, que fica ao lado, sem mudanca;
++e validade, nao creditacao. A frase logo abaixo («o gate NAO se moveu») e da v198 e vale para a v198.
+ (a raiz v134 e' prefixo EXATO: o gate NAO se moveu, passou a DECLARAR O PROPRIO ALCANCE) — o modelo FORMAL + a fisica de escopo CONCRETO + o teste da natureza (nao-falsificado com poder);
+ NAO e' QG confirmada. NOVO na v135: a ARQUITETURA MATEMATICA INTERNA FECHA [KNOWN-COMPOSED] — a WedgeNet
+ AQFT construida em kernel (axiomas limpos) + a testemunha completa por composicao de teoremas publicados.
+@@ -4363,12 +4366,15 @@
+         except (OSError, ValueError):
+             return {}
+     sl = _j(custody_dir / "um_absoluto_selo.json")
+-    ref = _j(custody_dir / "CUSTODY_MANIFEST.json").get("fatos_custodia") or {}
+-    pf = custody_dir / (ref.get("arquivo") or "FATOS_CUSTODIA.json")
++    _man = _j(custody_dir / "CUSTODY_MANIFEST.json")
++    ref = (_man.get("fatos_custodia") if isinstance(_man, dict) else None) or {}
++    ref = ref if isinstance(ref, dict) else {}                        # AO LADO (RC-07): campo malformado vira vazio
++    pf = custody_dir / str(ref.get("arquivo") or "FATOS_CUSTODIA.json")
+     try:
+         fat = _j(pf) if (ref.get("sha256") and hashlib.sha256(pf.read_bytes()).hexdigest() == ref.get("sha256")) else {}
+     except OSError:
+         fat = {}
++    fat = fat if isinstance(fat, dict) else {}
+     ant = str(fat.get("anterior") or "")
+     sl_ant = _j(custody_dir.parent / ("um_unificado_" + ant) / "um_absoluto_selo.json") if re.fullmatch(r"v\d{3}", ant) else {}
+     return sl, fat, sl_ant
+@@ -4376,10 +4382,11 @@
+ 
+ def _gate_do_cofre_avaliar(sl, fat, sl_ant):
+     """Puro: o gate do selo no degrau da prova final e' aceito ou nao, e por que."""
+-    sl, fat, sl_ant = sl or {}, fat or {}, sl_ant or {}
++    # AO LADO (26/11/2026, runner v78; achado RC-07): JSON legivel mas malformado (lista, string) reprova a pedra, nunca derruba o runner
++    sl, fat, sl_ant = (x if isinstance(x, dict) else {} for x in (sl, fat, sl_ant))
+     g, g4 = str(sl.get("qg_closure_verdict") or ""), str(sl.get("qg_closure_verdict_four_degrees") or "")
+     fps = sorted(k for k in sl if re.fullmatch(r"final_proof_v\d+", str(k)))
+-    prova = bool(fps) and all((sl.get(k) or {}).get("all_verified") is True for k in fps)
++    prova = bool(fps) and all(isinstance(sl.get(k), dict) and sl[k].get("all_verified") is True for k in fps)
+     autorizado = bool(fat.get("gate_movido_por_decisao") is True)
+     herdado = bool(g and str(sl_ant.get("qg_closure_verdict") or "") == g)
+     aceito = bool(g and g4 and g != g4 and prova and (autorizado or herdado))
+@@ -4387,6 +4394,15 @@
+             "autorizado_nesta_custodia": autorizado, "igual_ao_do_cofre_anterior": herdado}
+ 
+ 
++def _gate_do_cofre(custody_dir):
++    """AO LADO (26/11/2026, runner v78; achado RC-07): ler e avaliar sem derrubar o runner; o erro vira «nao aceito», dito no campo erro."""
++    try:
++        return _gate_do_cofre_avaliar(*_gate_do_cofre_ler(custody_dir))
++    except Exception as e:  # noqa: BLE001
++        return {"aceito": False, "gate": "", "quatro_degraus": "", "prova_final": [], "prova_final_verificada": False,
++                "autorizado_nesta_custodia": False, "igual_ao_do_cofre_anterior": False, "erro": repr(e)}
++
++
+ def _medir_v368_arco_v358_v368():
+     """v47 (v368): o arco v358->v368 lido do cofre por pino (CUSTODY_DIR), nunca literal; com DOIS CETICOS por injecao.
+     (a) registro de vereditos no artigo: PT == EN == 262 (medido em 19/09) e os 242 nomes da v357 presentes com o MESMO veredito;
+@@ -4417,7 +4433,7 @@
+     # final pelos dois caminhos que o programa calcula; o degrau existe por decisao do operador de 24/11
+     # (work\custodia_G1\decisoes\GATE_MOVIDO_v415.json, conferida no C3 com as quatro condicoes do handoff); o literal de qg_closure mudou so
+     # no estado corrente. O gate do cofre e' lido e avaliado por _gate_do_cofre_ler/_gate_do_cofre_avaliar (acima desta funcao).
+-    _gc = _gate_do_cofre_avaliar(*_gate_do_cofre_ler(CUSTODY_DIR))
++    _gc = _gate_do_cofre(CUSTODY_DIR)                                 # AO LADO (RC-07): sem derrubar o runner
+     _g, _g4, _gate_movido = _gc["gate"], _gc["quatro_degraus"], _gc["aceito"]
+ 
+     def _qg_movido_ok(k, rpt):
+@@ -4526,7 +4542,8 @@
+                           "que a tensao do D1 seja falsificacao ou confirmacao",
+                           "que a inversao do Nome seja descricao do artefato (e' DECISAO do operador, [INPUT/ONTO])",
+                           "que o setor do eletron esteja construido (a obstrucao espinorial e' tipada; o setor segue ABERTO)",
+-                          "qualquer veredito fisico (physical_verdict_allowed=False; gate INALTERADO)"],
++                          ("qualquer veredito fisico (physical_verdict_allowed=False); esta pedra nao move o gate: o gate do selo esta no degrau da prova final, com os quatro degraus ao lado"
++                           if _gate_movido else "qualquer veredito fisico (physical_verdict_allowed=False; gate INALTERADO)")],   # AO LADO (RC-06)
+         "pass": ok,
+     })
+     return out
+@@ -6603,16 +6620,25 @@
+         #                           and n_arquivos_formais > 0 and fsh_ok
+         #                           and isinstance(escritos, int) and isinstance(inalterados, int)
+         #                           and (escritos + inalterados) == n_materializaveis)
++        # ERRATA AO LADO da nota acima (26/11/2026, runner v78, claude-site-custodia; achado RC-05 da verificação independente, não refutado, e a
++        # regra da gerência c1): a premissa estava errada. O lake-manifest.json já vinha embutido na v412 e na v413; a soma «n-1» batia porque o
++        # manifesto trazia um resíduo NÃO embutido (_check_damming.lean), que saiu na v415. A conta limpa é a do próprio programa: o rito
++        # (materialize_embedded_kernel) escreve exatamente _EMBEDDED_KERNEL_FILES; logo escritos + inalterados = as chaves do um.py do cofre que
++        # estão no manifesto (medido: v412 1919, v413 1940, v415 2027, igual à soma do stdout nas três). A linha intermediária de hoje, intacta:
++        #     kernel_lido_ok = bool(... and ((escritos + inalterados) == n_materializaveis or _pasta_vazia_ok))
+         try:
+             _um_cofre = (CUSTODY_DIR / "um.py").read_text(encoding="utf-8", errors="replace")
+         except OSError:
+             _um_cofre = ""
+-        _lake_embutido = bool(_nao_embutidos and re.search(r"^\s*\"lake-manifest\.json\":\s*\n\s*r'''", _um_cofre, re.M))
+-        _pasta_vazia_ok = bool(_lake_embutido and isinstance(escritos, int) and inalterados == 0 and escritos == n_arquivos_formais)
++        _embutidos = set(re.findall(r"^\s*['\"]([^'\"\n]+)['\"]\s*:", _um_cofre, re.M)) & set(_kmf)
++        n_embutidos = len(_embutidos)
++        _fora_do_um = sorted(set(_kmf) - _embutidos)
++        _pasta_vazia_ok = bool(isinstance(escritos, int) and isinstance(inalterados, int) and n_embutidos > 0 and inalterados == 0
++                               and escritos == n_embutidos)
+         kernel_lido_ok = bool(station_presente and len(station_sha256) == 64
+                               and n_arquivos_formais > 0 and fsh_ok
+                               and isinstance(escritos, int) and isinstance(inalterados, int)
+-                              and ((escritos + inalterados) == n_materializaveis or _pasta_vazia_ok))
++                              and n_embutidos > 0 and (escritos + inalterados) == n_embutidos)
+     selo_ok = bool(pin_ok and result_ok and ts_ok and selftest_ok and gate_ok
+                    and manifesto_cruzado and contagem_coerente
+                    and mismatches_manifesto == 0 and kernel_lido_ok)
+@@ -6680,7 +6706,11 @@
+             "arquivos_formais_no_manifesto": n_arquivos_formais,
+             "formal_source_hash_identico_ao_selado": fsh_ok,
+             "kernel_materializado_coerente": kernel_lido_ok,                 # AO LADO (runner v78): a condicao que faltava na saida
+-            "pasta_vazia_com_lake_manifest_embutido": _pasta_vazia_ok, "ok": selo_ok},
++            "pasta_vazia_com_lake_manifest_embutido": _pasta_vazia_ok,
++            "arquivos_embutidos_no_um_py_do_cofre": (n_embutidos if not (escritos is None and _ausencia_declarada) else None),   # AO LADO (RC-05)
++            "manifesto_fora_do_um_py": (_fora_do_um if not (escritos is None and _ausencia_declarada) else None),
++            "gate_inalterado_e_autocomparacao": "o gate lido e o pinado deste mesmo selo (repinado no C6); nao diz que o gate nao mudou desde a versao anterior",  # RC-06
++            "ok": selo_ok},
+         "kernel_materializado": {"escritos": escritos, "inalterados": inalterados,
+                                  "fonte": "rodada_v206_stdout.txt (custodia; LIDO do arquivo em runtime)"},
+         "cirurgia_aditiva": _medir_aditividade_v169_v170(),
+@@ -6916,9 +6946,11 @@
+     #     gate_raiz_preservada = bool(gate_lido.startswith(GATE_VERDICT_ROOT))
+     # desde a v415 o gate do selo pode estar no degrau da prova final (_gate_do_cofre_avaliar, acima de _medir_v368_arco_v358_v368); entao a
+     # raiz v134 tem de ser prefixo EXATO do veredito dos quatro degraus, que fica ao lado, sem mudanca, e o gate lido tem de ser o aceito.
+-    _gc = _gate_do_cofre_avaliar(*_gate_do_cofre_ler(CUSTODY_DIR))
+-    gate_raiz_preservada = bool(gate_lido.startswith(GATE_VERDICT_ROOT)
+-                                or (_gc["aceito"] and gate_lido == _gc["gate"] and _gc["quatro_degraus"].startswith(GATE_VERDICT_ROOT)))
++    _gc = _gate_do_cofre(CUSTODY_DIR)                                 # AO LADO (RC-07): sem derrubar o runner
++    # AO LADO (26/11/2026, achado RC-06): as duas leituras ficam em chaves separadas; a chave antiga volta a dizer só o literal
++    gate_raiz_literal = bool(gate_lido.startswith(GATE_VERDICT_ROOT))
++    gate_raiz_nos_quatro_degraus = bool(_gc["aceito"] and gate_lido == _gc["gate"] and _gc["quatro_degraus"].startswith(GATE_VERDICT_ROOT))
++    gate_raiz_preservada = bool(gate_raiz_literal or gate_raiz_nos_quatro_degraus)
+     try:
+         _cm = json.loads((CUSTODY_DIR / "CUSTODY_MANIFEST.json").read_text(encoding="utf-8"))
+     except (OSError, ValueError):
+@@ -7021,7 +7053,8 @@
+         "selo_v198_conferido": {
+             "pin_ok": pin_ok, "result_hash_ok": result_ok, "timestamp_ok": ts_ok,
+             "selftest_passou": selftest_ok, "gate_lido": gate_lido, "gate_igual_ao_pinado": gate_ok,
+-            "gate_raiz_v134_preservada_como_prefixo": gate_raiz_preservada,
++            "gate_raiz_v134_preservada_como_prefixo": gate_raiz_literal,
++            "gate_raiz_v134_preservada_nos_quatro_degraus_ao_lado": gate_raiz_nos_quatro_degraus,   # AO LADO (RC-06): o selo_ok aceita uma ou outra
+             "gate_quatro_degraus_ao_lado": _gc["quatro_degraus"], "gate_no_degrau_da_prova_final_aceito": _gc["aceito"],   # AO LADO (runner v78)
+             "manifesto_cruzado": manifesto_cruzado,
+             "n_artefatos_manifesto": n_artefatos_manifesto,
+@@ -8664,7 +8697,10 @@
+                     and v28_pass and v29_pass and v30_pass and v31_pass and v32_pass and v33_pass and v34_pass and v35_pass and v36_pass and v37_pass and v38_pass and v39_pass and v40_pass and v41_pass and v42_pass and v43_pass and v44_pass and v45_pass and v46_pass and v47_pass and v48_pass and v49_pass and v50_pass and v51_pass and v52_pass and v53_pass and v54_pass and v55_pass and v56_pass and v57_pass and v58_pass and v59_pass and v60_pass and v61_pass and v62_pass)
+     if all_pass:
+         verdict = ("FRONTEIRA_SINCRONIZADA_V415"
+-                   "__V415_A_V414_INTEIRA_A_DESCIDA_O_PROCESSO_DA_LUZ_E_A_SEGUNDA_VIA_DA_VERIFICACAO_NA_MAQUINA_PADRAO__COFRE_V415_CONTRA_O_V413_PELO_NOME__7_BLOCOS_NOVOS_VERIFICADOS_NENHUM_MOVE_O_GATE__1358_BANDEIRAS__ESCADA_19856_DE_19856_BANDEIRAS__KERNEL_2027_46850_NO_TRIO__SEMANTICA_DECLARADA_SEM_REVISAO__REGISTRO_446_COM_OS_439_DA_V413_E_8_MUDADOS_DITOS__DOIS_CETICOS__GATE_INALTERADO"
++                   # AO LADO (26/11/2026, runner v78, claude-site-custodia; achados C14-01/V415-P01/TX-02/RC-01 da verificacao independente; redacao
++                   # ratificada pela gerencia c1): o segmento V415 dizia NENHUM_MOVE_O_GATE, SEMANTICA_DECLARADA_SEM_REVISAO e GATE_INALTERADO; a linha antiga:
++                   # "__V415_A_V414_INTEIRA_A_DESCIDA_O_PROCESSO_DA_LUZ_E_A_SEGUNDA_VIA_DA_VERIFICACAO_NA_MAQUINA_PADRAO__COFRE_V415_CONTRA_O_V413_PELO_NOME__7_BLOCOS_NOVOS_VERIFICADOS_NENHUM_MOVE_O_GATE__1358_BANDEIRAS__ESCADA_19856_DE_19856_BANDEIRAS__KERNEL_2027_46850_NO_TRIO__SEMANTICA_DECLARADA_SEM_REVISAO__REGISTRO_446_COM_OS_439_DA_V413_E_8_MUDADOS_DITOS__DOIS_CETICOS__GATE_INALTERADO"
++                   "__V415_A_V414_INTEIRA_A_DESCIDA_O_PROCESSO_DA_LUZ_E_A_SEGUNDA_VIA_DA_VERIFICACAO_NA_MAQUINA_PADRAO__COFRE_V415_CONTRA_O_V413_PELO_NOME__7_BLOCOS_NOVOS_VERIFICADOS__1358_BANDEIRAS__ESCADA_19856_DE_19856_BANDEIRAS__KERNEL_2027_46850_NO_TRIO__SEMANTICA_REVISADA_REV1_PELA_GERENCIA_C1__REGISTRO_446_COM_OS_439_DA_V413_E_8_MUDADOS_DITOS__DOIS_CETICOS__O_GATE_ALCANCOU_O_DEGRAU_DA_PROVA_FINAL_PELOS_DOIS_CAMINHOS__QUATRO_DEGRAUS_AO_LADO_SEM_MUDANCA"
+                    "__V413"
+                    "__V413_A_PONTE_DE_COOK_LEVIN_A_FRONTEIRA_DOS_TRES_LITERAIS_O_OPERADOR_DE_CONSCIENCIA_E_A_IDENTIDADE_PRESERVADA__COFRE_V413_CONTRA_O_V412_PELO_NOME__6_BLOCOS_NOVOS_VERIFICADOS_NENHUM_MOVE_O_GATE__712_BANDEIRAS__ESCADA_18498_DE_18498_BANDEIRAS__KERNEL_1941_44676_NO_TRIO__SEMANTICA_DECLARADA_SEM_REVISAO__REGISTRO_439_COM_OS_433_DA_V412_E_5_MUDADOS_DITOS__DOIS_CETICOS__GATE_INALTERADO"
+                    "__V412"
+@@ -8788,7 +8824,10 @@
+                    "__HERDA_V148_O_COCICLO_VIVO_E1_E12_SOMBRA_VERDE_E_V144_O_RESGATE_DO_OBSERVADOR_PEDRA_100"
+                    "__HERDA_V141_A_MASSA_DO_NEUTRINO_NOT_FALSIFIED_POWERED_E_V134_O_TESTE_DA_NATUREZA"
+                    "__HERDA_INTEGRAL_O_V135_WEDGENET_AQFT_KNOWN_COMPOSED_ARQUITETURA_MATEMATICA_INTERNA_FECHADA"
+-                   "__SEAL_UNMOVED_GATE_INALTERADO__NAO_E_QG_CONFIRMADA"
++                   # AO LADO (26/11/2026, runner v78; redacao ratificada pela gerencia c1): com o gate aceito no degrau da prova final, a cauda diz o que e
++                   # verdade em qualquer versao (o runner nao move o gate); sem ele, a de antes, intacta: "__SEAL_UNMOVED_GATE_INALTERADO__NAO_E_QG_CONFIRMADA"
++                   + ("__SEAL_UNMOVED__O_RUNNER_NAO_MOVE_O_GATE__NAO_E_QG_CONFIRMADA" if _gate_do_cofre(CUSTODY_DIR)["aceito"]
++                      else "__SEAL_UNMOVED_GATE_INALTERADO__NAO_E_QG_CONFIRMADA") +
+                    "__NOT_FALSIFIED_NAO_E_CONFIRMED_CANAL_UNILATERAL__INCONCLUSIVE_E_A_RECUSA_QUE_PROVA_O_FAIL_CLOSED"
+                    "__ESTATICA_PLENA_FULL_TGL_FULL_STATIC_FALSE_ETERNO_V61__O_NUMERO_CORRIGE_A_FRASE")
+     elif v1_pass and v3_pass and v4_pass and not custody["pass"]:

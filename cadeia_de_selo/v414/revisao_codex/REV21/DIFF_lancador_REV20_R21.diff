@@ -1,0 +1,85 @@
+--- REV20
++++ R21
+@@ -64,14 +64,18 @@
+ 
+ def trusted_exe(name):
+     """The absolute path of a helper, found only in the absolute PATH directories: never the current folder, the launcher's
+-    folder, the run folder or a relative PATH entry. None when absent."""
+-    skip = {os.path.normcase(os.path.abspath(p)) for p in (os.getcwd(), HERE, RUN)}
++    folder, the run folder or a relative PATH entry. The folders are compared by their resolved real paths, so a link or a
++    junction that leads to one of them is excluded too, and so is a helper whose resolved file lies in one of them. None
++    when absent."""
++    def real(p_):
++        return os.path.normcase(os.path.realpath(p_))
++    skip = {real(p_) for p_ in (os.getcwd(), HERE, RUN)}
+     for d in os.environ.get("PATH", "").split(os.pathsep):
+         d = d.strip().strip('"')
+-        if not d or not os.path.isabs(d) or os.path.normcase(os.path.abspath(d)) in skip:
++        if not d or not os.path.isabs(d) or real(d) in skip:
+             continue
+         p = os.path.join(d, name + ".exe")
+-        if os.path.isfile(p):
++        if os.path.isfile(p) and os.path.dirname(real(p)) not in skip:
+             return os.path.abspath(p)
+     return None
+ 
+@@ -873,8 +877,9 @@
+     ceil_lock = threading.Lock()
+ 
+     def ceiling_reached():
+-        """The 48 h ceiling on the monotonic clock, from the start of the program to the end of its output (to now, while the
+-        output lasts): checked at the top of every cycle of the watch, in any state, and again at the closing; marked once."""
++        """The 48 h ceiling on the monotonic clock, from before the release of the One to the end of the output (to now, while
++        the output lasts): at the top of every cycle of the watch, in any state, at the admission of a new stop of the server,
++        and again at the closing; marked once. The reader stamps the end of the output under the same lock."""
+         with ceil_lock:
+             if ceil["t0"] is None or ceil["marked"]:
+                 return False
+@@ -1039,12 +1044,16 @@
+                             terminal("port 8081 unreadable three times during the run")
+                             trigger = "port unreadable during the run"
+                         elif lis_:
++                            stopped = None
+                             with ctl:
+                                 if state["closing"]:
+                                     return
+-                                log("the server came back during the run: stopping it again (same executable, new pid)")
+-                                stopped = stop_server(require_pid=False, budget=600)   # without the observed identity: a refusal
+-                            if not stopped:
++                                if ceiling_reached() or ceil["marked"]:   # again at the admission of a new stop: none after the ceiling
++                                    trigger = "the %d s ceiling was reached" % CEILING_S
++                                else:
++                                    log("the server came back during the run: stopping it again (same executable, new pid)")
++                                    stopped = stop_server(require_pid=False, budget=600)   # without the observed identity: a refusal
++                            if trigger is None and not stopped:
+                                 terminal("restop refused")
+                                 trigger = "restop refused"
+                     if trigger is None and time.monotonic() - last["t"] > STALL_S:
+@@ -1063,14 +1072,15 @@
+         watcher = threading.Thread(target=watch, daemon=True)
+         watcher.start()
+         h, i, last_byte = hashlib.sha256(), 0, b"\n"
+-        eof_t = None
+         while True:
+             reader["waiting"] = True
+             line = proc.stdout.readline()
+-            got_at = time.monotonic()
+-            reader["waiting"] = False
++            with ceil_lock:             # stamped and published under the lock of the ceiling decision: they never cross
++                got_at = time.monotonic()
++                reader["waiting"] = False
++                if not line:
++                    state["eof_at"] = got_at    # the end of the output, as the read returns it
+             if not line:
+-                eof_t = got_at          # the end of the output, timed as the read returns it, before any lock
+                 break
+             i += 1
+             last["t"] = time.monotonic()
+@@ -1081,7 +1091,6 @@
+             times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(line)}) + "\n")
+             times.flush()
+         with eof_lock:
+-            state["eof_at"] = eof_t
+             state["eof"] = True
+         code = proc.wait()
+         left = job_active(job)

@@ -1,0 +1,274 @@
+--- REV17
++++ R18
+@@ -31,7 +31,16 @@
+ import uuid
+ from ctypes import wintypes
+ 
+-sys.stdout.reconfigure(encoding="utf-8")
++
++
++def console_utf8():
++    """Only in the detached launcher (its console is a file) or in a direct call: the caller's inherited console is never touched."""
++    try:
++        sys.stdout.reconfigure(encoding="utf-8")
++    except Exception:
++        pass
++
++
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ RUN = r"C:\t\k414c\rodada"
+ CAND = r"C:\t\k414c\candidato_r10\um.py"      # R11 changed only the launch chain; the program is the R10 bytes
+@@ -48,9 +57,31 @@
+ MARKED = {}
+ TEX = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós\um_absoluto_pt.tex"   # read only: the preamble for the probe
+ MIN_FREE_VRAM_MIB = 27000
++POWERSHELL = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")   # never resolved by name
++HELPERS = ("pdflatex", "nvidia-smi")
++
++
++def trusted_exe(name):
++    """The absolute path of a helper, found only in the absolute PATH directories: never the current folder, the launcher's
++    folder, the run folder or a relative PATH entry. None when absent."""
++    skip = {os.path.normcase(os.path.abspath(p)) for p in (os.getcwd(), HERE, RUN)}
++    for d in os.environ.get("PATH", "").split(os.pathsep):
++        d = d.strip().strip('"')
++        if not d or not os.path.isabs(d) or os.path.normcase(os.path.abspath(d)) in skip:
++            continue
++        p = os.path.join(d, name + ".exe")
++        if os.path.isfile(p):
++            return os.path.abspath(p)
++    return None
++
++
++def helper_homonyms():
++    """Homonyms of the helpers where the program, run from the run folder with this Python, would find them before PATH."""
++    return [p for d in (RUN, os.path.dirname(os.path.abspath(sys.executable))) for n in HELPERS
++            for p in [os.path.join(d, n + ".exe")] if os.path.exists(p)]
+ PARENT_GRACE_S = 30            # the program exited and its output is still held: after this, the holders are ended (code 23)
+-HELD_AFTER_END_S = 120         # after a confirmed end of the job, the output still held this long is terminal (19, residue b)
+-HELD_OUTSIDE_QUIET_S = 120     # the job empty, no EOF and no line read for this long: the output is held outside the job (19)
++HELD_AFTER_END_S = 120         # after a confirmed end of the job, the reader waiting this long on the pipe is terminal (19, residue b)
++HELD_OUTSIDE_QUIET_S = 120     # the job empty, the reader waiting this long on the pipe with no line and no end: held outside (19)
+ _LOCK_FH = []                  # the run-folder lock, held until this process exits
+ 
+ 
+@@ -143,7 +174,7 @@
+ def ps(cmd, timeout=120):
+     """One PowerShell call; a timeout or an OS error is a failed reading (rc 1, 'ERRO'), never an exception for the caller."""
+     try:
+-        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, timeout=timeout)
++        r = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, timeout=timeout)
+     except (subprocess.TimeoutExpired, OSError):
+         return 1, "ERRO"
+     return r.returncode, r.stdout.decode("utf-8", "replace").strip()
+@@ -320,7 +351,7 @@
+ 
+ def run_stop_script():
+     """The house stop script, confined to its own job, without pipes, with a 180 s limit: (exit code or None, ended)."""
+-    return run_in_job(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
++    return run_in_job([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
+                       os.path.dirname(STOP), 180)
+ 
+ 
+@@ -419,8 +450,11 @@
+ def tex_options():
+     """The candidate's own offline options for MiKTeX, identified by the engine's version output; None when the engine
+     cannot be identified (the preflight then fails, as the candidate does offline)."""
+-    try:
+-        r = subprocess.run(["pdflatex", "--version"], capture_output=True, timeout=30)
++    exe = trusted_exe("pdflatex")
++    if exe is None:
++        return None
++    try:
++        r = subprocess.run([exe, "--version"], capture_output=True, timeout=30)
+     except (subprocess.TimeoutExpired, OSError):
+         return None
+     out = (r.stdout + r.stderr).lower()
+@@ -430,8 +464,8 @@
+ 
+ 
+ def tex_cmd(name):
+-    opts = tex_options()
+-    return None if opts is None else ["pdflatex"] + opts + ["-interaction=nonstopmode", "-halt-on-error", name]
++    exe, opts = trusted_exe("pdflatex"), tex_options()
++    return None if exe is None or opts is None else [exe] + opts + ["-interaction=nonstopmode", "-halt-on-error", name]
+ 
+ 
+ def tex_works():
+@@ -572,6 +606,7 @@
+     env[DETACH_ENV] = "1"
+     args = list(sys.argv[1:])
+     for i, a_ in enumerate(args):          # the request path, as the caller meant it, made absolute in the caller's directory
++                                           # (the detached launcher then runs in its own folder: executables are never looked up in the caller's)
+         if a_ == "--revisao" and i + 1 < len(args):
+             args[i + 1] = os.path.abspath(args[i + 1])
+         elif a_.startswith("--revisao="):
+@@ -579,7 +614,7 @@
+     try:
+         with open(out, "ab") as f:
+             p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
+-                                 stdout=f, stderr=subprocess.STDOUT, cwd=os.getcwd(), env=env, creationflags=flags, close_fds=True)
++                                 stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
+     except Exception as e:
+         log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
+         return 27
+@@ -594,6 +629,7 @@
+     internal failure: code 21, with its line in the launcher's log and no run record. A refusal keeps its code."""
+     if DETACH and os.environ.get(DETACH_ENV) != "1":
+         return relaunch_detached()
++    console_utf8()
+     try:
+         return _main()
+     except SystemExit:
+@@ -738,8 +774,10 @@
+     probe = inputs_probe()
+     if probe is None or probe[1] or probe[0] < want_n:
+         refuse(9, "the program's own check of its pinned inputs does not pass: %r" % (probe if probe is None else (probe[0], probe[1][:10]),))
+-    if not shutil.which("pdflatex"):
+-        refuse(11, "pdflatex absent")
++    if helper_homonyms():
++        refuse(11, "a homonym of a helper sits where the program would find it before PATH: %r" % (helper_homonyms(),))
++    if not trusted_exe("pdflatex"):
++        refuse(11, "pdflatex absent from the absolute PATH directories")
+     if not tex_works() or not article_compiles():
+         refuse(11, "pdflatex does not compile the article inside a job with the run's limits (preamble, then both passes of the sealed article)")
+     if run_in_job([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"], HERE, 300)[0] != 0:
+@@ -836,7 +874,10 @@
+         if listening() is not False or servers() != 0:
+             refuse(15, "the server did not stop; nothing is swept by name")
+         try:
+-            q = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, timeout=60)
++            nv = trusted_exe("nvidia-smi")
++            if nv is None:
++                raise OSError("nvidia-smi absent from the absolute PATH directories")
++            q = subprocess.run([nv, "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, timeout=60)
+             if q.returncode != 0:
+                 raise OSError("nvidia-smi returned %d" % q.returncode)
+             free = int(q.stdout.decode().strip().split("\n")[0])
+@@ -870,8 +911,9 @@
+         proc.stdin.write(b"1\n")        # the One, only after the program is inside the job
+         proc.stdin.close()
+         log("run %s started pid=%d candidate=%s free=%d MiB" % (run_id, proc.pid, s[:16], free))
+-        t0 = time.time()
++        t0 = time.monotonic()
+         last = {"t": t0}
++        reader = {"waiting": False}     # True only while the reader is blocked in readline on the program's pipe
+ 
+         def watch():
+             """Every 60 s (plus the time of its queries): the program's own exit, observed apart from the end of its output;
+@@ -879,42 +921,52 @@
+             for PARENT_GRACE_S: the holders in the job are ended (code 23). An unreadable port, an exception, a refused restop
+             (under the server control, never after the closing began), no progress or the ceiling are terminal (19): the whole
+             tree is ended through the job. An end that is not confirmed is tried again every cycle. After a confirmed end only
+-            the held output is watched: the program gone, the job empty and the output still held is terminal (19)."""
++            the held output is watched: the program gone, the job empty and the output still held is terminal (19).
++            Held output is diagnosed by one rule, before and after a confirmed end: the reader waiting on the program's pipe,
++            with no line and no end, for longer than the interval (monotonic); writing the log never counts."""
+             ending, ended = None, False
++
++            def waited_on_pipe(limit):
++                """Under eof_lock. True when the reader has waited on the pipe, with no line and no end, longer than limit."""
++                now_ = time.monotonic()
++                if state["eof"] or not reader["waiting"]:
++                    state["zero_since"] = None      # the end reached, or writing the log / the end not yet published
++                    return False
++                if state["zero_since"] is None or last["t"] >= state["zero_since"]:
++                    state["zero_since"] = now_      # waiting starts now, or the reader is still draining
++                    return False
++                return now_ - state["zero_since"] > limit
+             while not done.wait(60):
+                 trigger = None
+                 try:
+                     if ending is not None:
+                         if end_run(ending + " (again)"):
+                             ending, ended = None, True
+-                            state["ended_at"] = time.time()
++                            state["ended_at"] = time.monotonic()
+                         continue
+                     if proc.poll() is not None and not state["eof"]:
+                         if state["parent_gone_at"] is None:
+-                            state["parent_gone_at"] = time.time()
++                            state["parent_gone_at"] = time.monotonic()
+                         elif ended:
+                             with eof_lock:
+-                                if not state["eof"] and time.time() - state["ended_at"] > HELD_AFTER_END_S:
+-                                    terminal("the output is still held %d s after the end of the job was confirmed (residue b)" % HELD_AFTER_END_S)
++                                if waited_on_pipe(HELD_AFTER_END_S):
++                                    terminal("after the end of the job was confirmed, the reader waited %d s on the pipe with no line "
++                                             "and no end: the output is held (residue b)" % HELD_AFTER_END_S)
+                                     return
+-                        elif time.time() - state["parent_gone_at"] > PARENT_GRACE_S:
++                        elif time.monotonic() - state["parent_gone_at"] > PARENT_GRACE_S:
+                             with eof_lock:      # the decision and the reader's end of output never cross
++                                n = None if state["eof"] else job_active(job)
+                                 if state["eof"]:
+-                                    continue    # the reader reached the end: nothing is held
+-                                n = job_active(job)
+-                                if n == 0:      # nothing of the job is alive: the reader may still be draining what was written
+-                                    if state["zero_since"] is None:
+-                                        state["zero_since"] = time.time()
+-                                    elif last["t"] < state["zero_since"] and time.time() - state["zero_since"] > HELD_OUTSIDE_QUIET_S:
+-                                        terminal("the program exited, its job is empty, and no line came for %d s without the end of "
+-                                                 "its output: held outside its job (residue b)" % HELD_OUTSIDE_QUIET_S)
++                                    state["zero_since"] = None      # the reader reached the end: nothing is held
++                                elif n == 0:    # nothing of the job is alive: only a reader waiting on the pipe can show held output
++                                    if waited_on_pipe(HELD_OUTSIDE_QUIET_S):
++                                        terminal("the program exited, its job is empty, and the reader waited %d s on the pipe with no "
++                                                 "line and no end: held outside its job (residue b)" % HELD_OUTSIDE_QUIET_S)
+                                         return
+-                                    elif last["t"] >= state["zero_since"]:
+-                                        state["zero_since"] = time.time()   # the reader is still draining: the quiet interval starts again
+-                                    continue
+-                                state["zero_since"] = None
+-                                desc["left"] = n if n is not None else "ilegivel"
+-                                trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
++                                else:
++                                    state["zero_since"] = None
++                                    desc["left"] = n if n is not None else "ilegivel"
++                                    trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
+                     if ended:
+                         continue
+                     if trigger is None:
+@@ -938,7 +990,7 @@
+                             if not stopped:
+                                 terminal("restop refused")
+                                 trigger = "restop refused"
+-                    if trigger is None and (time.time() - last["t"] > STALL_S or time.time() - t0 > CEILING_S):
++                    if trigger is None and (time.monotonic() - last["t"] > STALL_S or time.monotonic() - t0 > CEILING_S):
+                         terminal("no progress for %d s, or the %d s ceiling reached" % (STALL_S, CEILING_S))   # a failure even if the program had exited 0
+                         trigger = "no progress or ceiling reached"
+                 except BaseException as e:
+@@ -947,16 +999,21 @@
+                 if trigger is not None:
+                     if end_run(trigger):
+                         ended = True
+-                        state["ended_at"] = time.time()
++                        state["ended_at"] = time.monotonic()
+                     else:
+                         ending = trigger
+ 
+         watcher = threading.Thread(target=watch, daemon=True)
+         watcher.start()
+         h, i, last_byte = hashlib.sha256(), 0, b"\n"
+-        for line in iter(proc.stdout.readline, b""):
++        while True:
++            reader["waiting"] = True
++            line = proc.stdout.readline()
++            reader["waiting"] = False
++            if not line:
++                break
+             i += 1
+-            last["t"] = time.time()
++            last["t"] = time.monotonic()
+             out.write(line)
+             out.flush()
+             h.update(line)
+@@ -985,7 +1042,7 @@
+         times.write(json.dumps({"fim": True, "linhas": i, "sha256_antes_do_trailer": h.hexdigest(),
+                                 "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+         times.close()
+-        rec.update({"rc": code, "segundos": round(time.time() - t0), "linhas": i})
++        rec.update({"rc": code, "segundos": round(time.monotonic() - t0), "linhas": i})
+         log("run ended rc=%d in %d s" % (code, rec["segundos"]))
+     except SystemExit as e:     # a refusal after the marker keeps its code, unless something terminal or internal happened
+         refused = e.code if isinstance(e.code, int) else None

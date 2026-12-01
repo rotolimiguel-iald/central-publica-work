@@ -1,0 +1,1 @@
+eu quero claro no readme também a central, porque a TGL nao é só teoria, é aplicaçao pratica, e a indexaçao à central e suas patentes também e um convite para teste source-avaiable

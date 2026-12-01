@@ -1,0 +1,26 @@
+--- REV10
++++ R11
+@@ -1,5 +1,6 @@
+ # -*- coding: utf-8 -*-
+-"""conferir_pos_rodada_v414.py -- the post-run checker (contract R2, section 3: frozen before the run). Exit 0 only if all checks hold."""
++"""conferir_pos_rodada_v414.py -- the post-run checker (contract R2, section 3: frozen before the run; R11: the launcher's
++effective code). Exit 0 only if all checks hold."""
+ import datetime
+ import hashlib
+ import importlib.util
+@@ -32,7 +33,14 @@
+ 
+ man = json.loads(rd(os.path.join(HERE, "CANDIDATO_v414.json")))
+ out = rd(os.path.join(RUN, "rodada_v414_stdout.txt")).decode("utf-8", "replace")
+-check("RITO_RC=0", out.rstrip().endswith("RITO_RC=0"))
++tail = out.rstrip("\r\n").splitlines()[-2:]
++check("RITO_RC=0 e LANCADOR_RC=0 nas duas ultimas linhas (o codigo efetivo, depois da vigilancia e da restauracao)",
++      tail == ["RITO_RC=0", "LANCADOR_RC=0"], tail)
++recs = sorted(n for n in os.listdir(HERE) if re.fullmatch(r"RODADA_v414_\d{8}_\d{6}\.json", n))
++last_rec = json.loads(rd(os.path.join(HERE, recs[-1]))) if recs else {}
++check("registro da rodada: este candidato, codigo final 0, sem falha terminal",
++      last_rec.get("candidato_sha256") == man["sha256"] and last_rec.get("rc_final_do_lancador") == 0 and last_rec.get("falha_terminal") == [],
++      {"registro": recs[-1] if recs else None, "rc_final": last_rec.get("rc_final_do_lancador")})
+ check("nenhum registro ou bloco caiu em AVISO de execucao", not re.search(r"AVISO: .{0,90}(nao rodaram|nao rodou|RUNTIME)", out),
+       re.findall(r"AVISO: .{0,160}", out)[:8])
+ sp = os.path.join(RUN, "um_absoluto_selo.json")

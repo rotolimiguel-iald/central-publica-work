@@ -1,0 +1,78 @@
+--- fronteira_tgl/runner/one_fronteira.py.bak_v78_antes_do_arco_c7_20261126_130235	2026-11-26 13:02:35.485173700 -0300
++++ fronteira_tgl/runner/one_fronteira.py	2026-11-26 13:03:46.239936300 -0300
+@@ -4372,6 +4372,32 @@
+     core = can.get("core") or {}
+     pat = _re.compile(r"^([a-z][a-z0-9_]{3,}) & ([A-Z][A-Z0-9_]{12,})", _re.M)
+     reg_pt, reg_en, reg357 = dict(pat.findall(pt)), dict(pat.findall(en)), dict(pat.findall(pt357))
++    # AO LADO (26/11/2026, runner v78, claude-site-custodia; esta pedra reprovou no C7 da v415): o gate da v415 alcancou o degrau da prova
++    # final, por decisao do operador de 24/11 (work\custodia_G1\decisoes\GATE_MOVIDO_v415.json, conferida no C3 com as quatro condicoes do
++    # handoff); o literal de qg_closure mudou so no estado corrente. Le-se do cofre: o selo (o gate e o veredito dos quatro degraus, que fica
++    # ao lado, sem mudanca), a prova final da versao verificada no selo e os FATOS_CUSTODIA pinados pelo CUSTODY_MANIFEST
++    # (gate_movido_por_decisao, que o C1 so escreve com a decisao autorizada). Validade, nao creditacao.
++    _vv = CUSTODY_DIR.name[len("um_unificado_"):] if CUSTODY_DIR.name.startswith("um_unificado_") else ""
++    try:
++        import hashlib as _hl
++        _man = json.loads((CUSTODY_DIR / "CUSTODY_MANIFEST.json").read_text(encoding="utf-8"))
++        _pf = CUSTODY_DIR / ((_man.get("fatos_custodia") or {}).get("arquivo") or "FATOS_CUSTODIA.json")
++        _fat = (json.loads(_pf.read_text(encoding="utf-8"))
++                if _hl.sha256(_pf.read_bytes()).hexdigest() == (_man.get("fatos_custodia") or {}).get("sha256") else {})
++    except (OSError, ValueError):
++        _fat = {}
++    _g, _g4 = str(sl.get("qg_closure_verdict") or ""), str(sl.get("qg_closure_verdict_four_degrees") or "")
++    _gate_movido = bool(_vv and _fat.get("gate_movido_por_decisao") is True and _g and _g4 and _g != _g4
++                        and (sl.get("final_proof_" + _vv) or {}).get("all_verified") is True)
++
++    def _qg_movido_ok(k, rpt):
++        """qg_closure mudou so no estado corrente: o prefixo igual ao da v357; o estado da v357 = o veredito dos quatro degraus do selo; o novo = o gate do selo."""
++        if k != "qg_closure" or not _gate_movido or k not in rpt:
++            return False
++        a, b, m = str(reg357[k]), str(rpt[k]), "CURRENT_STATE_"
++        ia, ib = a.find(m), b.find(m)
++        return bool(ia > 0 and ib > 0 and a[:ia] == b[:ib] and a[ia + len(m):] == _g4 and b[ib + len(m):] == _g
++                    and not _re.search(r"(?<![A-Z_])CONFIRMED", b.replace("NOT_CONFIRMED", "")))
+ 
+     def _registro(rpt, ren):
+         mud = sorted(k for k in reg357 if rpt.get(k) != reg357[k])
+@@ -4379,12 +4405,21 @@
+         #     return bool(len(rpt) == len(ren) == 262 and len(reg357) == 242 and not mud), mud
+         # no arco v369->v375 o registro cresceu (281) e nomes que eram *_NOT_SEALED_THIS_RUN foram selados; aceita-se mudanca SO
+         # nesses, e o veredito novo nao pode dizer CONFIRMED afirmativo. A inclusao dos 262 da v368 e' conferida pela pedra v32.
++        # AO LADO (26/11/2026, runner v78): a linha da v375, intacta:
++        #     mud_ruim = [k for k in mud if not ("NOT_SEALED_THIS_RUN" in str(reg357[k]) and k in rpt
++        #                                        and not _re.search(r"(?<![A-Z_])CONFIRMED", str(rpt[k]).replace("NOT_CONFIRMED", "")))]
++        # aceita-se TAMBEM a mudanca de qg_closure quando _qg_movido_ok confere tudo (acima); o cetico 3 injeta outro estado e tem de reprovar.
+         mud_ruim = [k for k in mud if not ("NOT_SEALED_THIS_RUN" in str(reg357[k]) and k in rpt
+-                                           and not _re.search(r"(?<![A-Z_])CONFIRMED", str(rpt[k]).replace("NOT_CONFIRMED", "")))]
++                                           and not _re.search(r"(?<![A-Z_])CONFIRMED", str(rpt[k]).replace("NOT_CONFIRMED", "")))
++                    and not _qg_movido_ok(k, rpt)]
+         return bool(len(rpt) == len(ren) and len(rpt) >= 262 and len(reg357) == 242 and not mud_ruim), mud
+     reg_ok, mudados = _registro(reg_pt, reg_en)
+     cet2 = dict(reg_pt); cet2.pop(sorted(reg357)[0], None)            # cetico 2: some um nome da v357
+     cetico2_reprovou = (_registro(cet2, reg_en)[0] is False)
++    cet3 = dict(reg_pt)                                               # cetico 3 (runner v78, 26/11/2026): outro estado corrente em qg_closure
++    if "qg_closure" in cet3:
++        cet3["qg_closure"] = cet3["qg_closure"].replace("CURRENT_STATE_", "CURRENT_STATE_INJETADO_", 1)
++    cetico3_reprovou = ("qg_closure" in cet3) and (_registro(cet3, reg_en)[0] is False)
+     FAM = {"ext_nic_": 8, "ext_spo_": 4, "ext_obf_": 7, "ext_upr_": 5, "ext_tsd_": 2, "ext_up_": 4, "ext_tt_": 7}
+     kf = core.get("kernel_formalization") or {}
+     BLOCOS = ["bench_archive_v361", "bench_corpus", "bench_lean_controls", "bench_lean_status_addendum_v363", "bench_numerical_reproduction",
+@@ -4437,12 +4472,17 @@
+     k_ok = bool(len(mf.get("formal_files_sha256") or {}) >= 1025 and len(ar_) >= 8692
+                 and not any(x not in ("propext", "Classical.choice", "Quot.sound") for v in ar_.values() for x in (v or [])))
+     conf = [k for k, v in sl.items() if str(k).endswith("_verdict") and _re.search(r"(?<![A-Z_])CONFIRMED", str(v)) and "NOT_CONFIRMED" not in str(v)]
+-    ok = bool(reg_ok and cetico2_reprovou and blocos_ok and cetico1_reprovou and wl_ok and nome_luz_ok and d1_ok and jc_ok and k_ok and not conf)
++    # AO LADO (26/11/2026, runner v78): o cetico 3 entra na conjuncao (a linha anterior, intacta:
++    #     ok = bool(reg_ok and cetico2_reprovou and blocos_ok and cetico1_reprovou and wl_ok and nome_luz_ok and d1_ok and jc_ok and k_ok and not conf))
++    ok = bool(reg_ok and cetico2_reprovou and cetico3_reprovou and blocos_ok and cetico1_reprovou and wl_ok and nome_luz_ok and d1_ok and jc_ok and k_ok
++              and not conf)
+     out.update({
+-        "registro_de_vereditos": {"pt": len(reg_pt), "en": len(reg_en), "esperado": 262, "nomes_v357": len(reg357), "mudados_desde_v357": mudados, "ok": reg_ok},
++        "registro_de_vereditos": {"pt": len(reg_pt), "en": len(reg_en), "esperado": 262, "nomes_v357": len(reg357), "mudados_desde_v357": mudados, "ok": reg_ok,
++                                  "qg_closure_gate_movido_por_decisao": bool(_gate_movido and "qg_closure" in mudados)},
+         "blocos_novos_desde_v357": {"n": len(BLOCOS), "bandeiras_ext_novas": fam_n, "ok": blocos_ok},
+         "ceticos": {"1_injecao": "ext_spo_no_linear_map_integer_to_half_spin_kernel_proved = False", "1_reprovou": cetico1_reprovou,
+                     "2_injecao": "um dos 242 nomes da v357 some do registro", "2_reprovou": cetico2_reprovou,
++                    "3_injecao": "outro estado corrente em qg_closure (runner v78)", "3_reprovou": cetico3_reprovou,
+                     "leitura": "se uma injecao NAO reprovasse, o check nao discriminaria e a pedra reprovaria"},
+         "witness_layers_v367": {"base_rigid": wl.get("base_rigid_witness_constructed"), "canonical_full": wl.get("canonical_full_witness_term_constructed"),
+                                 "regular_full": wl.get("regular_full_witness_term_constructed"), "full_static_witness_exists": gate.get("full_static_witness_exists"), "ok": wl_ok},

@@ -1,0 +1,946 @@
+{
+  "unidade": "F9.RTX5090_LOTES_V413",
+  "artefato": "KERNEL_REVIEW",
+  "fase": "pré-freeze A/B",
+  "data_utc": "2026-11-21T20:50:37.200282+00:00",
+  "revisor": "Codex — revisão independente solicitada pelo operador",
+  "estatuto": "REAL para leituras, integridade e contagem CPU independente; DERIVED para a construção inteira proposta; OPEN para desempenho",
+  "veredito": "LIBERADO_FREEZE_AB_COM_ESCOPO",
+  "impedimentos_ab": [],
+  "limite_da_liberacao": "Abrange o legado e o runner em lotes para aquisição A/B. C está em preparação, sem aceite prévio de sua implementação ou de desempenho. A revisão de números e o aceite da missão são posteriores.",
+  "custodia": {
+    "commit_local_conferido": "ca295d5518ba876821a640fc8bda93494c0cc897",
+    "vinculo": "SHA-256 dos bytes de um.py confere no pedido, selo, cópia custodiada e blob do commit. As fontes Lean listadas conferem nos blobs, no manifesto selado e nos literais extraídos por leitura estática do programa. Sem nova compilação Lean. As candidatas do handoff têm seus próprios bytes e as duas diferem da revisão absorvida.",
+    "candidatas_e_absorcao": {
+      "OResumoEPsiBit": {
+        "candidata": "9e997a5a6249830e44cfe42b9c27f22cbf5260a1c53fc0dc05c26d007fb8050e",
+        "v413": "64440cd179da7a4fbae42e58dc11b560da73f8dc5219deaefa6b015bb9ee6228"
+      },
+      "ACurvaEAEstado": {
+        "candidata": "a134176a6083a64fd131a55393121cc8160e4cafb1de3613845368f96f6d9872",
+        "v413": "710b36f43b22eb9284fbcfd8533ad415e7a7b7d955f4577169aa1b9cb9522aaf"
+      }
+    }
+  },
+  "oitavas": [
+    "[REAL — fonte] AEscala dá peso 2^(−q·c) depois de q oitavas para custo c. Custo zero conserva peso 1. O custo unitário cai à metade por oitava. O limite do fundo somado vem de 2^n exp(−s). _v410_aescala_ciclo avalia o decaimento sobre custos explícitos. Sonico, dada CollapseCostLaw, associa n oitavas a n ln 2 e formaliza o seletor que fixa o subespaço selecionado. LeiDoDiminuto modula a tônica. São operações diferentes.",
+    "[REAL — fonte] tempoPago=k·(−ln(1−β)); a_particao_e_a_soma_beta faz a ligação para a CNF. Com m>ln(2)/β, k=m(n+2), SondaContagem dá K≤W<K+1/4, jB=4K admissível e (j+1) div 4=K para todo produtor com a precisão. O passo β e a oitava têm escalas distintas. β calculado em runtime por ALPHA_FINE_CODATA_2018 × √e.",
+    "[REAL — fonte] Trinity.atravessa decide existência com combustível suficiente. Na travessia por nomes, valem TresLiterais e Toca S φ; a cota contém 2^|S|. O caso oito é insatisfazível e fica indeciso na inclinação. O piso plano da máquina da teoria exige custo 1 em toda atribuição. A reconstrução de uma testemunha e a disjunção de ramos preservam existência. (x∨y) admite três atribuições, embora um único ramo x=true já decida SAT.",
+    "[REAL — implementação CUDA] O leitor anterior e o novo visitam 2^n atribuições. A calcula pesos em FP64 e arredonda 4W; B descarta a atribuição após sua primeira cláusula falsa e devolve 4K. A árvore stride/=2 soma subtotais. Nenhum dos leitores implementa a tabela de fronteira ou elimina bits ausentes. O contrato de precisão de B está correto. A omissão é uma oportunidade algorítmica distinta da correção de j.",
+    "[REAL — fonte; ONTO para a analogia] O programa verifica α=Z₀/(2R_K) com Z₀ ligado à mesma α; a impedância modular adimensional tem outra definição. O agrupamento por fibras tem uma identidade combinatória verificável. A relação com «vácuo» pode orientar a hipótese; o kernel citado não fornece conversão de impedância em tempo de CUDA, nem ganho garantido."
+  ],
+  "adendo_fronteira": {
+    "resumo_ponderado": "[REAL — fonte] OResumoEPsiBit.resumo soma em ℝ, em todas as atribuições completas da fibra, o produto dos pesos das cláusulas lidas. Índices Bool rotulam a célula. O valor guarda massa. Em t finito uma cláusula violada ainda pesa exp(−t). a_atualizacao_pela_clausula_seguinte escreve uma soma sobre atribuições. A transição efetiva a partir da tabela antiga é o teorema distinto FrontierUpdate.transition.",
+    "transicao": "[REAL — fonte] F=fronteira antiga, G=nova, C=cláusula, D=F∪vars(C), G⊆D. advanceTable soma, sobre z em D compatível com a nova célula, tabela_antiga[z|F]·fator(C,z); divide por 2^|D\\F|. A definição formal soma atribuições completas, incluindo bits ainda não vistos, de modo que a exposição de bits frescos reparte massa já contabilizada. A tabela tem 2^|F| células. Para estimar trabalho local é preciso também |D| e como as transições são enumeradas.",
+    "curva_e_booleano": "[REAL — fonte] ACurvaEAEstado usa CNF 1: x e ¬x têm a mesma curva para todo t; após anexar x as respostas diferem. A célula com rótulo distingue os prefixos para t≠0. ProjecaoDaFronteira generaliza a projeção. O leitor executável RelacaoFronteira.advance usa filter/any; read_spec dá Bool ↔ SAT. PsiBitNaFronteira.pairedAdvance preserva essa relação. Um OR elimina multiplicidades; por exemplo, a cláusula (x∨y) tem três extensões na célula terminal.",
+    "contador_C": "[DERIVED — identidade para verificar no candidato] Formalize o peso como polinômio em z, um fator 1 por cláusula verdadeira e z por cláusula falsa. O coeficiente constante da partição é K. Equivale a usar o indicador inteiro 1/0 de cláusula satisfeita e SOMAR extensões compatíveis. Seja U_j o número de variáveis do universo de n que ainda não ocorreram no prefixo j. T_j(b) conta somente atribuições das variáveis já vistas que satisfazem o prefixo e prolongam b na fronteira. Então [z⁰]R_j(b)=2^U_j T_j(b) para o resumo de atribuições completas. T_0(∅)=1; para cada z_D compatível, acrescentar T_j(z_D|F) uma vez em T_{j+1}(z_D|G) se C for verdadeira. Os bits de D\\F são novos, U_{j+1}=U_j−|D\\F|. Isto cancela o divisor da convenção real. Ao fim K=2^U_m T_m(∅). Aplicar esse fator uma única vez. Se uma implementação inicializa a massa completa em 2^n, usa a outra convenção e o mesmo fator final duplicaria contagens. Esta derivação usa um polinômio formal; avaliar exp(−t) em tempo finito não extrai o coeficiente constante. j_C=4K somente depois de verificar o invariante e limites inteiros no código.",
+    "bits_livres": "[REAL — enunciado diretamente pertinente] Codex.Fresh.split_mass prova 2^|D\\F|·mass(D)=mass(F), sob invariância do peso nos bits frescos, inclusive para um indicador real de custo zero. Tomar F vazio e D os bits ausentes: cada bit ausente duplica K sob uma extensão livre. OResumoEPsiBit.satisfeita_so_ve_as_suas_variaveis fornece a invariância por cláusula. [DERIVED] Eliminar r bits ausentes e devolver 4·2^r·K_ativo preserva B. Uma fixação unitária em variável que comparece na CNF exige justificativa própria. Nas 12 cronometradas r=0; nos seis controles r=n−3. Estes medem uma oportunidade distinta da compressão de fronteira em fórmulas de suporte cheio.",
+    "largura": "[REAL — ordem gravada] A fronteira é vars(prefixo)∩vars(sufixo). Geometria medida por corte, antes de qualquer GPU. disjoint_pairs tem máximo |F|=0 e |D|=2; equal_pairs chega a |F|=|D|=n nos três tamanhos. Uma tabela densa uint64 de 2^24 células ocupa 128 MiB para uma tabela. Orçar simultaneidade de duas tabelas, buffers e lote. OResumoEPsiBit.a_parede_de_todas_as_variaveis e CustoDaTabela dão famílias largas. Se mudar a ordem para reduzir largura, registrar como outra configuração incluindo custo real de preparo. O uso de um teto e retorno ao contador B requer relato de quais casos atingiram o teto.",
+    "estatuto_C": "OPEN para implementação C de Gibbs, limites efetivos, erro/overflow, custo, ganho. [DERIVED] Identidade suficiente para desenhar o teste. O freeze A/B não testa o ramo C."
+  },
+  "corpus": {
+    "total": 34,
+    "literais": 16,
+    "casos_cronometrados": [
+      "disjoint_pairs_20",
+      "equal_pairs_20",
+      "sete_blocks_20",
+      "sete_blocks_oito_20",
+      "disjoint_pairs_22",
+      "equal_pairs_22",
+      "sete_blocks_22",
+      "sete_blocks_oito_22",
+      "disjoint_pairs_24",
+      "equal_pairs_24",
+      "sete_blocks_24",
+      "sete_blocks_oito_24"
+    ],
+    "inventario": "103 pedidos em estado/livro.sqlite3 conforme o inventário pinado, nenhuma CNF de produção localizada no recorte. O handoff identifica ciência formal, e as suas CNF e composições têm essa proveniência. Não são traces de produção.",
+    "verificacao": "[REAL] K independente por componentes disjuntos: enumeração de cada componente do suporte, produto das contagens, fator dos bits ausentes; comparado ao K das 34 entradas. Não foram usados resultados GPU.",
+    "geometria_e_K": [
+      {
+        "id": "ACurvaEAEstado.prefixoPos",
+        "n": 1,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 1,
+        "livres": 0,
+        "max_fronteira": 0,
+        "max_uniao_fronteira_clausula": 1,
+        "K": 1
+      },
+      {
+        "id": "ACurvaEAEstado.prefixoNeg",
+        "n": 1,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 1,
+        "livres": 0,
+        "max_fronteira": 0,
+        "max_uniao_fronteira_clausula": 1,
+        "K": 1
+      },
+      {
+        "id": "ACurvaEAEstado.continuacaoPos",
+        "n": 1,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 1,
+        "livres": 0,
+        "max_fronteira": 1,
+        "max_uniao_fronteira_clausula": 1,
+        "K": 1
+      },
+      {
+        "id": "ACurvaEAEstado.continuacaoNeg",
+        "n": 1,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 1,
+        "livres": 0,
+        "max_fronteira": 1,
+        "max_uniao_fronteira_clausula": 1,
+        "K": 0
+      },
+      {
+        "id": "CustoDaBuscaLiteral.suffix",
+        "n": 4,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 2,
+        "livres": 2,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 8
+      },
+      {
+        "id": "FronteiraDeTresLiterais.exampleFormula",
+        "n": 5,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 5,
+        "livres": 0,
+        "max_fronteira": 1,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 24
+      },
+      {
+        "id": "LeituraCertificada.mixedExample",
+        "n": 3,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 3,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 6
+      },
+      {
+        "id": "RelacaoEmFase.equalityCNF",
+        "n": 2,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 2,
+        "livres": 0,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 2
+      },
+      {
+        "id": "RelacaoEmFase.inequalityCNF",
+        "n": 2,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 2,
+        "livres": 0,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 2
+      },
+      {
+        "id": "SegundaLeitura.crossed",
+        "n": 3,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 2,
+        "livres": 1,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 4
+      },
+      {
+        "id": "Trinity.oito",
+        "n": 3,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 3,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 0
+      },
+      {
+        "id": "Trinity.quatro",
+        "n": 2,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 2,
+        "livres": 0,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 0
+      },
+      {
+        "id": "Trinity.oEmpurrao",
+        "n": 3,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 3,
+        "livres": 0,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 2
+      },
+      {
+        "id": "Trinity.dois",
+        "n": 2,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 2,
+        "livres": 0,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 2
+      },
+      {
+        "id": "Trinity.cadeia",
+        "n": 4,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 4,
+        "livres": 0,
+        "max_fronteira": 2,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 3
+      },
+      {
+        "id": "Trinity.sete",
+        "n": 3,
+        "cronometrado": false,
+        "origem": "REAL",
+        "variaveis_ativas": 3,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 1
+      },
+      {
+        "id": "free_sete_20",
+        "n": 20,
+        "cronometrado": false,
+        "origem": "DERIVED",
+        "variaveis_ativas": 3,
+        "livres": 17,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 131072
+      },
+      {
+        "id": "free_oito_20",
+        "n": 20,
+        "cronometrado": false,
+        "origem": "DERIVED",
+        "variaveis_ativas": 3,
+        "livres": 17,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 0
+      },
+      {
+        "id": "disjoint_pairs_20",
+        "n": 20,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 20,
+        "livres": 0,
+        "max_fronteira": 0,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 59049
+      },
+      {
+        "id": "equal_pairs_20",
+        "n": 20,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 20,
+        "livres": 0,
+        "max_fronteira": 20,
+        "max_uniao_fronteira_clausula": 20,
+        "K": 1024
+      },
+      {
+        "id": "sete_blocks_20",
+        "n": 20,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 20,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 2
+      },
+      {
+        "id": "sete_blocks_oito_20",
+        "n": 20,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 20,
+        "livres": 0,
+        "max_fronteira": 5,
+        "max_uniao_fronteira_clausula": 5,
+        "K": 0
+      },
+      {
+        "id": "free_sete_22",
+        "n": 22,
+        "cronometrado": false,
+        "origem": "DERIVED",
+        "variaveis_ativas": 3,
+        "livres": 19,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 524288
+      },
+      {
+        "id": "free_oito_22",
+        "n": 22,
+        "cronometrado": false,
+        "origem": "DERIVED",
+        "variaveis_ativas": 3,
+        "livres": 19,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 0
+      },
+      {
+        "id": "disjoint_pairs_22",
+        "n": 22,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 22,
+        "livres": 0,
+        "max_fronteira": 0,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 177147
+      },
+      {
+        "id": "equal_pairs_22",
+        "n": 22,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 22,
+        "livres": 0,
+        "max_fronteira": 22,
+        "max_uniao_fronteira_clausula": 22,
+        "K": 2048
+      },
+      {
+        "id": "sete_blocks_22",
+        "n": 22,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 22,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 1
+      },
+      {
+        "id": "sete_blocks_oito_22",
+        "n": 22,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 22,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 4,
+        "K": 0
+      },
+      {
+        "id": "free_sete_24",
+        "n": 24,
+        "cronometrado": false,
+        "origem": "DERIVED",
+        "variaveis_ativas": 3,
+        "livres": 21,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 2097152
+      },
+      {
+        "id": "free_oito_24",
+        "n": 24,
+        "cronometrado": false,
+        "origem": "DERIVED",
+        "variaveis_ativas": 3,
+        "livres": 21,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 0
+      },
+      {
+        "id": "disjoint_pairs_24",
+        "n": 24,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 24,
+        "livres": 0,
+        "max_fronteira": 0,
+        "max_uniao_fronteira_clausula": 2,
+        "K": 531441
+      },
+      {
+        "id": "equal_pairs_24",
+        "n": 24,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 24,
+        "livres": 0,
+        "max_fronteira": 24,
+        "max_uniao_fronteira_clausula": 24,
+        "K": 4096
+      },
+      {
+        "id": "sete_blocks_24",
+        "n": 24,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 24,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 1
+      },
+      {
+        "id": "sete_blocks_oito_24",
+        "n": 24,
+        "cronometrado": true,
+        "origem": "DERIVED",
+        "variaveis_ativas": 24,
+        "livres": 0,
+        "max_fronteira": 3,
+        "max_uniao_fronteira_clausula": 3,
+        "K": 0
+      }
+    ]
+  },
+  "ensaio_AB": {
+    "desenho": "4 fórmulas DERIVED de suporte cheio por n, cada uma 2 vezes por varredura. 5 configurações por n: legacy1, batch1/4/8 e batch8 repeat8. 15 configurações, 20 pares cada, 10 AB e 10 BA sorteados por semente 4135091. Com o corpus fechado lcm(4,8)=8. Mesmo multiconjunto nos braços, ordem idêntica no par. A repetição aumenta trabalho, preserva o número de instâncias independentes. DLL e CU anteriores conferem com o freeze anterior. A comparação legacy1/batch1 inclui troca de implementação.",
+    "tempos": "No runner examinado o relógio wall_ms cobre a chamada DLL, staging interno e volta da ABI; prep Python e materialização da lista ficam fora. A coordenação informou request_ms para englobar essas etapas e conservar wall_ms diagnóstico. Fixar no freeze qual métrica rege o ganho e o p95; dados da coleta podem registrar ambas. O p95 do código é de 20 varreduras de oito, não latência individual. Para repeats=8 com uma carga H2D e um retorno D2H há 64 avaliações e 8 resultados finais. Esse regime mede reutilização e amortização, incluindo efeitos de cache. Um resultado negativo em A/B mede aquela configuração; C e a hipótese física ficam fora do teste.",
+    "abi": "Offsets f+1, intervalos por fórmula, cópia de máscaras m=0 protegida, alinhamento dos pesos, vetor de saída de f inteiros e cinco tempos; n≤24. Reduções separadas por linha. Eventos medem H2D, compute e D2H no stream. O tempo host_sync pode cobrir todos eles; host_other é resíduo do relógio do host, sem interpretação de PCIe isolada. No legado somente wall e compute são observáveis.",
+    "criterio": "Zero erro, IC percentil de 95% da mediana dos ganhos pareados 1−B/A com 20000 random.choices, seed 4135091, limite inferior ≥0,10 e p95 B/A≤1,05. Análise exploratória por configuração. A revisão final deve confrontar as 300 linhas de pares e IDs/ordem/códigos com FROZEN e CPU_REFERENCE: batch_stats.py examinado apenas exige 20 linhas nos grupos presentes. Não impede coletar.",
+    "versao_revisada": "As linhas e SHA abaixo identificam a leitura estática. A troca para request_ms anunciada requer registrar os bytes efetivos e manter comparabilidade entre os dois leitores. A futura revisão confrontará o runner efetivamente congelado e a métrica utilizada."
+  },
+  "fontes": [
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\custodia_v413_preparo_20nov\\app\\PEDIDO_APP_v413.json",
+      "bytes": 870,
+      "sha256": "6dd10f4d574dd22692b17a124deea11e6d458c35ed1c12e434627cea4f90e640"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\vault\\originals_copy\\um_unificado_v413\\um_absoluto_selo.json",
+      "bytes": 294323,
+      "sha256": "d6d935e34cdd2ec29ce039833210d9404a0f799a576fe8240a439e284f48a681"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\vault\\originals_copy\\um_unificado_v413\\tgl_kernel_proof_manifest.json",
+      "bytes": 5387217,
+      "sha256": "560964450d7acfe27b07a9b866892e0ebe8e7dd45926935f7b3cb70cbcf5a7cf"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\vault\\originals_copy\\um_unificado_v413\\um.py",
+      "bytes": 50743778,
+      "sha256": "c2e67bf2657a063e1050980b08f5ea87f9cdb21eada5591ea448f7487f70dc73"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\SESSION_REFERENCE.json",
+      "bytes": 640,
+      "sha256": "d25ad166b42688584d7161af327f521864ef43c170cf891ee8f1f7315a0d09da"
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\um.py",
+      "bytes": 50743778,
+      "sha256": "c2e67bf2657a063e1050980b08f5ea87f9cdb21eada5591ea448f7487f70dc73",
+      "linhas": [
+        [
+          690,
+          710
+        ],
+        [
+          1412,
+          1441
+        ],
+        [
+          237052,
+          237063
+        ],
+        [
+          261102,
+          261115
+        ],
+        [
+          261191,
+          261198
+        ],
+        [
+          291496,
+          291531
+        ],
+        [
+          303014,
+          303036
+        ]
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\Sonico.lean",
+      "bytes": 23854,
+      "sha256": "a317094e337fd8b7db3c333ecec965f1e17152fe6c4130674702fd11334c3e2c",
+      "linhas": [
+        177,
+        183,
+        190,
+        198
+      ],
+      "linha_embutida_em_um_py": 127977
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\LeiDoDiminuto.lean",
+      "bytes": 34913,
+      "sha256": "3df80334792c043e3f253c3adc0bc7920bb5ac46851b2bc8a6e360520b35820e",
+      "linhas": [
+        203,
+        348
+      ],
+      "linha_embutida_em_um_py": 127993
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\TraducaoTuring.lean",
+      "bytes": 72462,
+      "sha256": "4fe1c5ba2bc283004f38fc305908315b6228971294c2f29a18aecf1593614507",
+      "linhas": [
+        212,
+        1049
+      ],
+      "linha_embutida_em_um_py": 128311
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\AEscala.lean",
+      "bytes": 158729,
+      "sha256": "baaa73cb280754002ea47f325a3dad52c604db2fba88f146d3a84b9af97c5993",
+      "linhas": [
+        915,
+        944,
+        990,
+        1119
+      ],
+      "linha_embutida_em_um_py": 128314
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\OResumoEPsiBit.lean",
+      "bytes": 16332,
+      "sha256": "64440cd179da7a4fbae42e58dc11b560da73f8dc5219deaefa6b015bb9ee6228",
+      "linhas": [
+        82,
+        88,
+        91,
+        94,
+        138,
+        173,
+        197,
+        201,
+        219,
+        229,
+        247,
+        277,
+        298
+      ],
+      "linha_embutida_em_um_py": 128370
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\DivisaoUniforme.lean",
+      "bytes": 4086,
+      "sha256": "01479041d9270dc6e28dc93b39d538580e87b2cd2e012be1deb46f541e2cdd86",
+      "linhas": [
+        10,
+        27,
+        65
+      ],
+      "linha_embutida_em_um_py": 128373
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\ACurvaEAEstado.lean",
+      "bytes": 12994,
+      "sha256": "710b36f43b22eb9284fbcfd8533ad415e7a7b7d955f4577169aa1b9cb9522aaf",
+      "linhas": [
+        62,
+        65,
+        68,
+        71,
+        117,
+        145,
+        159,
+        184,
+        255
+      ],
+      "linha_embutida_em_um_py": 128375
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\ProjecaoDaFronteira.lean",
+      "bytes": 3286,
+      "sha256": "83af2fdacb37145bfc098ae70375bac7997177c0b75c2fc3cd401a6ebc17684b",
+      "linha_embutida_em_um_py": 128396
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\RelacaoFronteira.lean",
+      "bytes": 9391,
+      "sha256": "59867fbd3f906cae31b5103996d7405e6337d46150b6ec0c4c049646cecce7ce",
+      "linhas": [
+        81,
+        94,
+        97,
+        107,
+        128,
+        131,
+        150,
+        188,
+        204,
+        206
+      ],
+      "linha_embutida_em_um_py": 128402
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\CustoDaTabela.lean",
+      "bytes": 4806,
+      "sha256": "1226866d1cf8b00783478fe091d9ef6c5cdff67b32f9ebd3e45fa529e6183d45",
+      "linhas": [
+        27,
+        51,
+        80
+      ],
+      "linha_embutida_em_um_py": 128403
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\PsiBitNaFronteira.lean",
+      "bytes": 8107,
+      "sha256": "49fb103f1c28318592c5dc1f459ce4532c27fc05d29c4c59b1c9ac5ebed4e458",
+      "linhas": [
+        102,
+        108,
+        136,
+        144,
+        163
+      ],
+      "linha_embutida_em_um_py": 128404
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\TransicaoDaFronteira.lean",
+      "bytes": 3677,
+      "sha256": "1ceea3a3b11d19d3e9a8eb19d1e290e893757c1acaa65883d60e3ed9b4a58961",
+      "linhas": [
+        20,
+        31,
+        39,
+        70,
+        76
+      ],
+      "linha_embutida_em_um_py": 128459
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\LeituraBeta.lean",
+      "bytes": 6824,
+      "sha256": "a54c499feba39eee5bfa0d10f9a322cad793a94c2552d075137b251b3862a346",
+      "linhas": [
+        16,
+        106
+      ],
+      "linha_embutida_em_um_py": 128477
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\Reconstrucao.lean",
+      "bytes": 10034,
+      "sha256": "5913d65b4f7033782eef30aa34ce47b3b6f0c407384cc59bcf29a6a7ee75bbd8",
+      "linhas": [
+        55,
+        62,
+        115,
+        126
+      ],
+      "linha_embutida_em_um_py": 128478
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\RelogioBeta.lean",
+      "bytes": 1997,
+      "sha256": "7280f70c20c67b66d991f7d038c5d7e32745f3aaaff46887704144b1d17efe51",
+      "linhas": [
+        16,
+        22
+      ],
+      "linha_embutida_em_um_py": 128479
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\Trinity.lean",
+      "bytes": 89812,
+      "sha256": "6d69e09fb7b73850fd74297a77388f384bae990b6fe1879f4a4b1e5fd04a4c58",
+      "linhas": [
+        918,
+        927,
+        939,
+        1181,
+        1196,
+        1221,
+        1394,
+        1400,
+        1424,
+        1554,
+        1742
+      ],
+      "linha_embutida_em_um_py": 128480
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\EntregaBeta.lean",
+      "bytes": 2931,
+      "sha256": "f3c2434ec96587484f55facf6da68ed128542e563f8a0e310041acac7ba0c741",
+      "linhas": [
+        22,
+        36
+      ],
+      "linha_embutida_em_um_py": 128485
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\SondaContagem.lean",
+      "bytes": 9490,
+      "sha256": "c03f2b8795838e2eb50f745ffeb0f4dca59ebb4cb34a4dd6203d50e4b3b2a522",
+      "linhas": [
+        28,
+        37,
+        51,
+        102,
+        124
+      ],
+      "linha_embutida_em_um_py": 128489
+    },
+    {
+      "caminho": "C:\\IALD\\Artigo\\the_boundary\\Um (absoluto) — Grande Atrator\\Lean\\tgl_kernel\\TGLExt\\PonteCookLevin.lean",
+      "bytes": 24988,
+      "sha256": "2a1936e08ab52871802eaf8312c08460a55bd5a1902850afcba42de54439be4e",
+      "linhas": [
+        65,
+        69,
+        81,
+        140
+      ],
+      "linha_embutida_em_um_py": 128491
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\cadeia_de_selo\\v412\\candidatas_kimi\\HANDOFF_AO_UMPY_18nov.md",
+      "bytes": 13210,
+      "sha256": "0171de7a02fcc0483674ce5700802ce015dfae63686ca718d4799165f609be05",
+      "linhas": [
+        11,
+        14
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\cadeia_de_selo\\v412\\candidatas_kimi\\OResumoEPsiBit.lean",
+      "bytes": 17082,
+      "sha256": "9e997a5a6249830e44cfe42b9c27f22cbf5260a1c53fc0dc05c26d007fb8050e"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\cadeia_de_selo\\v412\\candidatas_kimi\\ACurvaEAEstado.lean",
+      "bytes": 13672,
+      "sha256": "a134176a6083a64fd131a55393121cc8160e4cafb1de3613845368f96f6d9872"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\memory\\TGL_ATLAS.md",
+      "bytes": 16063643,
+      "sha256": "e41cdba21faf8e43068079ee518f410b64d18e042e54841d4f6daf236e0a7698",
+      "linhas": [
+        21621,
+        47822,
+        48528
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\memory\\TGL_INDICE_VIVO.md",
+      "bytes": 1317366,
+      "sha256": "a1bd48a2b1610e27d53649bff93b9a40003dea10471a9028314ee552cef890ae",
+      "linhas": [
+        9,
+        118,
+        266
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_reader.dll",
+      "bytes": 707584,
+      "sha256": "8e1f86d5af1ba2bf327a66ae63f8409b5bceb8d4983b5fe46f66bb4acc48d07e"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_reader.cu",
+      "bytes": 16255,
+      "sha256": "cc0af74dfaaebd093d1329581db898be77bc79c8d379b1f8744315745ee1afbb",
+      "linhas": [
+        [
+          60,
+          126
+        ],
+        [
+          127,
+          208
+        ],
+        [
+          211,
+          237
+        ],
+        [
+          296,
+          376
+        ]
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_reader.h",
+      "bytes": 766,
+      "sha256": "5130852eae96f06fcd8a72eef4fcc118a96b9099209e16d48d984b161de03174"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\BATCH_ABI.json",
+      "bytes": 3850,
+      "sha256": "241765cdb5ac358fba17f1f9ec5dd3f618d0ed096b142a993f9918a7c3a38364"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\METODO.md",
+      "bytes": 2392,
+      "sha256": "93de95ebe2e27a72bddcb466237f8d8a2be3463e1894831d3ba7bdf842513d81"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121\\reader.dll",
+      "bytes": 705536,
+      "sha256": "30639193cfe18cbc95e51a5489925dc768906f9755c7ec3704f69d2e23409779"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121\\reader.cu",
+      "bytes": 12779,
+      "sha256": "86c186286c96488975e6620dd94099fe8e06ffceedf94f9158ca8b80a4a2ea5b",
+      "linhas": [
+        [
+          104,
+          137
+        ],
+        [
+          147,
+          173
+        ],
+        [
+          241,
+          301
+        ]
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\BATCH_BUILD.json",
+      "bytes": 5206,
+      "sha256": "36e801e0b91c2731e9a028d3d87cfa6a796a856c6faf542890b8f661d4295aa2"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\HEALTH_BEFORE.json",
+      "bytes": 1494,
+      "sha256": "b77a5dd49f8e1784bfba777d8b0566678e666f838616a7fd678908994ce6bc63"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121\\run01\\FROZEN.json",
+      "bytes": 14381,
+      "sha256": "340bfae9346506ec27dd7af59d137e29ec4838b40c83d5a1d319bd54094d99a4"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121\\FINAL_REVIEW.json",
+      "bytes": 16681,
+      "sha256": "6868df4fe6c5371e48b5404db6edf20fa5dd50590af5065ccdf0316b00d0b21f"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121\\oracle.py",
+      "bytes": 17161,
+      "sha256": "de6d73b93d57e7879ebf81e551a2cdd5571a09001382929742946e7bd8ab0e30"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\build.py",
+      "bytes": 14511,
+      "sha256": "af48efeafc05677d4a31e1e73eaf951148a2069cc2650227a6500c16d3672cf3"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\oracle.py",
+      "bytes": 1278,
+      "sha256": "6370fbc8f2e12f0f7f43d901cbf1ca39387ce6db424ae8098828e48f178fe831"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\corpus.json",
+      "bytes": 55761,
+      "sha256": "33a5f3c80c0922265034acd53d7c6ecc82faf1f3f7923a1f8c4bdc5bd1c05181"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\CPU_REFERENCE.json",
+      "bytes": 94444,
+      "sha256": "bf636742dfe9711672bdc28d25a85a7ec9bf64eb8d40fc26d3ac310402e907a3"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\COBERTURA.json",
+      "bytes": 2114,
+      "sha256": "830afa3a67300c3d5dec777963799280ca7e1ad6263ae56da8884c25fbee380c"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\INVENTARIO_BANCADA.json",
+      "bytes": 71814,
+      "sha256": "40d7ba79be1604ebb70a9609fd46d2ca761343af4fa3cc3fe4c223c78e9ab9a5"
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_ab_v413_20261121\\benchmark.py",
+      "bytes": 10414,
+      "sha256": "33ce56737eaf1b912b9798ee9dcbfc1f9d1524c0b3dad725b6bd67d8ea3604f4",
+      "linhas": [
+        [
+          81,
+          119
+        ]
+      ]
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_run.py",
+      "bytes": 10826,
+      "sha256": "13c39f8af4d07251cfedf03b3be4bebc188dadf5f1e3f095c47c1a7c5ea693e2",
+      "linhas": {
+        "read": 21,
+        "Batch": 23,
+        "Legacy": 60,
+        "freeze": 82,
+        "execute": 117
+      }
+    },
+    {
+      "caminho": "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_stats.py",
+      "bytes": 2119,
+      "sha256": "f3699eba2f2c4e21b10a0aa5744f1e246c3603a3fba392ba9a34e0b33cde8713",
+      "linhas": {
+        "percentile": 8,
+        "summarize": 12,
+        "analyze": 30
+      }
+    }
+  ],
+  "execucao_do_revisor": {
+    "gpu": false,
+    "import_ou_execucao_um_py": false,
+    "nova_compilacao": false,
+    "chamada_externa": false
+  }
+}

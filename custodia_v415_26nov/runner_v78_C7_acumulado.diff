@@ -1,0 +1,184 @@
+--- fronteira_tgl/runner/one_fronteira.py.bak_v78_antes_do_arco_c7_20261126_130235	2026-11-26 13:02:35.485173700 -0300
++++ fronteira_tgl/runner/one_fronteira.py	2026-11-26 13:10:40.219502200 -0300
+@@ -4346,6 +4346,47 @@
+     return out
+ 
+ 
++# AO LADO (26/11/2026, runner v78, claude-site-custodia; revisado pela gerencia c1): O GATE DO COFRE, lido e avaliado num lugar so, para as
++# tres pedras que leem o gate do cofre corrente (arco_v358_v368, a conferencia do selo na estacao e a do defeito de covariancia). Desde a
++# v415 o gate do selo pode estar no degrau da PROVA FINAL, alcancado pelos dois caminhos que o programa calcula; o degrau existe por decisao
++# do operador de 24/11 (work\custodia_G1\decisoes\GATE_MOVIDO_v415.json, conferida no C3 com as quatro condicoes do handoff). O veredito
++# dos quatro degraus fica ao lado, sem mudanca (qg_closure_verdict_four_degrees). Aceita-se o gate do selo diferente dos quatro degraus SO
++# se: (1) a prova final esta verificada no selo (ao menos um registro final_proof_v<N>, e todos com all_verified True: o registro leva a
++# versao em que nasceu, nao a do cofre); e (2) OU os FATOS_CUSTODIA do cofre, pinados pelo CUSTODY_MANIFEST, dizem gate_movido_por_decisao
++# (a mudanca foi autorizada nesta custodia), OU o gate e' o mesmo do cofre anterior (o FATOS diz qual e' o anterior; o selo dele e' lido do
++# disco). Validade, nao creditacao; «confirmada» segue recusada.
++def _gate_do_cofre_ler(custody_dir):
++    """(selo, fatos pinados, selo do cofre anterior), lidos do disco; o que nao se le vem vazio (fail-closed)."""
++    def _j(p):
++        try:
++            return json.loads(p.read_text(encoding="utf-8"))
++        except (OSError, ValueError):
++            return {}
++    sl = _j(custody_dir / "um_absoluto_selo.json")
++    ref = _j(custody_dir / "CUSTODY_MANIFEST.json").get("fatos_custodia") or {}
++    pf = custody_dir / (ref.get("arquivo") or "FATOS_CUSTODIA.json")
++    try:
++        fat = _j(pf) if (ref.get("sha256") and hashlib.sha256(pf.read_bytes()).hexdigest() == ref.get("sha256")) else {}
++    except OSError:
++        fat = {}
++    ant = str(fat.get("anterior") or "")
++    sl_ant = _j(custody_dir.parent / ("um_unificado_" + ant) / "um_absoluto_selo.json") if re.fullmatch(r"v\d{3}", ant) else {}
++    return sl, fat, sl_ant
++
++
++def _gate_do_cofre_avaliar(sl, fat, sl_ant):
++    """Puro: o gate do selo no degrau da prova final e' aceito ou nao, e por que."""
++    sl, fat, sl_ant = sl or {}, fat or {}, sl_ant or {}
++    g, g4 = str(sl.get("qg_closure_verdict") or ""), str(sl.get("qg_closure_verdict_four_degrees") or "")
++    fps = sorted(k for k in sl if re.fullmatch(r"final_proof_v\d+", str(k)))
++    prova = bool(fps) and all((sl.get(k) or {}).get("all_verified") is True for k in fps)
++    autorizado = bool(fat.get("gate_movido_por_decisao") is True)
++    herdado = bool(g and str(sl_ant.get("qg_closure_verdict") or "") == g)
++    aceito = bool(g and g4 and g != g4 and prova and (autorizado or herdado))
++    return {"aceito": aceito, "gate": g, "quatro_degraus": g4, "prova_final": fps, "prova_final_verificada": prova,
++            "autorizado_nesta_custodia": autorizado, "igual_ao_do_cofre_anterior": herdado}
++
++
+ def _medir_v368_arco_v358_v368():
+     """v47 (v368): o arco v358->v368 lido do cofre por pino (CUSTODY_DIR), nunca literal; com DOIS CETICOS por injecao.
+     (a) registro de vereditos no artigo: PT == EN == 262 (medido em 19/09) e os 242 nomes da v357 presentes com o MESMO veredito;
+@@ -4372,6 +4413,21 @@
+     core = can.get("core") or {}
+     pat = _re.compile(r"^([a-z][a-z0-9_]{3,}) & ([A-Z][A-Z0-9_]{12,})", _re.M)
+     reg_pt, reg_en, reg357 = dict(pat.findall(pt)), dict(pat.findall(en)), dict(pat.findall(pt357))
++    # AO LADO (26/11/2026, runner v78, claude-site-custodia; esta pedra reprovou no C7 da v415): o gate da v415 alcancou o degrau da prova
++    # final pelos dois caminhos que o programa calcula; o degrau existe por decisao do operador de 24/11
++    # (work\custodia_G1\decisoes\GATE_MOVIDO_v415.json, conferida no C3 com as quatro condicoes do handoff); o literal de qg_closure mudou so
++    # no estado corrente. O gate do cofre e' lido e avaliado por _gate_do_cofre_ler/_gate_do_cofre_avaliar (acima desta funcao).
++    _gc = _gate_do_cofre_avaliar(*_gate_do_cofre_ler(CUSTODY_DIR))
++    _g, _g4, _gate_movido = _gc["gate"], _gc["quatro_degraus"], _gc["aceito"]
++
++    def _qg_movido_ok(k, rpt):
++        """qg_closure mudou so no estado corrente: o prefixo igual ao da v357; o estado da v357 = o veredito dos quatro degraus do selo; o novo = o gate do selo."""
++        if k != "qg_closure" or not _gate_movido or k not in rpt:
++            return False
++        a, b, m = str(reg357[k]), str(rpt[k]), "CURRENT_STATE_"
++        ia, ib = a.find(m), b.find(m)
++        return bool(ia > 0 and ib > 0 and a[:ia] == b[:ib] and a[ia + len(m):] == _g4 and b[ib + len(m):] == _g
++                    and not _re.search(r"(?<![A-Z_])CONFIRMED", b.replace("NOT_CONFIRMED", "")))
+ 
+     def _registro(rpt, ren):
+         mud = sorted(k for k in reg357 if rpt.get(k) != reg357[k])
+@@ -4379,12 +4435,21 @@
+         #     return bool(len(rpt) == len(ren) == 262 and len(reg357) == 242 and not mud), mud
+         # no arco v369->v375 o registro cresceu (281) e nomes que eram *_NOT_SEALED_THIS_RUN foram selados; aceita-se mudanca SO
+         # nesses, e o veredito novo nao pode dizer CONFIRMED afirmativo. A inclusao dos 262 da v368 e' conferida pela pedra v32.
++        # AO LADO (26/11/2026, runner v78): a linha da v375, intacta:
++        #     mud_ruim = [k for k in mud if not ("NOT_SEALED_THIS_RUN" in str(reg357[k]) and k in rpt
++        #                                        and not _re.search(r"(?<![A-Z_])CONFIRMED", str(rpt[k]).replace("NOT_CONFIRMED", "")))]
++        # aceita-se TAMBEM a mudanca de qg_closure quando _qg_movido_ok confere tudo (acima); o cetico 3 injeta outro estado e tem de reprovar.
+         mud_ruim = [k for k in mud if not ("NOT_SEALED_THIS_RUN" in str(reg357[k]) and k in rpt
+-                                           and not _re.search(r"(?<![A-Z_])CONFIRMED", str(rpt[k]).replace("NOT_CONFIRMED", "")))]
++                                           and not _re.search(r"(?<![A-Z_])CONFIRMED", str(rpt[k]).replace("NOT_CONFIRMED", "")))
++                    and not _qg_movido_ok(k, rpt)]
+         return bool(len(rpt) == len(ren) and len(rpt) >= 262 and len(reg357) == 242 and not mud_ruim), mud
+     reg_ok, mudados = _registro(reg_pt, reg_en)
+     cet2 = dict(reg_pt); cet2.pop(sorted(reg357)[0], None)            # cetico 2: some um nome da v357
+     cetico2_reprovou = (_registro(cet2, reg_en)[0] is False)
++    cet3 = dict(reg_pt)                                               # cetico 3 (runner v78, 26/11/2026): outro estado corrente em qg_closure
++    if "qg_closure" in cet3:
++        cet3["qg_closure"] = cet3["qg_closure"].replace("CURRENT_STATE_", "CURRENT_STATE_INJETADO_", 1)
++    cetico3_reprovou = ("qg_closure" in cet3) and (_registro(cet3, reg_en)[0] is False)
+     FAM = {"ext_nic_": 8, "ext_spo_": 4, "ext_obf_": 7, "ext_upr_": 5, "ext_tsd_": 2, "ext_up_": 4, "ext_tt_": 7}
+     kf = core.get("kernel_formalization") or {}
+     BLOCOS = ["bench_archive_v361", "bench_corpus", "bench_lean_controls", "bench_lean_status_addendum_v363", "bench_numerical_reproduction",
+@@ -4437,12 +4502,17 @@
+     k_ok = bool(len(mf.get("formal_files_sha256") or {}) >= 1025 and len(ar_) >= 8692
+                 and not any(x not in ("propext", "Classical.choice", "Quot.sound") for v in ar_.values() for x in (v or [])))
+     conf = [k for k, v in sl.items() if str(k).endswith("_verdict") and _re.search(r"(?<![A-Z_])CONFIRMED", str(v)) and "NOT_CONFIRMED" not in str(v)]
+-    ok = bool(reg_ok and cetico2_reprovou and blocos_ok and cetico1_reprovou and wl_ok and nome_luz_ok and d1_ok and jc_ok and k_ok and not conf)
++    # AO LADO (26/11/2026, runner v78): o cetico 3 entra na conjuncao (a linha anterior, intacta:
++    #     ok = bool(reg_ok and cetico2_reprovou and blocos_ok and cetico1_reprovou and wl_ok and nome_luz_ok and d1_ok and jc_ok and k_ok and not conf))
++    ok = bool(reg_ok and cetico2_reprovou and cetico3_reprovou and blocos_ok and cetico1_reprovou and wl_ok and nome_luz_ok and d1_ok and jc_ok and k_ok
++              and not conf)
+     out.update({
+-        "registro_de_vereditos": {"pt": len(reg_pt), "en": len(reg_en), "esperado": 262, "nomes_v357": len(reg357), "mudados_desde_v357": mudados, "ok": reg_ok},
++        "registro_de_vereditos": {"pt": len(reg_pt), "en": len(reg_en), "esperado": 262, "nomes_v357": len(reg357), "mudados_desde_v357": mudados, "ok": reg_ok,
++                                  "qg_closure_gate_movido_por_decisao": bool(_gate_movido and "qg_closure" in mudados)},
+         "blocos_novos_desde_v357": {"n": len(BLOCOS), "bandeiras_ext_novas": fam_n, "ok": blocos_ok},
+         "ceticos": {"1_injecao": "ext_spo_no_linear_map_integer_to_half_spin_kernel_proved = False", "1_reprovou": cetico1_reprovou,
+                     "2_injecao": "um dos 242 nomes da v357 some do registro", "2_reprovou": cetico2_reprovou,
++                    "3_injecao": "outro estado corrente em qg_closure (runner v78)", "3_reprovou": cetico3_reprovou,
+                     "leitura": "se uma injecao NAO reprovasse, o check nao discriminaria e a pedra reprovaria"},
+         "witness_layers_v367": {"base_rigid": wl.get("base_rigid_witness_constructed"), "canonical_full": wl.get("canonical_full_witness_term_constructed"),
+                                 "regular_full": wl.get("regular_full_witness_term_constructed"), "full_static_witness_exists": gate.get("full_static_witness_exists"), "ok": wl_ok},
+@@ -6514,6 +6584,7 @@
+     # e' N/A — e a evidencia equivalente e' o proprio cruzamento hash-a-hash do cofre
+     # (fsh_ok + manifesto). Ausencia NAO declarada segue reprovando (fail-closed).
+     _ausencia_declarada = bool(_cm.get("stdout_ausente_declarado")) if isinstance(_cm, dict) else False
++    _pasta_vazia_ok = False
+     if escritos is None and _ausencia_declarada:
+         kernel_lido_ok = bool(station_presente and len(station_sha256) == 64
+                               and n_arquivos_formais > 0 and fsh_ok)
+@@ -6523,10 +6594,25 @@
+         # rito MATERIALIZA: todas as entradas menos essa, NOMEADA. Qualquer outra diferenca reprova.
+         _nao_embutidos = [k for k in _kmf if k == "lake-manifest.json"]
+         n_materializaveis = n_arquivos_formais - len(_nao_embutidos)
++        # AO LADO (26/11/2026, runner v78, claude-site-custodia; esta conferencia reprovou no C7 da v415, sem que a saida dissesse por que):
++        # desde a v414 a rodada selada parte de pasta vazia, e o um.py EMBUTE o lake-manifest.json (lido do um.py do cofre, abaixo); entao
++        # o rito o materializa tambem: na v415, 2027 escritos e 0 inalterados contra 2027 arquivos no manifesto. Aceita-se TAMBEM a soma igual
++        # a TODOS os arquivos do manifesto, so com 0 inalterados (pasta vazia) e com o lake-manifest.json embutido no um.py do cofre.
++        # A linha anterior, intacta:
++        #     kernel_lido_ok = bool(station_presente and len(station_sha256) == 64
++        #                           and n_arquivos_formais > 0 and fsh_ok
++        #                           and isinstance(escritos, int) and isinstance(inalterados, int)
++        #                           and (escritos + inalterados) == n_materializaveis)
++        try:
++            _um_cofre = (CUSTODY_DIR / "um.py").read_text(encoding="utf-8", errors="replace")
++        except OSError:
++            _um_cofre = ""
++        _lake_embutido = bool(_nao_embutidos and re.search(r"^\s*\"lake-manifest\.json\":\s*\n\s*r'''", _um_cofre, re.M))
++        _pasta_vazia_ok = bool(_lake_embutido and isinstance(escritos, int) and inalterados == 0 and escritos == n_arquivos_formais)
+         kernel_lido_ok = bool(station_presente and len(station_sha256) == 64
+                               and n_arquivos_formais > 0 and fsh_ok
+                               and isinstance(escritos, int) and isinstance(inalterados, int)
+-                              and (escritos + inalterados) == n_materializaveis)
++                              and ((escritos + inalterados) == n_materializaveis or _pasta_vazia_ok))
+     selo_ok = bool(pin_ok and result_ok and ts_ok and selftest_ok and gate_ok
+                    and manifesto_cruzado and contagem_coerente
+                    and mismatches_manifesto == 0 and kernel_lido_ok)
+@@ -6592,7 +6678,9 @@
+             "pedra_station_no_kernel_manifest": station_presente,
+             "station_sha256": station_sha256,
+             "arquivos_formais_no_manifesto": n_arquivos_formais,
+-            "formal_source_hash_identico_ao_selado": fsh_ok, "ok": selo_ok},
++            "formal_source_hash_identico_ao_selado": fsh_ok,
++            "kernel_materializado_coerente": kernel_lido_ok,                 # AO LADO (runner v78): a condicao que faltava na saida
++            "pasta_vazia_com_lake_manifest_embutido": _pasta_vazia_ok, "ok": selo_ok},
+         "kernel_materializado": {"escritos": escritos, "inalterados": inalterados,
+                                  "fonte": "rodada_v206_stdout.txt (custodia; LIDO do arquivo em runtime)"},
+         "cirurgia_aditiva": _medir_aditividade_v169_v170(),
+@@ -6824,7 +6912,13 @@
+                        == "FAIL_CLOSED_SELFTEST_PASSED")
+     gate_lido = str((selo or {}).get("qg_closure_verdict", ""))
+     gate_ok = bool(gate_lido == GATE_VERDICT_PINNED)
+-    gate_raiz_preservada = bool(gate_lido.startswith(GATE_VERDICT_ROOT))
++    # AO LADO (26/11/2026, runner v78, claude-site-custodia; esta conferencia reprovou no C7 da v415): a linha anterior, intacta:
++    #     gate_raiz_preservada = bool(gate_lido.startswith(GATE_VERDICT_ROOT))
++    # desde a v415 o gate do selo pode estar no degrau da prova final (_gate_do_cofre_avaliar, acima de _medir_v368_arco_v358_v368); entao a
++    # raiz v134 tem de ser prefixo EXATO do veredito dos quatro degraus, que fica ao lado, sem mudanca, e o gate lido tem de ser o aceito.
++    _gc = _gate_do_cofre_avaliar(*_gate_do_cofre_ler(CUSTODY_DIR))
++    gate_raiz_preservada = bool(gate_lido.startswith(GATE_VERDICT_ROOT)
++                                or (_gc["aceito"] and gate_lido == _gc["gate"] and _gc["quatro_degraus"].startswith(GATE_VERDICT_ROOT)))
+     try:
+         _cm = json.loads((CUSTODY_DIR / "CUSTODY_MANIFEST.json").read_text(encoding="utf-8"))
+     except (OSError, ValueError):
+@@ -6928,6 +7022,7 @@
+             "pin_ok": pin_ok, "result_hash_ok": result_ok, "timestamp_ok": ts_ok,
+             "selftest_passou": selftest_ok, "gate_lido": gate_lido, "gate_igual_ao_pinado": gate_ok,
+             "gate_raiz_v134_preservada_como_prefixo": gate_raiz_preservada,
++            "gate_quatro_degraus_ao_lado": _gc["quatro_degraus"], "gate_no_degrau_da_prova_final_aceito": _gc["aceito"],   # AO LADO (runner v78)
+             "manifesto_cruzado": manifesto_cruzado,
+             "n_artefatos_manifesto": n_artefatos_manifesto,
+             "mismatches_manifesto": mismatches_manifesto,

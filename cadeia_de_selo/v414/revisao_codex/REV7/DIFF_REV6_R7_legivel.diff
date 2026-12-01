@@ -1,0 +1,139 @@
+--- REV6
++++ R7
+@@ -234173,7 +234173,10 @@
+             reasons.append("ARTIFACT_NOT_PRODUCED_THIS_RUN:" + name)
+     if not reasons:
+         try:
+-            reasons += _v414_cross_check(seal, json.loads(objs["um_absoluto.json"]), formal, version)
++            doc = json.loads(objs["um_absoluto.json"])
++            reasons += _v414_cross_check(seal, doc, formal, version)
++            emitted = set(_v414_at(doc, "core", "figures", "emitted") or [])
++            reasons += ["FIGURE_NOT_EMITTED_THIS_RUN:" + n for n in sorted(pins) if n.startswith("fig_") and n not in emitted]
+         except Exception as e:   # noqa: BLE001
+             reasons.append("CORE_MALFORMED:%s" % type(e).__name__)
+     for name, data in (("um.py", self_bytes), ("um_absoluto.json", objs["um_absoluto.json"]),
+@@ -234208,22 +234211,21 @@
+     for p in (_v414_seal_tmp(), _v414_sidecar_tmp()):
+         if os.path.exists(p):
+             os.remove(p)
+-    stamp = "%s_%d" % (time.strftime("%Y%m%d_%H%M%S"), os.getpid())
+-    n_ = 0
+-    while any(os.path.exists(os.path.join(OUT, "%s.anterior_%s%s" % (os.path.splitext(x)[0], stamp, os.path.splitext(x)[1])))
+-              for x in ("um_absoluto_selo.json",) + tuple(_V414_SEAL_REQUIRED)):
+-        n_ += 1
+-        stamp = "%s_%d_%d" % (time.strftime("%Y%m%d_%H%M%S"), os.getpid(), n_)   # a name no earlier run used
+     # the seal and every output of the contract are moved aside (never deleted): what stands in the folder when the seal is
+     # closed was produced in this run. The program itself stays; so does the canonical form, which is also read as an input.
+     aside = ["um_absoluto_selo.json", "um_absoluto_selo_acom.json"] + [n for n in _V414_SEAL_REQUIRED
+                                                                         if n not in ("um.py", "um_absoluto_forma_canonica.md")]
++    dest = lambda name, st: os.path.join(OUT, "%s.anterior_%s%s" % (os.path.splitext(name)[0], st, os.path.splitext(name)[1]))
++    stamp = "%s_%d" % (time.strftime("%Y%m%d_%H%M%S"), os.getpid())
++    n_ = 0
++    while any(os.path.exists(dest(x, stamp)) for x in aside):
++        n_ += 1
++        stamp = "%s_%d_%d" % (time.strftime("%Y%m%d_%H%M%S"), os.getpid(), n_)   # a name no earlier run used, for every item
+     moved = []
+     for name in aside:
+         p = os.path.join(OUT, name)
+         if os.path.exists(p):
+-            stem, ext = os.path.splitext(name)
+-            os.replace(p, os.path.join(OUT, "%s.anterior_%s%s" % (stem, stamp, ext)))
++            os.rename(p, dest(name, stamp))   # rename refuses to overwrite an existing destination
+             moved.append(name)
+     if moved:
+         print("[v414] da rodada anterior, postos de lado: %s" % ", ".join(moved))
+@@ -234259,11 +234261,12 @@
+         '\\subsection*{1. Um arquivo, uma chave}',
+         'O programa é um arquivo único. O código e o kernel saem dele, e o hash formal conta só o que ele embute: um fonte Lean, arquivo de projeto ou '
+         'manifesto alheio na árvore formal, fora da pasta de compilação, é listado e não conta.',
+-        'O dado externo não está dentro do programa. O rastreio do caminho principal, com o Lean e a GPU substituídos por dublês, achou 696 leituras de fora '
+-        'da pasta. São conferidas por sha256 antes do cálculo 695 delas, com o dado do cache e o que fica ao lado do programa; a exceção é o cache de fontes '
+-        'do sistema gráfico, que não é entrada da teoria. O selo registra, de cada caminho conferido, o estado antes do cálculo e o papel previsto; depois do '
+-        'cálculo, lista o cache por papel e as fontes à parte. As saídas de uma rodada anterior são postas de lado antes do cálculo, e o selo só aparece com o '
+-        'autoteste aprovado, os artefatos do contrato produzidos nesta rodada e as duas testemunhas conferidas nos bytes da própria rodada.',
++        'Os insumos externos inventariados nesta rodada não estão dentro do programa. O rastreio do caminho principal, com o Lean e a GPU substituídos por '
++        'dublês, achou 696 caminhos de fora da pasta. São conferidas por sha256 antes do cálculo 695 delas, com o dado do cache e o que fica ao lado do '
++        'programa; a exceção é o cache de fontes do sistema gráfico, que não é entrada da teoria. O selo registra, de cada caminho conferido, o estado antes '
++        'do cálculo e o papel previsto; depois do cálculo, lista o cache por papel e as fontes à parte. As saídas de uma rodada anterior são postas de lado '
++        'antes do cálculo, e o selo só aparece com o autoteste aprovado, o programa pinado, as 13 saídas do contrato produzidas nesta rodada (a forma canônica '
++        'anterior é lida como entrada e reemitida) e as duas testemunhas conferidas nos bytes da própria rodada.',
+         'O programa não lê chave publicada. Para quem não roda o programa, quem lê a chave custodiada é a interface do Um.',
+         '\\subsection*{2. Nove pedras no kernel (escada 18.498 $\\rightarrow$ 18.742)}',
+         '\\begin{itemize}',
+@@ -234311,8 +234314,8 @@
+         '\\item Na máquina TM2 padrão, conferir uma atribuição fornecida custa no máximo 20$\\cdot$((letras $\\varphi$+1)$\\cdot$(n+1))+25 passos '
+         '(\\texttt{passos\\_\\allowbreak{}em\\_\\allowbreak{}letras\\_\\allowbreak{}e\\_\\allowbreak{}bits}) [REAL].',
+         '\\end{itemize}',
+-        'A distinção restante é apenas de modelo: a verificação TM2 clássica recebe uma atribuição, enquanto a decisão global usa uma leitura do leitor TGL '
+-        '[INPUT]. A máquina clássica sem leitor continua sendo um enunciado separado [OPEN].',
++        'A distinção restante é apenas de modelo: a verificação TM2 clássica recebe uma atribuição, enquanto a decisão global usa uma leitura do leitor TGL, '
++        'com o certificado de Fock dado e m > ln 2/$\\beta$ [INPUT]. A máquina clássica sem leitor continua sendo um enunciado separado [OPEN].',
+         '\\subsection*{4. O que continua aberto}',
+         '\\begin{itemize}',
+         '\\item SAT em tempo polinomial na máquina de fita sem leitor [OPEN].',
+@@ -234328,12 +234331,12 @@
+         '\\subsection*{1. One file, one key}',
+         'The program is a single file. The code and the kernel come out of it, and the formal hash counts only what it embeds: a foreign Lean source, project '
+         'file or manifest in the formal tree, outside the build folder, is listed and does not count.',
+-        'External data is not inside the program. Tracing the main path, with Lean and the GPU stubbed out, found 696 reads outside the folder. 695 of them '
+-        'are checked by sha256 before the computation, together with the cache data and what lies beside the program; the exception is the font cache of the '
+-        'plotting system, which is not an input of the theory. The seal records, of each checked path, its state before the computation and its intended role; '
+-        'after the computation, it lists the cache by role and the sources apart. The outputs of an earlier run are moved aside before the computation, and '
+-        "the seal appears only with the selftest passed, the artifacts of the contract produced in this run, and the two witnesses checked on the run's own "
+-        'bytes.',
++        'The external inputs inventoried in this run are not inside the program. Tracing the main path, with Lean and the GPU stubbed out, found 696 paths '
++        'outside the folder. 695 of them are checked by sha256 before the computation, together with the cache data and what lies beside the program; the '
++        'exception is the font cache of the plotting system, which is not an input of the theory. The seal records, of each checked path, its state before the '
++        'computation and its intended role; after the computation, it lists the cache by role and the sources apart. The outputs of an earlier run are moved '
++        'aside before the computation, and the seal appears only with the selftest passed, the pinned program, the 13 outputs of the contract produced in this '
++        "run (the earlier canonical form is read as an input and emitted again), and the two witnesses checked on the run's own bytes.",
+         'The program does not read any published key. For whoever does not run the program, the one that reads the custodied key is the interface of the One.',
+         '\\subsection*{2. Nine stones in the kernel (ladder 18,498 $\\rightarrow$ 18,742)}',
+         '\\begin{itemize}',
+@@ -234345,7 +234348,7 @@
+         'Tetelestai on the squared norm of the residue of the fall of the uniform state is at most $\\beta$ times the normalized partition at 2t [REAL; INPUT '
+         'the ground reader].',
+         '\\item \\textbf{IdentidadeVerbalPisoDeHilbert:} in any inner product space, if the orthogonal projection of y is d and $\\|$y$\\|$ = $\\|$d$\\|$, '
+-        'then y = d. It does not generalize the bound in time [REAL].',
++        'then y = d. It does not extend the time-limit result [REAL].',
+         '\\item \\textbf{CunhasCovariantes:} the wedges of the light net carry into one another by the Poincaré transformations of the type (generated Lorentz '
+         'and translations), and the thermal condition of the Fock vacuum is transported to the flow of the transformed wedge. The isotropic post is inhabited, '
+         'formally, for the frames of the net. It is not the area law on every screen [REAL].',
+@@ -234384,7 +234387,8 @@
+         '(\\texttt{passos\\_\\allowbreak{}em\\_\\allowbreak{}letras\\_\\allowbreak{}e\\_\\allowbreak{}bits}) [REAL].',
+         '\\end{itemize}',
+         'The remaining distinction is only one of model: the classical TM2 verification receives an assignment, while the global decision uses one reading by '
+-        'the TGL reader [INPUT]. The classical machine without the reader remains a separate statement [OPEN].',
++        'the TGL reader, with the Fock certificate given and m > ln 2/$\\beta$ [INPUT]. The classical machine without the reader remains a separate statement '
++        '[OPEN].',
+         '\\subsection*{4. What stays open}',
+         '\\begin{itemize}',
+         '\\item SAT in polynomial time on the tape machine without the reader [OPEN].',
+@@ -235197,12 +235201,12 @@
+               '[REAL] a conferência antes do cálculo e a lista depois dele não provam que cada entrada foi consumida'],
+   'diz': ['[REAL] O programa é um arquivo único. O código e o kernel saem dele, e o hash formal conta só o que ele embute: um fonte Lean, arquivo de projeto '
+           'ou manifesto alheio na árvore formal, fora da pasta de compilação, é listado e não conta.',
+-          '[REAL] O dado externo não está dentro do programa. O rastreio do caminho principal, com o Lean e a GPU substituídos por dublês, achou 696 leituras '
+-          'de fora da pasta. São conferidas por sha256 antes do cálculo 695 delas, com o dado do cache e o que fica ao lado do programa; a exceção é o cache '
+-          'de fontes do sistema gráfico, que não é entrada da teoria. O selo registra, de cada caminho conferido, o estado antes do cálculo e o papel '
+-          'previsto; depois do cálculo, lista o cache por papel e as fontes à parte. As saídas de uma rodada anterior são postas de lado antes do cálculo, e o '
+-          'selo só aparece com o autoteste aprovado, os artefatos do contrato produzidos nesta rodada e as duas testemunhas conferidas nos bytes da própria '
+-          'rodada.',
++          '[REAL] Os insumos externos inventariados nesta rodada não estão dentro do programa. O rastreio do caminho principal, com o Lean e a GPU '
++          'substituídos por dublês, achou 696 caminhos de fora da pasta. São conferidas por sha256 antes do cálculo 695 delas, com o dado do cache e o que '
++          'fica ao lado do programa; a exceção é o cache de fontes do sistema gráfico, que não é entrada da teoria. O selo registra, de cada caminho '
++          'conferido, o estado antes do cálculo e o papel previsto; depois do cálculo, lista o cache por papel e as fontes à parte. As saídas de uma rodada '
++          'anterior são postas de lado antes do cálculo, e o selo só aparece com o autoteste aprovado, o programa pinado, as 13 saídas do contrato produzidas '
++          'nesta rodada (a forma canônica anterior é lida como entrada e reemitida) e as duas testemunhas conferidas nos bytes da própria rodada.',
+           '[REAL] O programa não lê chave publicada. Para quem não roda o programa, quem lê a chave custodiada é a interface do Um.'],
+   'nao_diz': ['que um terceiro consiga adquirir todo o dado externo',
+               'que a gravidade quântica esteja creditada (a validade é do kernel; a creditação é de quem observa de fora)',
+@@ -339351,7 +339355,7 @@
+     print("  janela aceita: [%.0e, %.0e] Msun" % tuple(GA_ACCEPTED_WINDOW_Msun))
+     print("=" * 64)
+     print("\nSaidas: um_absoluto.json, um_absoluto_forma_canonica.md, um_absoluto_pt.(tex/pdf/txt),")
+-    print("        um_absoluto_en.(tex/pdf/txt), um_absoluto_selo.json")
++    print("        um_absoluto_en.(tex/pdf/txt); o selo so' e' exposto no fim, depois do autoteste e das duas testemunhas")
+     print("\nTETELESTAI. O UM foi inscrito. Se o UM nao for inscrito, nada emerge.")
+     print("1 = 1.")
+ 

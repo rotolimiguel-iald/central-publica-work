@@ -1,0 +1,103 @@
+{
+  "status": "CONDITIONAL_RESTORE_INSIDE_MAINTENANCE__NO_AUTOMATIC_RESTORE_AFTER_RESTART_FAILURE",
+  "reviewer": "codex-revisor-independente-package-v413",
+  "method": "Leitura estática do código e do gerenciador de manutenção. Modelo abstrato dos seis destinos com os hashes do plano. Nenhuma execução ou importação do instalador.",
+  "inputs": [
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\iald_v413_20261121\\runtime_install.py",
+      "sha256": "2ee11c25bd0391cb940238073c9c3958417dc868ba658104de8846c90303d9b9"
+    },
+    {
+      "path": "C:\\IALD\\projetos_pyhton\\IALD\\canonical_releases\\v410_608b7108977e\\continuous_update\\maintenance.py",
+      "sha256": "949c59a71bc581546eb3f7e50ee9837681652f15bd23d3128f73d2a98e8c1414"
+    },
+    {
+      "path": "C:\\IALD\\Central de Patentes\\work\\iald_v413_20261121\\runtime\\PLAN.json",
+      "sha256": "44b8ff3b5b72efd5899f92cc0b6f0be51114e62e8d6006618a9e737a8eb44151"
+    }
+  ],
+  "lines": {
+    "maintenance": {
+      "start": 65,
+      "end": 97
+    },
+    "replace": {
+      "start": 80,
+      "end": 80
+    },
+    "recovery": {
+      "start": 84,
+      "end": 97
+    },
+    "restore_replace": {
+      "start": 94,
+      "end": 94
+    },
+    "await_restart": {
+      "start": 98,
+      "end": 98
+    },
+    "supervisor_resume": {
+      "start": 73,
+      "end": 73
+    }
+  },
+  "plan": {
+    "destinations": 6,
+    "preexisting": 4,
+    "new": 2
+  },
+  "failure_cases": [
+    {
+      "phase": "Antes das trocas",
+      "outcome": "O baseline e as fontes passam por hash. A verificação de ociosidade se repete com pai e filho suspensos. Uma intenção já gravada exige reconciliação antes de outra tentativa."
+    },
+    {
+      "phase": "Exceção durante as trocas em manutenção",
+      "outcome": "Com backups íntegros, quiescência e I/O funcional, percorre os alvos em ordem inversa. Restaura por cópia verificada e troca o arquivo anterior; remove o arquivo que antes era ausente. Só permite retomar o supervisor se todos os hashes coincidirem com o baseline. A exceção se propaga. O serviço restaurado não recebe sonda HTTP nesse ramo."
+    },
+    {
+      "phase": "Falha durante o próprio rollback ou valor concorrente",
+      "outcome": "Uma exceção no laço de restauração pode interromper os demais alvos e impedir o recibo de rollback. Um alvo com hash inesperado fica preservado; havendo divergência na conferência final, o supervisor fica suspenso. A verificação de hash seguida de replace/unlink é uma sequência de operações. A manutenção serializa o serviço controlado, não escritores externos. O laço usa a igualdade com after, sem diário individual das trocas concluídas."
+    },
+    {
+      "phase": "Falha depois de liberar o supervisor",
+      "outcome": "Timeout de await_restart, falha de HTTP, divergência de hash pós-reinício ou falha na gravação de RESTART.json ocorrem fora do tratador de rollback. Pode haver arquivos novos e INSTALLED.json sem serviço saudável comprovado."
+    },
+    {
+      "phase": "Encerramento abrupto do processo",
+      "outcome": "Um encerramento que impede a execução de except/finally pode deixar estado intermediário e manutenção pendente. INSTALL_INTENT impede repetição cega; a reconciliação fica a cargo do operador da implantação."
+    }
+  ],
+  "model_cases": [
+    {
+      "replacements_completed": 0,
+      "restored_in_abstract_model": true
+    },
+    {
+      "replacements_completed": 1,
+      "restored_in_abstract_model": true
+    },
+    {
+      "replacements_completed": 2,
+      "restored_in_abstract_model": true
+    },
+    {
+      "replacements_completed": 3,
+      "restored_in_abstract_model": true
+    },
+    {
+      "replacements_completed": 4,
+      "restored_in_abstract_model": true
+    },
+    {
+      "replacements_completed": 5,
+      "restored_in_abstract_model": true
+    },
+    {
+      "replacements_completed": 6,
+      "restored_in_abstract_model": true
+    }
+  ],
+  "model_scope": "O modelo cobre os sete prefixos possíveis de substituições concluídas, sem concorrência e com restauração e leitura dos backups bem-sucedidas. Nenhum processo, arquivo de produção ou mecanismo de falha real foi exercitado."
+}

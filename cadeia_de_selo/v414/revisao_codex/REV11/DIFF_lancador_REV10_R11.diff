@@ -1,0 +1,393 @@
+--- REV10
++++ R11
+@@ -2,10 +2,12 @@
+ """rodada_v414.py -- the single complete run of v414 (contract R1, section 4.2).
+ 
+ usage: python -X utf8 rodada_v414.py --revisao REVISAO_APROVADA_v414.json
+-Refuses without the third-party approval pinned to the candidate's sha256 and the author's word on the page. Stops the native model server the house way:
+-the scheduled task, then one observation of the port owner (PID, name, executable) validated against the identity fixed at the start, then the house
+-stop script, which ends the owner of the port (it takes no PID; the window between the observation and the script is declared). No sweep by name.
+-The server is restored at the end whatever happens.
++Refuses without the third-party approval pinned to the candidate's sha256 and to the frozen review manifest, and without the author's word on the
++page. Stops the native model server the house way: the scheduled task (its state must read stopped), then one observation of the port owner (PID,
++name, executable) validated against the identity observed by THIS execution, then the house stop script, which ends the owner of the port (it takes
++no PID; the window between the observation and the script is declared). The marker of an earlier run only says what to restore; it never authorizes
++a stop. No sweep by name. Every query distinguishes a failed reading from an empty one. The server is restored at the end whatever happens, and the
++launcher's effective exit code is written last in the run's stdout (LANCADOR_RC), after the watch and the restoration.
+ """
+ import argparse
+ import re
+@@ -23,7 +25,7 @@
+ sys.stdout.reconfigure(encoding="utf-8")
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ RUN = r"C:\t\k414c\rodada"
+-CAND = r"C:\t\k414c\candidato_r10\um.py"
++CAND = r"C:\t\k414c\candidato_r10\um.py"      # R11 changed only the launch chain; the program is the R10 bytes
+ STOP = r"C:\IALD\projetos_pyhton\IALD\stop_iald_llama.ps1"
+ TASK = "IALD Llama Server"
+ MARK = os.path.join(HERE, "SERVIDOR_PARADO_PELA_RODADA_v414.json")
+@@ -31,6 +33,7 @@
+ STALL_S = 9 * 3600             # no new line for longer than the longest silent phase (the build: up to 6 h); the Lean bench now prints per control
+ CEILING_S = 48 * 3600          # above the summed code budgets (3 x 8 h of kernel, 13 h of Lean bench); only against a hang
+ PAGE = [os.path.join(HERE, "o_que_fica_claro_v414", n) for n in ("O_QUE_FICA_CLARO_v414_R10.md", "O_QUE_FICA_CLARO_v414_R10_en.md")]
++CHAIN = ["CANDIDATO_v414.json", "MANIFESTO_DADO_DA_RODADA_v414.json", "rodada_v414.py", "conferir_pos_rodada_v414.py"]   # revalidated against the frozen review manifest
+ LAKE_MANIFEST = r"C:\t\k414c\final\lake-manifest.json"   # the sandbox kernel, byte-equal to what the candidate embeds
+ NATIVE = "llama-server"
+ MARKED = {}
+@@ -58,24 +61,43 @@
+     return r.returncode, r.stdout.decode("utf-8", "replace").strip()
+ 
+ 
++# Every query lists the whole set (all listeners, all processes, all tasks) and filters it, so that "nothing matches" is an
++# empty list and never an error; any error at all is 'ERRO' and reads as None (a failed reading), never as free or gone.
++_LISTENERS = "@(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 8081 })"
++
++
+ def listening():
+-    rc, o = ps("if (Get-NetTCPConnection -State Listen -LocalPort 8081 -ErrorAction SilentlyContinue) { '1' } else { '0' }")
+-    return o == "1" if rc == 0 and o in ("0", "1") else None
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + %s.Count } catch { 'ERRO'; exit 1 }" % _LISTENERS)
++    return (o != "#0") if rc == 0 and re.fullmatch(r"#\d+", o) else None
+ 
+ 
+ def servers():
+-    rc, o = ps("@(Get-Process llama-server -ErrorAction SilentlyContinue).Count")
+-    return int(o) if rc == 0 and o.isdigit() else None
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-Process | Where-Object { $_.ProcessName -eq '%s' }).Count } "
++               "catch { 'ERRO'; exit 1 }" % NATIVE)
++    return int(o[1:]) if rc == 0 and re.fullmatch(r"#\d+", o) else None
++
++
++def pid_alive(pid):
++    """True alive, False gone, None unreadable (which never counts as gone)."""
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-Process | Where-Object { $_.Id -eq %d }).Count } catch { 'ERRO'; exit 1 }"
++               % int(pid))
++    return {"#0": False, "#1": True}.get(o) if rc == 0 else None
++
++
++def task_state():
++    """The scheduled task's state ('Running', 'Ready', ..., or 'ABSENT'); None when it cannot be read."""
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq '%s' }); "
++               "if ($t.Count -eq 0) { '#ABSENT' } elseif ($t.Count -eq 1) { '#' + $t[0].State } else { 'ERRO'; exit 1 } } "
++               "catch { 'ERRO'; exit 1 }" % TASK)
++    return o[1:] if rc == 0 and re.fullmatch(r"#[A-Za-z]+", o) else None
+ 
+ 
+ def owners():
+-    """One query: (pid, name, path) of every process listening on 8081; None when it cannot be read. Only the specific
+-    'no matching connection' answer means free; any other error is a failed reading, never an empty one."""
+-    rc, o = ps("$ErrorActionPreference = 'Stop'; "
+-               "try { $c = @(Get-NetTCPConnection -State Listen -LocalPort 8081) } "
+-               "catch { if ($_.CategoryInfo.Category -eq 'ObjectNotFound') { $c = @() } else { 'ERRO'; exit 1 } }; "
+-               "try { '#' + ((@($c | ForEach-Object { $p = Get-Process -Id $_.OwningProcess; '{0}*{1}*{2}' -f $p.Id, $p.ProcessName, $p.Path }) "
+-               "| Sort-Object -Unique) -join '|') } catch { 'ERRO'; exit 1 }")
++    """One query: (pid, name, path) of every process listening on 8081; [] when the port has no owner; None when it
++    cannot be read. Any error is a failed reading, never an empty one."""
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { $c = %s; "
++               "'#' + ((@($c | ForEach-Object { $p = Get-Process -Id $_.OwningProcess; '{0}*{1}*{2}' -f $p.Id, $p.ProcessName, $p.Path }) "
++               "| Sort-Object -Unique) -join '|') } catch { 'ERRO'; exit 1 }" % _LISTENERS)
+     if rc != 0 or not o.startswith("#"):
+         return None
+     rows = []
+@@ -86,11 +108,13 @@
+     return rows
+ 
+ 
+-EXPECTED = {}
++EXPECTED = {}   # the identity observed by THIS execution at the port: the only thing that authorizes a stop
++RESTORE = {}    # what to restart at the end: the observed executable, or the one an earlier run's marker names (restoration only)
+ 
+ 
+ def native_identity(o, pid=None):
+-    """Pure check of ONE observation: every owner is the native executable (the fixed one, once known) and, if asked, the fixed PID."""
++    """Pure check of ONE observation: every owner is the native executable (the one observed by this execution, once known)
++    and, if asked, the observed PID."""
+     if o is None:
+         return False
+     if not all(name == NATIVE and path and path.lower().endswith(NATIVE + ".exe") for _, name, path in o):
+@@ -155,46 +179,66 @@
+         return False
+ 
+ 
+-def stop_server(same_pid=True):
+-    """True only when the port ends free and every PID that was stopped is gone. A free port needs no script; an
+-    inconclusive reading or another identity is a refusal. same_pid=False is for a respawn during the run: same executable."""
+-    if not EXPECTED.get("path"):
+-        log("stop not sent: no native identity was fixed at the start")
+-        return False
++def stop_task():
++    """The scheduled task must accept the stop and then read as not running; any failed reading is a refusal."""
+     rc_task, _ = ps("Stop-ScheduledTask -TaskName '%s' -ErrorAction Stop" % TASK)
+     if rc_task != 0:
+         log("stop not sent: the scheduled task could not be stopped")
+         return False
++    for _ in range(12):
++        st = task_state()
++        if st is None:
++            log("stop not sent: the state of the scheduled task could not be read")
++            return False
++        if st != "Running":
++            return True
++        time.sleep(5)
++    log("stop not sent: the scheduled task still reads Running")
++    return False
++
++
++def stop_server(require_pid=True):
++    """True only when the port ends free and every PID that was stopped is gone. Only the identity observed by THIS
++    execution authorizes a stop (an earlier run's marker never does); the first stop also requires the observed PID.
++    require_pid=False is for a respawn during the run: the same executable observed at the start, any PID. A free port
++    needs no script; a failed reading, another identity or another PID is a refusal."""
++    path, pid = EXPECTED.get("path"), EXPECTED.get("pid")
++    if not path or (require_pid and not pid):
++        log("stop not sent: no native identity was observed by this execution")
++        return False
++    if not stop_task():
++        return False
+     o = owners()                  # ONE observation, after the task and right before the house script
+     if o is None:
+         log("stop not sent: the owner of port 8081 could not be read")
+         return False
+     if not o:
+         return True
+-    if not native_identity(o, EXPECTED.get("pid") if same_pid else None):
+-        log("stop not sent: the owner of port 8081 is not the validated native server")
+-        return False
+-    r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
+-                       capture_output=True, timeout=180)
++    if not native_identity(o, pid if require_pid else None):
++        log("stop not sent: the owner of port 8081 is not the native server observed by this execution")
++        return False
++    try:
++        r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
++                           capture_output=True, timeout=180)
++    except subprocess.TimeoutExpired:
++        log("stop failed: the house stop script did not end in 180 s")
++        return False
+     log("stop script rc=%d" % r.returncode)
+     time.sleep(5)
+-    alive = []
+-    for pid, _, _ in o:
+-        rc_, st_ = ps("if (Get-Process -Id %d -ErrorAction SilentlyContinue) { 'vivo' } else { 'saiu' }" % int(pid))
+-        if rc_ != 0 or st_ != "saiu":
+-            alive.append(pid)
++    alive = [p for p, _, _ in o if pid_alive(p) is not False]   # alive, or unreadable: never counted as gone
+     after = owners()
+     if alive or after != []:
+-        log("stop failed: pid still alive %s ; port owners after %s" % (alive, after))
++        log("stop failed: pid alive or unreadable %s ; port owners after %s" % (alive, after))
+         return False
+     return True
+ 
+ 
+ def start_server():
++    path = RESTORE.get("path")
+     ps("Start-ScheduledTask -TaskName '%s'" % TASK)
+     for _ in range(72):
+         o = owners()   # name and path in one observation
+-        if o and all(n == NATIVE and p == EXPECTED.get("path") for _, n, p in o) and healthy():
++        if path and o and all(n == NATIVE and p == path for _, n, p in o) and healthy():
+             return True
+         time.sleep(5)
+     return False
+@@ -215,6 +259,12 @@
+     s = sha(CAND)
+     if not (rev.get("aprovado") is True and rev.get("candidato_sha256") == s == man["sha256"]):
+         refuse(6, "no approval pinned to this candidate")
++    # the frozen review manifest, pinned by the approval, must still pin this candidate and every file of the launch chain
++    mp = rev.get("manifesto_rev") or ""
++    mrev = json.load(open(mp, encoding="utf-8")) if os.path.isfile(mp) and sha(mp) == rev.get("manifesto_rev_sha256") else {}
++    pinned = mrev.get("arquivos") or {}
++    if mrev.get("candidato_sha256") != s or any(pinned.get(n) != sha(os.path.join(HERE, n)) for n in CHAIN):
++        refuse(6, "the frozen review manifest is not pinned by the approval, or the candidate or the launch chain changed after the review")
+     # the author's word: his own bytes in the fixed form «10: concordo», and a receipt that says so, pinned by hash
+     word = rev.get("palavra_do_autor") or {}
+     rp = word.get("recibo") or ""
+@@ -260,8 +310,9 @@
+             p = os.path.join(root, *r["rel"].split("/"))
+             if not os.path.exists(p) or os.path.getsize(p) != r["bytes"] or sha(p) != r["sha256"]:
+                 refuse(9, "external input changed: " + r["rel"])
+-    rc, n = ps("@(Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | Where-Object { $_.CommandLine -match '(^|[\\\\/ \"])u[m]\\.py(\"| |$)' }).Count")
+-    if rc != 0 or n != "0":
++    rc, n = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
++               "Where-Object { $_.CommandLine -match '(^|[\\\\/ \"])u[m]\\.py(\"| |$)' }).Count } catch { 'ERRO'; exit 1 }")
++    if rc != 0 or n != "#0":     # a failed reading is never «no other run»
+         refuse(10, "another um.py may be running (count=%r)" % n)
+     if not shutil.which("pdflatex"):
+         refuse(11, "pdflatex absent")
+@@ -270,40 +321,62 @@
+     if subprocess.run([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"],
+                       capture_output=True, timeout=180).returncode != 0:
+         refuse(12, "this python does not see the GPU")
+-    rc, st = ps("$t = Get-ScheduledTask -TaskName '%s' -ErrorAction SilentlyContinue; if ($t) { $t.State.ToString() } else { 'ABSENT' }" % TASK)
++    st = task_state()
+     lis, n_srv = listening(), servers()
+-    if rc != 0 or lis is None or n_srv is None:
++    if st is None or lis is None or n_srv is None:
+         refuse(13, "server state unreadable")
+-    _o = owners()                 # ONE observation validates and fixes the identity
++    _o = owners()                 # ONE observation validates and fixes the identity of THIS execution
+     if _o is None or not native_identity(_o) or len({p for p, _, _ in _o}) > 1:
+         refuse(13, "port 8081 is unreadable, or held by a process that is not the native server")
+-    EXPECTED["path"] = _o[0][2] if _o else None
+-    EXPECTED["pid"] = _o[0][0] if _o else None
++    if _o:
++        EXPECTED.update({"path": _o[0][2], "pid": _o[0][0]})
+     if os.path.exists(MARK):
+         MARKED.update(json.load(open(MARK, encoding="utf-8")))
+-        EXPECTED["path"] = EXPECTED["path"] or MARKED.get("executavel")
+-    was_on = bool(lis or n_srv or st == "Running")
+-    if was_on and not EXPECTED.get("path"):
+-        refuse(14, "the native server is on, but its executable could not be identified by the port")
+-    if os.path.exists(MARK):
+-        was_on = was_on or bool(json.load(open(MARK, encoding="utf-8")).get("restaurar"))
+-    if was_on and not EXPECTED.get("path"):
++    RESTORE["path"] = EXPECTED.get("path") or MARKED.get("executavel")   # the marker only says what to restore
++    on_now = bool(lis or n_srv or st == "Running")
++    if on_now and not (EXPECTED.get("path") and EXPECTED.get("pid")):
++        refuse(14, "the native server is on, but this execution could not observe its identity at the port (a marker never authorizes a stop)")
++    was_on = on_now or bool(MARKED.get("restaurar"))
++    if was_on and not RESTORE.get("path"):
+         refuse(14, "the native server must be restored, but its executable is known neither by the port nor by the marker")
+     if was_on and st in ("ABSENT", "Disabled"):
+         refuse(14, "server on, and the task could not restart it")
+ 
+     rec = {"inicio": datetime.datetime.now().isoformat(timespec="seconds"), "candidato_sha256": s, "python": sys.executable,
+-           "servidor_estava_ligado": was_on, "revisao_sha256": sha(a.revisao)}
++           "servidor_estava_ligado": was_on, "servidor_ligado_agora": on_now, "revisao_sha256": sha(a.revisao)}
+     with open(MARK, "w", encoding="utf-8") as f:
+-        json.dump({"quando": rec["inicio"], "restaurar": was_on, "pid_lancador": os.getpid(), "executavel": EXPECTED.get("path"),
++        json.dump({"quando": rec["inicio"], "restaurar": was_on, "pid_lancador": os.getpid(), "executavel": RESTORE.get("path"),
+                    "para_religar": "Start-ScheduledTask -TaskName '%s'" % TASK}, f)
+     proc, done, watcher, restore_failed = None, threading.Event(), None, False
+-    restop = {"failed": False}
++    fatal = {"failed": False, "why": []}
++    refused = None
++    stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
++
++    def end_run(why):
++        """End this run's own process tree by its PID; True only when the run process is confirmed gone and taskkill did
++        not fail on a live process. A failure is terminal (code 19); the process is then ended through its own handle."""
++        log(why + ": ending this run's own process tree by pid")
++        was_alive = proc.poll() is None
++        r = subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
++        for _ in range(60):
++            if proc.poll() is not None:
++                break
++            time.sleep(1)
++        gone = proc.poll() is not None
++        ok = gone and (r.returncode == 0 or not was_alive)
++        log("taskkill rc=%d; run process gone: %s" % (r.returncode, gone))
++        if not gone:
++            proc.kill()   # TerminateProcess through the handle of this launcher's own child
++        if not ok:
++            fatal["failed"] = True
++            fatal["why"].append("the run's process tree could not be confirmed ended (%s)" % why)
++        return ok
++
+     try:
+-        if was_on:
++        if on_now:
+             log("stopping the native model server")
+-            if not stop_server():
+-                refuse(15, "the native server could not be stopped by its validated identity")
++            if not stop_server(require_pid=True):
++                refuse(15, "the native server could not be stopped by the identity observed in this execution")
+         if listening() is not False or servers() != 0:
+             refuse(15, "the server did not stop; nothing is swept by name")
+         q = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, timeout=60)
+@@ -317,7 +390,7 @@
+         env = {k: v for k, v in os.environ.items() if not k.startswith("TGL_")}
+         env.update({"TGL_NO_NETWORK": "1", "TGL_VOID_NO_NETWORK": "1"})   # the run reads what the trace read, offline
+         env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
+-        out = open(os.path.join(RUN, "rodada_v414_stdout.txt"), "wb")
++        out = open(stdout_p, "wb")
+         times = open(os.path.join(HERE, "rodada_v414_stdout_tempos.jsonl"), "w", encoding="utf-8")
+         times.write(json.dumps({"inicio": True, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+         proc = subprocess.Popen([sys.executable, "um.py"], cwd=RUN, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+@@ -330,20 +403,41 @@
+         last = {"t": t0}
+ 
+         def watch():
++            """Every 60 s: a conclusive reading of the port (three attempts, 5 s apart). An unreadable port, an exception,
++            or a refused restop is terminal: the run's own tree is ended and the launcher exits 19."""
+             while not done.wait(60):
+                 try:
+-                    if listening() is True and not done.is_set():
++                    lis_ = None
++                    for _ in range(3):
++                        lis_ = listening()
++                        if lis_ is not None:
++                            break
++                        time.sleep(5)
++                    if done.is_set():
++                        return
++                    if lis_ is None:
++                        fatal["failed"] = True
++                        fatal["why"].append("port 8081 unreadable three times during the run")
++                        end_run("port unreadable during the run")
++                        return
++                    if lis_:
+                         log("the server came back during the run: stopping it again (same executable, new pid)")
+-                        if not stop_server(same_pid=False):   # without the fixed identity this is a refusal, never a stop by name
+-                            log("restop refused: ending this run's own process tree by pid")
+-                            restop["failed"] = True
+-                            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
++                        if not stop_server(require_pid=False):   # without the observed identity this is a refusal, never a stop by name
++                            fatal["failed"] = True
++                            fatal["why"].append("restop refused")
++                            end_run("restop refused")
+                             return
+                 except Exception as e:
+                     log("watch: %r" % (e,))
++                    fatal["failed"] = True
++                    fatal["why"].append("watch failed: %r" % (e,))
++                    try:
++                        end_run("watch failed")
++                    except Exception as e2:
++                        log("end_run: %r" % (e2,))
++                    return
+                 if time.time() - last["t"] > STALL_S or time.time() - t0 > CEILING_S:
+-                    log("no progress or ceiling reached: ending this run's own process tree by pid")
+-                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
++                    end_run("no progress or ceiling reached")   # the child's code is then nonzero; a failed kill is terminal
+                     return
+ 
+         watcher = threading.Thread(target=watch, daemon=True)
+@@ -365,12 +459,14 @@
+         times.close()
+         rec.update({"rc": code, "segundos": round(time.time() - t0), "linhas": i})
+         log("run ended rc=%d in %d s" % (code, rec["segundos"]))
++    except SystemExit as e:     # a refusal after the marker keeps its code, unless the watch or the restoration failed
++        refused = e.code
+     finally:
+         done.set()
+         if watcher is not None:
+             watcher.join()      # a stop in progress ends before the restart
+         if proc is not None and proc.poll() is None:
+-            subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], capture_output=True)
++            end_run("the run is being closed")
+         if was_on:
+             ok = start_server()
+             restore_failed = not ok
+@@ -380,12 +476,17 @@
+                 os.remove(MARK)
+         elif os.path.exists(MARK):
+             os.remove(MARK)
++        # the effective code, after the watch and the restoration: 19 terminal watch/stop failure, 18 restoration failed, else the child's
++        final = 19 if fatal["failed"] else 18 if restore_failed else refused if refused is not None else rec.get("rc", 1)
++        rec.update({"rc_final_do_lancador": final, "falha_terminal": fatal["why"]})
++        if proc is not None and os.path.exists(stdout_p):
++            with open(stdout_p, "ab") as f:
++                f.write(("LANCADOR_RC=%d\n" % final).encode())
++        log("launcher exit code %d" % final)
+         rec["fim"] = datetime.datetime.now().isoformat(timespec="seconds")
+         with open(os.path.join(HERE, "RODADA_v414_%s.json" % datetime.datetime.now().strftime("%Y%m%d_%H%M%S")), "w", encoding="utf-8") as f:
+             json.dump(rec, f, ensure_ascii=False, indent=1)
+-    if restop["failed"]:
+-        return 19
+-    return 18 if restore_failed else rec.get("rc", 1)
++    return final
+ 
+ 
+ if __name__ == "__main__":

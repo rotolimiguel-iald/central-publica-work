@@ -1,0 +1,169 @@
+/-- ★ **O TERMINAL É IMPOSSÍVEL COM A LUZ**: com o invariante e a pilha vazia, o detector não pode
+estar disparado — a luz no espectro exige porta nova (o bootstrap). -/
+theorem o_terminal_impossivel {n : ℕ} (φ : CNF n) (S : Espectro2 n) (x : Fin n → Bool)
+    (livro : List (Espectro2 n × Literal n))
+    (hI : EstadoDaLuzComLivro φ ⟨S, x, [], livro⟩)
+    (hterm : oSilencioTerminal φ S x livro) : False := by
+  obtain ⟨hcusto, C, hC, hlimpas⟩ := hterm
+  have hpoco : serveEspectro2 (descerGenerico passoFiel φ S φ.length ([], x)).2 S = true :=
+    o_poco_fiel_serve φ S x hI.pocoServe
+  obtain ⟨hCφ, hCfalha⟩ := a_primeira_sem_par_mem φ _ C hC
+  cases hI.luz with
+  | inl hluz =>
+    exact a_luz_exige_limpa_nova φ S _ C hCφ hpoco hCfalha hI.literais.1 hluz livro []
+      hI.sadio hI.encadeada.1 hI.livroConsistente hlimpas
+  | inr hna =>
+    obtain ⟨S₂, he₂, -⟩ := hna
+    exact absurd he₂ List.not_mem_nil
+
+/-- ★★★ **A LUZ NUNCA CALA: A FORMA FINAL** — com o invariante, o silêncio da máquina do livro ou é o
+veredito terminal COM o invariante (que o bootstrap mata), ou desce ao fundo do combustível COM a luz
+intacta E a contabilidade (cada passo pago em porta ou ponto). (A completude do veredito + a energia,
+numa só cadeia.) -/
+theorem a_luz_nunca_cala_o_veredito_final {n : ℕ} (φ : CNF n) :
+    ∀ (fuel : ℕ) (S : Espectro2 n) (x : Fin n → Bool) (pilha : List (Espectro2 n))
+      (livro : List (Espectro2 n × Literal n)) (S' : Espectro2 n)
+      (livro' : List (Espectro2 n × Literal n)),
+      EstadoDaLuzComLivro φ ⟨S, x, pilha, livro⟩ →
+      lacoComLivro φ fuel S x pilha livro = (none, S', livro') →
+      (∃ (S₀ : Espectro2 n) (x₀ : Fin n → Bool) (livro₀ : List (Espectro2 n × Literal n)),
+        EstadoDaLuzComLivro φ ⟨S₀, x₀, [], livro₀⟩ ∧ oSilencioTerminal φ S₀ x₀ livro₀) ∨
+      (∃ (S₀ : Espectro2 n) (x₀ : Fin n → Bool) (pilha₀ : List (Espectro2 n))
+        (livro₀ : List (Espectro2 n × Literal n)),
+        EstadoDaLuzComLivro φ ⟨S₀, x₀, pilha₀, livro₀⟩ ∧
+          lacoComLivro φ 0 S₀ x₀ pilha₀ livro₀ = (none, S', livro') ∧
+          2 * livro₀.length + pilha.length ≥ fuel + 2 * livro.length) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro S x pilha livro S' livro' hI h
+    exact Or.inr ⟨S, x, pilha, livro, hI, h, by omega⟩
+  | succ f ih =>
+    intro S x pilha livro S' livro' hI h
+    unfold lacoComLivro at h
+    dsimp only [] at h
+    split at h
+    · rw [Prod.mk.injEq, Prod.mk.injEq] at h
+      obtain ⟨h1, -⟩ := h
+      simp at h1
+    · rename_i hcusto
+      split at h
+      · rename_i hsem
+        exfalso
+        have his := a_primeira_sem_par_existe φ _ hcusto
+        rw [hsem] at his
+        simp at his
+      · rename_i C hC
+        split at h
+        · -- o detector disparou
+          rename_i hlimpas
+          split at h
+          · -- ★ O SILÊNCIO TERMINAL — com o invariante
+            left
+            exact ⟨S, x, livro, hI, hcusto, C, hC, hlimpas⟩
+          · -- a subida: o livro intacto, a pilha um a menos
+            rename_i S₁ pilha₁ heq
+            have hstep : passoMaquina φ ⟨S, x, pilha, livro⟩ =
+                some ⟨S₁, ressurreicaoConstrutiva S₁, pilha₁, livro⟩ := by
+              unfold passoMaquina
+              dsimp only []
+              rw [if_neg hcusto, hC, hlimpas, heq]
+            have hI' := a_manutencao φ _ hI _ hstep
+            have hih := ih S₁ (ressurreicaoConstrutiva S₁) pilha₁ livro S' livro' hI' h
+            cases hih with
+            | inl hterm => exact Or.inl hterm
+            | inr hbot =>
+              obtain ⟨S₀, x₀, pilha₀, livro₀, hI₀, h0, harit⟩ := hbot
+              exact Or.inr ⟨S₀, x₀, pilha₀, livro₀, hI₀, h0, by
+                rw [List.length_cons] at *
+                omega⟩
+        · -- a morte: o livro e a pilha crescem um
+          rename_i hnn
+          split at h
+          · rename_i l hl
+            have hstep : passoMaquina φ ⟨S, x, pilha, livro⟩ =
+                some ⟨S ++ [(mascaraDeLiteral l, valorDeLiteral l)],
+                  ressurreicaoConstrutiva (S ++ [(mascaraDeLiteral l, valorDeLiteral l)]),
+                  S :: pilha, (S, l) :: livro⟩ := by
+              unfold passoMaquina
+              dsimp only []
+              rw [if_neg hcusto, hC]
+              cases hlim : limpasNoveisDe φ livro S C with
+              | nil => exact absurd hlim hnn
+              | cons l₀ ls =>
+                rw [hl]
+            have hI' := a_manutencao φ _ hI _ hstep
+            have hih := ih _ _ _ _ _ _ hI' h
+            cases hih with
+            | inl hterm => exact Or.inl hterm
+            | inr hbot =>
+              obtain ⟨S₀, x₀, pilha₀, livro₀, hI₀, h0, harit⟩ := hbot
+              exact Or.inr ⟨S₀, x₀, pilha₀, livro₀, hI₀, h0, by
+                rw [List.length_cons, List.length_cons] at *
+                omega⟩
+          · rename_i hmelhor
+            exfalso
+            have his := o_melhor_de_nao_vazio φ S _ hnn
+            rw [hmelhor] at his
+            simp at his
+
+/-- ★★★ **O VEREDITO DECIDE COM A COTA**: satisfazível, a máquina do livro com o combustível da luz
+ECOA — o silêncio é impossível dentro da cota: o terminal é morto pelo bootstrap (o invariante), e o
+fundo é morto pela contabilidade contra a cota do livro. A máquina do livro decide o lado do sim. -/
+theorem o_veredito_decide_com_a_cota {n : ℕ} (φ : CNF n)
+    (hSAT : SAT φ) (fuel : ℕ) (hcomb : 2 * aCotaDoLivro n + 1 ≤ fuel) :
+    (processoComLivro φ fuel (fun _ => false)).1.isSome = true := by
+  obtain ⟨res, S', livro'⟩ := hp : processoComLivro φ fuel (fun _ => false)
+  cases res with
+  | some w => rfl
+  | none =>
+    exfalso
+    unfold processoComLivro at hp
+    dsimp only [] at hp
+    have hmain := a_luz_nunca_cala_o_veredito_final φ fuel _ _ [] [] S' livro'
+      (o_estado_inicial_tem_luz φ hSAT) hp
+    cases hmain with
+    | inl hterm =>
+      obtain ⟨S₀, x₀, livro₀, hI₀, hterm0⟩ := hterm
+      exact o_terminal_impossivel φ S₀ x₀ livro₀ hI₀ hterm0
+    | inr hbot =>
+      obtain ⟨S₀, x₀, pilha₀, livro₀, hI₀, h0, harit⟩ := hbot
+      -- o fundo devolve o próprio estado: livro' = livro₀
+      have hlv : livro₀ = livro' := by
+        unfold lacoComLivro at h0
+        split at h0
+        · rename_i hcond
+          rw [hcond] at h0
+          simp at h0
+        · rw [Prod.mk.injEq, Prod.mk.injEq] at h0
+          obtain ⟨-, -, hlv⟩ := h0
+          exact hlv
+      rw [← hlv] at harit
+      have hcota := a_cota_do_livro φ fuel _ none S' livro' hp
+      simp at harit
+      omega
+
+/-- ★★ **O VEREDITO É HONESTO**: a máquina do livro nunca inventa luz — o eco só sai do custo zero. -/
+theorem o_veredito_e_honesto {n : ℕ} (φ : CNF n) (fuel : ℕ) (x w : Fin n → Bool)
+    (h : (processoComLivro φ fuel x).1 = some w) : custoCNF φ w = 0 := by
+  unfold processoComLivro at h
+  dsimp only [] at h
+  exact o_eco_do_livro_e_fiel φ _ _ _ _ _ _ _ _ (Prod.ext_iff.mpr ⟨h, rfl⟩)
+
+/-- ★★ **A MEDIDA FINAL DA PEDRA 77**: os muros, a família e a honestidade — a máquina do livro decide
+o conjunto medido. -/
+theorem a_medida_o_veredito_decide :
+    (processoComLivro phiTrap 12 (fun _ => false)).1.isSome = true
+    ∧ (processoComLivro phiCE 12 (fun _ => false)).1.isSome = true
+    ∧ (processoComLivro phiFofa2 12 (fun _ => false)).1.isSome = true
+    ∧ (processoComLivro phiTrap2 20 (fun _ => false)).1.isSome = true
+    ∧ (processoComLivro phiCadeia 12 (fun _ => false)).1.isSome = true
+    ∧ (processoComLivro ([[⟨0, true⟩], [⟨0, false⟩]] : CNF 1) 12 (fun _ => false)).1 = none := by
+  decide
+
+end TGLExt.ODentroOuMorto
+
+#print axioms TGLExt.ODentroOuMorto.a_manutencao
+#print axioms TGLExt.ODentroOuMorto.a_luz_nunca_cala_o_veredito_final
+#print axioms TGLExt.ODentroOuMorto.o_veredito_decide_com_a_cota
+#print axioms TGLExt.ODentroOuMorto.a_medida_o_veredito_decide

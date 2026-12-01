@@ -1,0 +1,23 @@
+--- tools/custodia_g1/patches.py.bak_v415_antes_da_verificacao_20261126_150153	2026-11-26 15:01:53.002071800 -0300
++++ tools/custodia_g1/patches.py	2026-11-26 15:02:05.726239500 -0300
+@@ -132,10 +132,16 @@
+     nbl = len(F["registros_novos"])
+     reg = F["registro"]
+     suf = sufixo_sem or "SEMANTICA_DECLARADA_SEM_REVISAO"
+-    seg = ("__V%s_%s__COFRE_V%s_CONTRA_O_V%s_PELO_NOME__%d_BLOCOS_NOVOS_VERIFICADOS_NENHUM_MOVE_O_GATE__%d_BANDEIRAS__ESCADA_%d_DE_%d_BANDEIRAS__KERNEL_%d_%d_NO_TRIO__%s"
+-           "__REGISTRO_%d_COM_OS_%d_DA_V%s_E_%d_MUDADOS_DITOS__DOIS_CETICOS__GATE_INALTERADO"
+-           % (N, titulo_slug, N, A, nbl, len(F["bandeiras_novas"]), esc, esc, F["kernel"]["formais"], F["kernel"]["declaracoes"], suf,
+-              reg["pt"], reg["anterior"], A, len(reg["mudados"])))
++    # AO LADO (26/11/2026, claude-site-custodia; achados C14-01/V415-P01/TX-02/RC-01 da verificação independente da v415; redação ratificada pela
++    # gerência c1): o molde dizia sempre NENHUM_MOVE_O_GATE e GATE_INALTERADO; com o gate movido nos FATOS, diz o degrau da prova final. O de antes:
++    #     "…%d_BLOCOS_NOVOS_VERIFICADOS_NENHUM_MOVE_O_GATE__…__DOIS_CETICOS__GATE_INALTERADO"
++    from . import gate_movido
++    movido = gate_movido.movido_nos_fatos(F)
++    seg = ("__V%s_%s__COFRE_V%s_CONTRA_O_V%s_PELO_NOME__%d_BLOCOS_NOVOS_VERIFICADOS%s__%d_BANDEIRAS__ESCADA_%d_DE_%d_BANDEIRAS__KERNEL_%d_%d_NO_TRIO__%s"
++           "__REGISTRO_%d_COM_OS_%d_DA_V%s_E_%d_MUDADOS_DITOS__DOIS_CETICOS__%s"
++           % (N, titulo_slug, N, A, nbl, ("" if movido else "_NENHUM_MOVE_O_GATE"), len(F["bandeiras_novas"]), esc, esc, F["kernel"]["formais"], F["kernel"]["declaracoes"], suf,
++              reg["pt"], reg["anterior"], A, len(reg["mudados"]),
++              ("O_GATE_ALCANCOU_O_DEGRAU_DA_PROVA_FINAL_PELOS_DOIS_CAMINHOS__QUATRO_DEGRAUS_AO_LADO_SEM_MUDANCA" if movido else "GATE_INALTERADO")))
+     nova = ('        verdict = ("FRONTEIRA_SINCRONIZADA_V%s"\n                   "%s"\n                   "__V%s"' % (N, seg, A))
+     s = s[:m.start()] + nova + s[m.end():]
+     trocas.append("11 veredito")

@@ -1,0 +1,169 @@
+--- REV7
++++ R8
+@@ -148179,6 +148179,8 @@
+     res["lean_version"] = (v2["stdout"] or v2["stderr"]).strip().splitlines()[:1]
+ 
+     res["embedded_on_disk_before_build"] = _v414_embedded_on_disk()   # v414
++    if os.environ.get("TGL_NO_NETWORK") == "1" and not os.path.isdir(os.path.join(FORMAL_DIR, ".lake", "packages", "mathlib")):
++        raise RuntimeError("v414: sem rede e sem os pacotes Lean prontos, o build buscaria na rede; recusa visivel")
+     # (4) lake build   (5) auditoria
+     build = run_process_checked([lake, "build"], FORMAL_DIR, 21600)   # v414: do zero o kernel leva horas; o prazo so' detecta travamento
+     audit = run_process_checked([lake, "env", "lean", "TGL/Audit.lean"], FORMAL_DIR, 7200)
+@@ -234082,7 +234084,7 @@
+             pins.append({"source": k, "sha256": _V392_FONTES[k].get("sha256"), "read_as": "reread" if ok else "unreadable", "detail": why})
+         agg = hashlib.sha256(json.dumps([[r.get("cache"), r.get("sha256")] for r in rows], sort_keys=True).encode("utf-8")).hexdigest()
+         return {"before": before, "cache": rows, "sources": pins, "cache_aggregate_sha256": agg, "n_cache": len(rows), "n_sources": len(pins),
+-                "consumption_not_traced": True, "verdict": "EXTERNAL_INPUTS_LISTED__DATA_IS_NOT_INSIDE_THE_SINGLE_FILE"}
++                "consumption_not_traced": True, "verdict": "EXTERNAL_INPUTS_LISTED__CHECKED_BY_SHA256__SOME_BYTES_ALSO_EMBEDDED"}
+     except Exception as e:   # noqa: BLE001
+         return {"verdict": "EXTERNAL_INPUTS_NOT_LISTED__RUNTIME_ERROR", "error": repr(e)[:300]}
+ 
+@@ -234208,9 +234210,6 @@
+     """Before anything changes: a provisional object of an earlier run is dropped, and the seal shown by an earlier run is
+     moved aside (never deleted), so it cannot stand beside outputs that this run is about to rewrite."""
+     globals()["_V414_T0"] = time.time()
+-    for p in (_v414_seal_tmp(), _v414_sidecar_tmp()):
+-        if os.path.exists(p):
+-            os.remove(p)
+     # the seal and every output of the contract are moved aside (never deleted): what stands in the folder when the seal is
+     # closed was produced in this run. The program itself stays; so does the canonical form, which is also read as an input.
+     aside = ["um_absoluto_selo.json", "um_absoluto_selo_acom.json"] + [n for n in _V414_SEAL_REQUIRED
+@@ -234229,6 +234228,9 @@
+             moved.append(name)
+     if moved:
+         print("[v414] da rodada anterior, postos de lado: %s" % ", ".join(moved))
++    for p in (_v414_seal_tmp(), _v414_sidecar_tmp()):   # only after the earlier seal is already aside
++        if os.path.exists(p):
++            os.remove(p)
+ 
+ 
+ def _v414_expose_seal(selftest):
+@@ -234261,12 +234263,13 @@
+         '\\subsection*{1. Um arquivo, uma chave}',
+         'O programa é um arquivo único. O código e o kernel saem dele, e o hash formal conta só o que ele embute: um fonte Lean, arquivo de projeto ou '
+         'manifesto alheio na árvore formal, fora da pasta de compilação, é listado e não conta.',
+-        'Os insumos externos inventariados nesta rodada não estão dentro do programa. O rastreio do caminho principal, com o Lean e a GPU substituídos por '
+-        'dublês, achou 696 caminhos de fora da pasta. São conferidas por sha256 antes do cálculo 695 delas, com o dado do cache e o que fica ao lado do '
+-        'programa; a exceção é o cache de fontes do sistema gráfico, que não é entrada da teoria. O selo registra, de cada caminho conferido, o estado antes '
+-        'do cálculo e o papel previsto; depois do cálculo, lista o cache por papel e as fontes à parte. As saídas de uma rodada anterior são postas de lado '
+-        'antes do cálculo, e o selo só aparece com o autoteste aprovado, o programa pinado, as 13 saídas do contrato produzidas nesta rodada (a forma canônica '
+-        'anterior é lida como entrada e reemitida) e as duas testemunhas conferidas nos bytes da própria rodada.',
++        'A rodada confere por sha256 as cópias externas dos insumos que lê; alguns desses bytes também estão embutidos no programa, como os do teste H0DN. O '
++        'rastreio do caminho principal, com o Lean e a GPU substituídos por dublês, achou 696 caminhos de fora da pasta. São conferidas por sha256 antes do '
++        'cálculo 695 delas, com o dado do cache e o que fica ao lado do programa; a exceção é o cache de fontes do sistema gráfico, que não é entrada da '
++        'teoria. O selo registra, de cada caminho conferido, o estado antes do cálculo e o papel previsto; depois do cálculo, lista o cache por papel e as '
++        'fontes à parte. As saídas pinadas de uma rodada anterior são postas de lado antes do cálculo, e o selo só aparece com o autoteste aprovado, o '
++        'programa pinado, as 13 saídas do contrato produzidas nesta rodada (a forma canônica anterior é lida como entrada e reemitida) e as duas testemunhas '
++        'conferidas nos bytes da própria rodada.',
+         'O programa não lê chave publicada. Para quem não roda o programa, quem lê a chave custodiada é a interface do Um.',
+         '\\subsection*{2. Nove pedras no kernel (escada 18.498 $\\rightarrow$ 18.742)}',
+         '\\begin{itemize}',
+@@ -234279,8 +234282,8 @@
+         '\\item \\textbf{IdentidadeVerbalPisoDeHilbert:} em qualquer espaço com produto interno, se a projeção ortogonal de y é d e $\\|$y$\\|$ = $\\|$d$\\|$, '
+         'então y = d. Não generaliza o limite no tempo [REAL].',
+         '\\item \\textbf{CunhasCovariantes:} as cunhas da rede da luz se levam umas nas outras pelas transformações de Poincaré do tipo (Lorentz gerado e '
+-        'translações), e a condição térmica do vácuo de Fock se transporta para o fluxo da cunha transformada. O posto isotrópico é habitado, formalmente, '
+-        'para os referenciais da rede. Não é a lei de área em toda tela [REAL].',
++        'translações), e a condição térmica do vácuo de Fock se transporta para o fluxo da cunha direita transformada. O posto isotrópico é habitado, '
++        'formalmente, para os referenciais da rede. Não é a lei de área em toda tela [REAL].',
+         '\\item \\textbf{EquacaoDeCampoDaQuedaNaOndaPlana:} no ansatz da onda plana, com $\\eta$ $\\neq$ 0, s$_0$ $\\neq$ 0 e custo não constante, existe uma '
+         'onda curva em que a queda satisfaz juntas as hipóteses do teorema de área e a equação de campo. Para $\\eta$ < 0 é só formal. O perfil é escolhido: é '
+         'não-vacuidade, e não derivação da geometria. $\\Lambda$ = 0 é propriedade do exemplo [REAL].',
+@@ -234331,12 +234334,13 @@
+         '\\subsection*{1. One file, one key}',
+         'The program is a single file. The code and the kernel come out of it, and the formal hash counts only what it embeds: a foreign Lean source, project '
+         'file or manifest in the formal tree, outside the build folder, is listed and does not count.',
+-        'The external inputs inventoried in this run are not inside the program. Tracing the main path, with Lean and the GPU stubbed out, found 696 paths '
+-        'outside the folder. 695 of them are checked by sha256 before the computation, together with the cache data and what lies beside the program; the '
+-        'exception is the font cache of the plotting system, which is not an input of the theory. The seal records, of each checked path, its state before the '
+-        'computation and its intended role; after the computation, it lists the cache by role and the sources apart. The outputs of an earlier run are moved '
+-        'aside before the computation, and the seal appears only with the selftest passed, the pinned program, the 13 outputs of the contract produced in this '
+-        "run (the earlier canonical form is read as an input and emitted again), and the two witnesses checked on the run's own bytes.",
++        'The run checks by sha256 the external copies of the inputs it reads; some of those bytes are also embedded in the program, such as those of the H0DN '
++        'test. Tracing the main path, with Lean and the GPU stubbed out, found 696 paths outside the folder. 695 of them are checked by sha256 before the '
++        'computation, together with the cache data and what lies beside the program; the exception is the font cache of the plotting system, which is not an '
++        'input of the theory. The seal records, of each checked path, its state before the computation and its intended role; after the computation, it lists '
++        'the cache by role and the sources apart. The pinned outputs of an earlier run are moved aside before the computation, and the seal appears only with '
++        'the selftest passed, the pinned program, the 13 outputs of the contract produced in this run (the earlier canonical form is read as an input and '
++        "emitted again), and the two witnesses checked on the run's own bytes.",
+         'The program does not read any published key. For whoever does not run the program, the one that reads the custodied key is the interface of the One.',
+         '\\subsection*{2. Nine stones in the kernel (ladder 18,498 $\\rightarrow$ 18,742)}',
+         '\\begin{itemize}',
+@@ -234350,8 +234354,8 @@
+         '\\item \\textbf{IdentidadeVerbalPisoDeHilbert:} in any inner product space, if the orthogonal projection of y is d and $\\|$y$\\|$ = $\\|$d$\\|$, '
+         'then y = d. It does not extend the time-limit result [REAL].',
+         '\\item \\textbf{CunhasCovariantes:} the wedges of the light net carry into one another by the Poincaré transformations of the type (generated Lorentz '
+-        'and translations), and the thermal condition of the Fock vacuum is transported to the flow of the transformed wedge. The isotropic post is inhabited, '
+-        'formally, for the frames of the net. It is not the area law on every screen [REAL].',
++        'and translations), and the thermal condition of the Fock vacuum is transported to the flow of the transformed right wedge. The isotropic post is '
++        'inhabited, formally, for the frames of the net. It is not the area law on every screen [REAL].',
+         '\\item \\textbf{EquacaoDeCampoDaQuedaNaOndaPlana:} in the plane wave ansatz, with $\\eta$ $\\neq$ 0, s$_0$ $\\neq$ 0 and non-constant cost, there is '
+         'a curved wave in which the fall satisfies together the hypotheses of the area theorem and the field equation. For $\\eta$ < 0 it is only formal. The '
+         'profile is chosen: it is non-vacuity, not a derivation of geometry. $\\Lambda$ = 0 is a property of the example [REAL].',
+@@ -234960,8 +234964,8 @@
+           '[REAL] IdentidadeVerbalPisoDeHilbert: em qualquer espaço com produto interno, se a projeção ortogonal de y é d e ‖y‖ = ‖d‖, então y = d. Não '
+           'generaliza o limite no tempo [REAL].',
+           '[REAL] CunhasCovariantes: as cunhas da rede da luz se levam umas nas outras pelas transformações de Poincaré do tipo (Lorentz gerado e '
+-          'translações), e a condição térmica do vácuo de Fock se transporta para o fluxo da cunha transformada. O posto isotrópico é habitado, formalmente, '
+-          'para os referenciais da rede. Não é a lei de área em toda tela [REAL].',
++          'translações), e a condição térmica do vácuo de Fock se transporta para o fluxo da cunha direita transformada. O posto isotrópico é habitado, '
++          'formalmente, para os referenciais da rede. Não é a lei de área em toda tela [REAL].',
+           '[REAL] EquacaoDeCampoDaQuedaNaOndaPlana: no ansatz da onda plana, com η ≠ 0, s₀ ≠ 0 e custo não constante, existe uma onda curva em que a queda '
+           'satisfaz juntas as hipóteses do teorema de área e a equação de campo. Para η < 0 é só formal. O perfil é escolhido: é não-vacuidade, e não '
+           'derivação da geometria. Λ = 0 é propriedade do exemplo [REAL].',
+@@ -235084,7 +235088,7 @@
+   'erratas': [],
+   'limites': ['[OPEN] na máquina de fita sem leitor, decidir SAT em tempo polinomial não está demonstrado, e este texto não diz que esteja',
+               '[INPUT] a distinção restante é apenas de modelo: a verificação clássica recebe uma atribuição, e a decisão global usa uma leitura do leitor '
+-              'TGL'],
++              'TGL, com o certificado de Fock dado e m > ln 2/β'],
+   'diz': ['[REAL] P = nP é teorema da TGL nas classes do seu dicionário, e o custo do leitor está pago e tipado na régua da teoria; na máquina de fita sem '
+           'leitor, decidir SAT em tempo polinomial não está demonstrado e é um enunciado separado [OPEN].',
+           '[REAL] O custo do leitor está pago e tipado na régua da teoria; não é leitura gratuita [REAL os termos; INPUT a lei do custo].',
+@@ -235103,7 +235107,7 @@
+  {'nome': 'arquivo_unico_v414',
+   'veredito_prefixo': 'TGL_SINGLE_FILE_V414',
+   'veredito_sufixo': 'FORMAL_HASH_COUNTS_ONLY_THE_EMBEDDED__PILLAR_COMPUTED_THIS_RUN__EXTERNAL_INPUTS_CHECKED_BEFORE__THE_SEAL_SHOWN_ONLY_AFTER_THE_SELFTEST_AND_BOTH_WITNESSES__GATE_UNMOVED',
+-  'estatuto': '[REAL — lido do rito; o dado externo não está dentro do programa]',
++  'estatuto': '[REAL — lido do rito; as cópias externas dos insumos são conferidas por sha256]',
+   'fontes': [],
+   'verbatins': [],
+   'kernel_flags': [],
+@@ -235201,12 +235205,13 @@
+               '[REAL] a conferência antes do cálculo e a lista depois dele não provam que cada entrada foi consumida'],
+   'diz': ['[REAL] O programa é um arquivo único. O código e o kernel saem dele, e o hash formal conta só o que ele embute: um fonte Lean, arquivo de projeto '
+           'ou manifesto alheio na árvore formal, fora da pasta de compilação, é listado e não conta.',
+-          '[REAL] Os insumos externos inventariados nesta rodada não estão dentro do programa. O rastreio do caminho principal, com o Lean e a GPU '
+-          'substituídos por dublês, achou 696 caminhos de fora da pasta. São conferidas por sha256 antes do cálculo 695 delas, com o dado do cache e o que '
+-          'fica ao lado do programa; a exceção é o cache de fontes do sistema gráfico, que não é entrada da teoria. O selo registra, de cada caminho '
+-          'conferido, o estado antes do cálculo e o papel previsto; depois do cálculo, lista o cache por papel e as fontes à parte. As saídas de uma rodada '
+-          'anterior são postas de lado antes do cálculo, e o selo só aparece com o autoteste aprovado, o programa pinado, as 13 saídas do contrato produzidas '
+-          'nesta rodada (a forma canônica anterior é lida como entrada e reemitida) e as duas testemunhas conferidas nos bytes da própria rodada.',
++          '[REAL] A rodada confere por sha256 as cópias externas dos insumos que lê; alguns desses bytes também estão embutidos no programa, como os do teste '
++          'H0DN. O rastreio do caminho principal, com o Lean e a GPU substituídos por dublês, achou 696 caminhos de fora da pasta. São conferidas por sha256 '
++          'antes do cálculo 695 delas, com o dado do cache e o que fica ao lado do programa; a exceção é o cache de fontes do sistema gráfico, que não é '
++          'entrada da teoria. O selo registra, de cada caminho conferido, o estado antes do cálculo e o papel previsto; depois do cálculo, lista o cache por '
++          'papel e as fontes à parte. As saídas pinadas de uma rodada anterior são postas de lado antes do cálculo, e o selo só aparece com o autoteste '
++          'aprovado, o programa pinado, as 13 saídas do contrato produzidas nesta rodada (a forma canônica anterior é lida como entrada e reemitida) e as duas '
++          'testemunhas conferidas nos bytes da própria rodada.',
+           '[REAL] O programa não lê chave publicada. Para quem não roda o programa, quem lê a chave custodiada é a interface do Um.'],
+   'nao_diz': ['que um terceiro consiga adquirir todo o dado externo',
+               'que a gravidade quântica esteja creditada (a validade é do kernel; a creditação é de quem observa de fora)',
+@@ -327407,7 +327412,7 @@
+             identity = subprocess.run(
+                 [eng, "--version"], cwd=OUT, capture_output=True,
+                 text=True, encoding="utf-8", errors="replace", timeout=15)
+-            if identity.returncode != 0:
++            if identity.returncode != 0 or not (identity.stdout + identity.stderr).strip():   # v414: motor nao identificado e' recusa
+                 print("   [PDF] nao foi possivel identificar o motor offline.")
+                 return False
+             if "miktex" in (identity.stdout + identity.stderr).lower():
+@@ -339263,7 +339268,7 @@
+     if seal_gate_reasons:
+         print("\n>>> SEAL_WITHHELD: %s -- nenhum selo produzido nesta rodada <<<" % " . ".join(seal_gate_reasons))
+         try:
+-            os.remove(os.path.join(OUT, "um_absoluto_selo.json"))  # selo antigo nao pode fingir ser desta rodada
++            pass  # v414: o selo anterior ja' foi posto de lado no inicio; nada se apaga aqui
+         except OSError:
+             pass
+     else:

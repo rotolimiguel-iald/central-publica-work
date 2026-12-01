@@ -9,12 +9,15 @@ nunca impressos). Achados de 22/10/2026 que esta guarda fecha, medidos antes de 
   3. compactados (zip, docx…) eram copiados sem abrir — os PDFs de depósito do INPI dentro deles trazem CPF e telefone: cada membro é varrido;
   4. a senha de teste errada de propósito («senha-errada-999») e os canários sintéticos não são credencial.
 API: avaliar_texto(t) -> (n_credenciais, {pii forte nos blobs}); avaliar_bytes(nome, b) -> (n_credenciais, {pii forte | motivo});
-arquivo_de_credencial(nome) -> bool; pdf_da_casa(b) -> bool; png_de_rito(b) -> bool."""
+arquivo_de_credencial(nome) -> bool; pdf_da_casa(b) -> bool; png_de_rito(b) -> bool.
+AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados I2.1 e I7.7): o convite do TestFlight (link público do grupo de teste do app) não é
+dado pessoal e não entra em SENS, mas o BINÁRIO cujo texto o traz fica fora: o PDF e o documento OLE (e o texto dentro de um compactado ou de um
+blob, onde a máscara visível não alcança) devolvem o motivo próprio MOTIVO_CONVITE, sem o rótulo de dado pessoal; o texto mascarado pode ficar."""
 import base64, binascii, gzip, io, json, lzma, re, sys, tarfile, zipfile, zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mascara_pii import mascarar  # noqa: E402
+from mascara_pii import mascarar, tem_convite, CONVITE_TF  # noqa: E402  (AO LADO, P0b: tem_convite e CONVITE_TF, a regra canônica do convite)
 
 CRED = re.compile(r"(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|gh[osu]_[A-Za-z0-9]{30,}|sk-ant-[A-Za-z0-9_-]{20,}|sk-proj-[A-Za-z0-9_-]{20,}|"
                   r"sk-[A-Za-z0-9]{32,}|hf_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|xox[baprs]-[A-Za-z0-9-]{10,}|"
@@ -31,12 +34,20 @@ DOC_NOME = re.compile(r"(?i)(comprovante|recibo|\bgru\b|\bpix\b|procura[cç]|pet
                       r"notifica|despacho|exig[eê]ncia|\btaxa|\bfee\b|receipt|invoice|epct|\brg\b|\bcnh\b|\bcpf\b|identidade)")
 DOC_EXT = (".pdf", ".doc", ".docx", ".odt", ".rtf", ".jpg", ".jpeg", ".png", ".tif", ".tiff", ".heic", ".eml", ".msg", ".xls", ".xlsx")
 B64 = re.compile(r"[A-Za-z0-9+/]{1000,}={0,2}")
+def _exige(cond, rotulo):
+    """AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; decisão da custódia: nenhuma checagem por assert, porque ele some com python -O):
+    levanta a exceção também com -O. É AssertionError de propósito: quem importa a guarda (conferir_preparos.py) já trata esse tipo e mostra a
+    mensagem. Era:  assert <cond>, <rótulo>"""
+    if not cond:
+        raise AssertionError(rotulo)
+
+
 _IDS_CRED = {"K01_openai", "K02_github", "K03_aws", "K04_slack", "K05_google", "K06_assign", "K07_privkey", "K11_url_token"}
 _PRIV = Path.home() / ".iald_privado" / "marcadores_privado.json"
-assert _PRIV.is_file(), "conjunto privado de marcadores ausente em ~/.iald_privado — PARAR"
+_exige(_PRIV.is_file(), "conjunto privado de marcadores ausente em ~/.iald_privado — PARAR")
 MARC = [re.compile(m["re"], re.I if "i" in (m.get("flags") or "") else 0)
         for m in json.loads(_PRIV.read_text(encoding="utf-8"))["markers"] if m["id"] in _IDS_CRED]
-assert len(MARC) == len(_IDS_CRED), "marcadores de credencial incompletos — PARAR"
+_exige(len(MARC) == len(_IDS_CRED), "marcadores de credencial incompletos — PARAR")
 CASA = re.compile(r"(?i)(rotoli|\biald\b|luminodin|\bTGL\b|um\.py|haja luz|β_TGL|beta_tgl|gravita[cç][aã]o lumino|matplotlib)")
 
 
@@ -52,6 +63,33 @@ def _cred(t):
 def _pii(t):
     _, c = mascarar(t)
     return {k for k in c if k in SENS}
+
+
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados I2.1 e I7.7): o convite do TestFlight. Não é dado pessoal (não entra em SENS):
+# o texto o recebe mascarado, mas o BINÁRIO original cujo texto o traz não vai ao público. Motivo próprio; quem chama dá o rótulo dele.
+MOTIVO_CONVITE = "convite_testflight"
+_CONVITE_BYTES = re.compile(CONVITE_TF.pattern.encode("ascii"))     # a mesma regra, em bytes (cobre o que o PDF guarda sem comprimir)
+
+
+def _convite(t, b=b"", partido=False):
+    """{MOTIVO_CONVITE} se o texto t traz a URL do convite, ou se os bytes b a trazem; com partido=True, também a URL partida por espaço ou
+    quebra de linha (o que a extração de texto do PDF faz com um link longo; só no PDF, onde o texto é pequeno); senão, o conjunto vazio."""
+    if tem_convite(t) or (partido and tem_convite(re.sub(r"\s+", "", t))) or (b and _CONVITE_BYTES.search(b)):
+        return {MOTIVO_CONVITE}
+    return set()
+
+
+def _uris_pdf(b):
+    """Os URI das anotações de link do PDF: o texto extraído não os traz, e um link escrito «Convite» pode apontar para o do TestFlight."""
+    from pypdf import PdfReader
+    out = []
+    for pg in PdfReader(io.BytesIO(b)).pages:
+        for an in (pg.get("/Annots") or []):
+            a = an.get_object().get("/A")
+            u = a.get_object().get("/URI") if a is not None else None
+            if u:
+                out.append(str(u))
+    return " ".join(out)
 
 
 def _b64(s):
@@ -158,10 +196,13 @@ def avaliar_bytes(nome, b, prof=0):
             return 0, {"compactado_nao_verificavel"}
         if b[:4] == b"%PDF":
             t, _meta = pdf_texto(b)
-            return _cred(t), _pii(t)
+            # AO LADO (P0b; achados I2.1 e I7.7): o PDF cujo texto, metadados, links ou bytes trazem o convite sai com o motivo próprio. Era:
+            #     return _cred(t), _pii(t)
+            return _cred(t), _pii(t) | _convite(t + " " + _meta + " " + _uris_pdf(b), b, partido=True)
         if b[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":   # OLE (doc, xls, msg): texto bruto em latin-1 e utf-16
             t = b.decode("latin-1") + " " + b.decode("utf-16-le", "replace")
-            return _cred(t), _pii(t)
+            # AO LADO (P0b): o mesmo no OLE (as duas alinhamentos do UTF-16). Era:  return _cred(t), _pii(t)
+            return _cred(t), _pii(t) | _convite(t + " " + b[1:].decode("utf-16-le", "replace"), b)
         if b[:8] == b"\x89PNG\r\n\x1a\n" or b[:3] == b"\xff\xd8\xff" or b[4:8] == b"ftyp" or b[:4] in (b"GIF8", b"RIFF"):
             return 0, set()
     except OverflowError:  # bomba de compressão: recusa
@@ -174,7 +215,9 @@ def avaliar_bytes(nome, b, prof=0):
     if nl.endswith(".xml") or "<w:t" in t[:20000]:
         t = re.sub(r"<[^>]+>", "", t)
     n, k = avaliar_texto(t, prof)
-    return n, k | _pii(t)
+    # AO LADO (P0b): o texto DENTRO de um compactado ou de um blob (prof > 0) não passa pela máscara visível; se traz o convite, o conteúdo sai
+    # com o motivo próprio. No nível 0 o texto é mascarado pelo chamador, e o convite vira o marcador.
+    return n, k | _pii(t) | (_convite(t) if prof > 0 else set())
 
 
 def arquivo_de_credencial(nome):

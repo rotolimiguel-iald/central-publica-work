@@ -1,0 +1,202 @@
+/-! ## O laço das cláusulas e o fechamento -/
+
+/-- A ponte da falha: a cláusula sem acerto tem todos os literais falsos. (Auxiliar do laço.) -/
+theorem de_toda_falha (E : List Simbolo) (C : List (ℕ × Bool)) (h : clausulaSatNaFita E C = false) :
+    ∀ p ∈ C, testLiteral E p = false := by
+  induction C with
+  | nil => intro p hp; exact absurd hp (by simp)
+  | cons l ls ih =>
+    intro p hp
+    have h' : (testLiteral E l || ls.any (testLiteral E)) = false := h
+    have hl : testLiteral E l = false ∧ ls.any (testLiteral E) = false := by
+      cases hll : testLiteral E l with
+      | false =>
+        simp only [hll, Bool.false_or] at h'
+        exact ⟨rfl, h'⟩
+      | true => simp [hll] at h'
+    rw [List.mem_cons] at hp
+    cases hp with
+    | inl hpeq => subst hpeq; exact hl.1
+    | inr hpin => exact ih hl.2 p hpin
+
+/-- O decide do teste é o bit da fita. (Auxiliar da ponte semântica.) -/
+theorem decide_converte (P : Prop) [Decidable P] (q : Bool) (h : P ↔ q) : decide P = q := by
+  cases q with
+  | true => simp [decide_eq_true_eq, h]
+  | false => simp [decide_eq_false_iff_not, h]
+
+/-- O teste do literal na fita codificada é o `==` da `verificaNaFita`. (Auxiliar da ponte semântica.) -/
+theorem teste_literal_converte (bits : List Bool) (p : ℕ × Bool) :
+    testLiteral (codificaBits bits) p = (bits[p.1]? == some p.2) := by
+  obtain ⟨i, b⟩ := p
+  exact decide_converte _ _ (o_teste_e_o_da_fita bits i b)
+
+/-- A cláusula satisfeita na fita codificada é o any da `verificaNaFita`. (Auxiliar da ponte semântica.) -/
+theorem clausula_converte (bits : List Bool) (C : List (ℕ × Bool)) :
+    clausulaSatNaFita (codificaBits bits) C = C.any fun p => (bits[p.1]? == some p.2) := by
+  induction C with
+  | nil => rfl
+  | cons l ls ih =>
+    simp only [clausulaSatNaFita, List.any_cons]
+    rw [teste_literal_converte bits l, ih]
+
+/-- ★★ **A RESPOSTA DA MÁQUINA É A VERIFICAÇÃO DA FITA.** -/
+theorem a_resposta_e_a_verificacao (φf : List (List (ℕ × Bool))) (bits : List Bool) :
+    φf.all (clausulaSatNaFita (codificaBits bits)) = verificaNaFita φf bits := by
+  induction φf with
+  | nil => rfl
+  | cons C Cs ih =>
+    simp only [verificaNaFita, List.all_cons]
+    rw [clausula_converte bits C, ih]
+
+/-- O custo dos literais de uma cláusula, desdobrado. (Auxiliar da contabilidade final.) -/
+theorem soma_custoLiteral (C : List (ℕ × Bool)) :
+    (C.map fun p => custoLiteral p.1).sum = 4 * (C.map Prod.fst).sum + 10 * C.length := by
+  induction C with
+  | nil => rfl
+  | cons l ls ih =>
+    obtain ⟨i, b⟩ := l
+    simp [custoLiteral, List.map_cons, List.sum_cons, List.length_cons, ih]
+    omega
+
+/-- O comprimento de uma cláusula na fita: os ticks, os marcadores. (Auxiliar da contabilidade final.) -/
+theorem comprimento_da_clausula (C : List (ℕ × Bool)) :
+    (C.flatMap codificaLiteral).length = (C.map Prod.fst).sum + C.length := by
+  induction C with
+  | nil => rfl
+  | cons l ls ih =>
+    obtain ⟨i, b⟩ := l
+    simp [List.flatMap_cons, List.length_append, codificaLiteral, List.length_replicate, List.map_cons,
+      List.sum_cons, List.length_cons, ih]
+    omega
+
+/-- O custo total das cláusulas na forma fechada. (Auxiliar da contabilidade final.) -/
+theorem custo_total_das_clausulas (Cs : List (List (ℕ × Bool))) :
+    (Cs.map fun C => (C.map fun p => custoLiteral p.1).sum + (C.flatMap codificaLiteral).length + 2).sum
+      = 5 * (Cs.flatten.map Prod.fst).sum + 11 * Cs.flatten.length + 2 * Cs.length := by
+  induction Cs with
+  | nil => rfl
+  | cons C Cs' ih =>
+    simp [List.map_cons, List.sum_cons, List.flatten_cons, List.map_append, List.sum_append,
+      List.length_append, List.length_cons, soma_custoLiteral C, comprimento_da_clausula C, ih]
+    omega
+
+/-- O comprimento da fórmula pelas cláusulas, na forma fechada. (Auxiliar da contabilidade final.) -/
+theorem comprimento_das_clausulas (Cs : List (List (ℕ × Bool))) :
+    (Cs.flatMap codificaClausula).length
+      = (Cs.flatten.map Prod.fst).sum + Cs.flatten.length + Cs.length := by
+  induction Cs with
+  | nil => rfl
+  | cons C Cs' ih =>
+    simp [List.flatMap_cons, List.length_append, codificaClausula, comprimento_da_clausula C, ih,
+      List.flatten_cons, List.map_append, List.sum_append, List.length_append, List.length_cons]
+    omega
+
+/-- ★ O LAÇO DAS CLÁUSULAS: de `lerClausula` com a fórmula na pilha ao `haltList` com a resposta — a
+resposta é `true` SSE toda cláusula tem literal que serve. -/
+def fase_dasClausulas (v : Estado) (E : List Simbolo) (Cs : List (List (ℕ × Bool))) :
+    EvalsToInTime aMaquinaTM2.step
+      (cfg .lerClausula v E (Cs.flatMap codificaClausula ++ [Simbolo.fimF]) [] [] [])
+      (some (Turing.haltList aMaquinaTM2 [Cs.all (clausulaSatNaFita E)]))
+      ((Cs.map fun C => (C.map fun p => custoLiteral p.1).sum + (C.flatMap codificaLiteral).length + 2).sum
+        + ((Cs.flatMap codificaClausula).length + E.length + 5)) := by
+  induction Cs generalizing v with
+  | nil =>
+    have h1 := passo_lerClausula_fimF v E [] [] [] []
+    have hp := a_parada (v.1, true, v.2.2) E [Simbolo.fimF]
+    refine custo_mono (evals_congr ?_ (EvalsToInTime.trans _ _ _ _ _ _ (passo_unico h1) hp)) ?_
+    · rfl
+    · simp; omega
+  | cons C Cs' ih =>
+    rw [List.flatMap_cons, show (codificaClausula C ++ Cs'.flatMap codificaClausula ++ [Simbolo.fimF])
+        = codificaClausula C ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]) from by
+        simp [List.append_assoc]]
+    cases C with
+    | nil =>
+      rw [show codificaClausula ([] : List (ℕ × Bool)) = [Simbolo.fimC] from rfl]
+      rw [show ([Simbolo.fimC] ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]))
+          = Simbolo.fimC :: (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]) from rfl]
+      have h1 := passo_lerClausula_fimC v E (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]) [] [] []
+      have hp := a_parada (v.1, false, v.2.2) E
+        (Simbolo.fimC :: (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]))
+      refine custo_mono (evals_congr ?_ (EvalsToInTime.trans _ _ _ _ _ _ (passo_unico h1) hp)) ?_
+      · show some (Turing.haltList aMaquinaTM2 [false])
+          = some (Turing.haltList aMaquinaTM2 [(([] : List (ℕ × Bool)) :: Cs').all (clausulaSatNaFita E)])
+        simp [clausulaSatNaFita, List.all_cons, List.any_nil]
+      · simp [custoLiteral, codificaClausula, List.map_cons, List.sum_cons, List.flatMap_cons,
+          List.flatMap_nil, List.nil_append, List.length_cons, List.length_append, List.length_singleton]
+        omega
+    | cons l C'' =>
+      obtain ⟨i, b⟩ := l
+      have hforma : codificaClausula ((i, b) :: C'') ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF])
+          = (if b then Simbolo.litT else Simbolo.litF) :: (List.replicate i Simbolo.tick
+            ++ (C''.flatMap codificaLiteral ++ [Simbolo.fimC]
+              ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]))) := by
+        simp [codificaClausula, codificaLiteral, List.flatMap_cons, List.cons_append, List.append_assoc]
+      rw [hforma]
+      have h1 := passo_lerClausula_literal v E (if b then Simbolo.litT else Simbolo.litF)
+        (List.replicate i Simbolo.tick ++ (C''.flatMap codificaLiteral ++ [Simbolo.fimC]
+          ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]))) [] [] [] (by cases b <;> simp)
+        (by cases b <;> simp)
+      have hstart : cfg Rotulo.lerLiteral (v.1, false, v.2.2) E
+          ((if b then Simbolo.litT else Simbolo.litF) :: (List.replicate i Simbolo.tick
+            ++ (C''.flatMap codificaLiteral ++ [Simbolo.fimC]
+              ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF])))) [] [] []
+          = cfg Rotulo.lerLiteral (v.1, false, v.2.2) E
+          (((i, b) :: C'').flatMap codificaLiteral ++ [Simbolo.fimC]
+            ++ (Cs'.flatMap codificaClausula ++ [Simbolo.fimF])) [] [] [] := by
+        simp [codificaLiteral, List.flatMap_cons, List.cons_append, List.append_assoc]
+      by_cases hsat : clausulaSatNaFita E ((i, b) :: C'') = true
+      · have hrun0 := evals_congr_inicio hstart.symm (varredura_acerto (v.1, false, v.2.2) E ((i, b) :: C'')
+          (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]) hsat (by simp))
+        obtain ⟨junk, hrun⟩ := hrun0
+        have hih := ih junk
+        refine custo_mono (evals_congr ?_ (EvalsToInTime.trans _ _ _ _ _ _ (passo_unico h1)
+          (EvalsToInTime.trans _ _ _ _ _ _ hrun hih))) ?_
+        · show some (Turing.haltList aMaquinaTM2 [Cs'.all (clausulaSatNaFita E)])
+            = some (Turing.haltList aMaquinaTM2 [(((i, b) :: C'') :: Cs').all (clausulaSatNaFita E)])
+          simp [List.all_cons, hsat]
+        · simp [custoLiteral, codificaClausula, List.map_cons, List.sum_cons, List.flatMap_cons,
+            List.length_cons, List.length_append, List.length_singleton]
+          omega
+      · have hsatf : clausulaSatNaFita E ((i, b) :: C'') = false := by
+          cases hc : clausulaSatNaFita E ((i, b) :: C'') with
+          | false => rfl
+          | true => exact absurd hc hsat
+        have hvf := varredura_falha_total (v.1, false, v.2.2) E ((i, b) :: C'')
+          (Cs'.flatMap codificaClausula ++ [Simbolo.fimF]) (de_toda_falha E _ hsatf) (by simp)
+        refine custo_mono (evals_congr ?_ (EvalsToInTime.trans _ _ _ _ _ _ (passo_unico h1)
+          (evals_congr_inicio hstart.symm hvf))) ?_
+        · show some (Turing.haltList aMaquinaTM2 [false])
+            = some (Turing.haltList aMaquinaTM2 [(((i, b) :: C'') :: Cs').all (clausulaSatNaFita E)])
+          simp [List.all_cons, hsatf]
+        · simp [custoLiteral, codificaClausula, List.map_cons, List.sum_cons, List.flatMap_cons,
+            List.length_cons, List.length_append, List.length_singleton]
+          omega
+
+/-! ## O fechamento -/
+
+/-- ★★ **A SIMULAÇÃO COMPLETA** — o [OPEN] da irmã `AMaquinaTM2DaVerificacao`, provado: para todo par
+(fórmula, testemunha), a máquina TM2 da verificação imprime o veredito da fita dentro do `contaFases`. -/
+def a_simulacao_completa : ASimulacaoCompleta := fun p => by
+  refine ⟨?_⟩
+  have h1 := a_partida p
+  have h2 := fase_dasClausulas
+    ((codificaFormula p.1).head? <|> ((codificaFormula p.1).reverse.head? <|> none), true, false)
+    (codificaBits p.2) p.1
+  refine custo_mono (evals_congr ?_ (EvalsToInTime.trans _ _ _ _ _ _ h1 h2)) ?_
+  · show some (Turing.haltList aMaquinaTM2 [p.1.all (clausulaSatNaFita (codificaBits p.2))])
+      = Option.map (Turing.haltList aMaquinaTM2) (some (codificaSaida (verificaNaFita p.1 p.2)))
+    rw [a_resposta_e_a_verificacao]
+  · have hLf : (codificaFormula p.1).length = (p.1.flatMap codificaClausula).length + 1 := by
+      simp [codificaFormula, List.length_append]
+    have hB : (codificaBits p.2).length = p.2.length := by simp [codificaBits]
+    have hS := custo_total_das_clausulas p.1
+    have hC := comprimento_das_clausulas p.1
+    simp only [contaFases]
+    omega
+
+/-- ★★ **O OBJETIVO CUMPRIDO**: a máquina TM2 concreta que verifica a testemunha em tempo polinomial fixo,
+no modelo padrão do Mathlib, com a codificação injetiva — a tradução de Cook–Levin concluída. -/
+theorem o_objetivo_cumprido : ObjetivoTM2Polinomial :=
+  o_objetivo_se_reduz_a_simulacao a_simulacao_completa

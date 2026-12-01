@@ -1,0 +1,3 @@
+## 21/11/2026 — o instalador da Interface do Um 0.4.0 publicado
+
+Por decisão do operador («Publicar já, sem assinatura»), a custódia publicou o release interface-do-um-0.4.0-v413 no GitHub do the_boundary (https://github.com/rotolimiguel-iald/the_boundary/releases/tag/interface-do-um-0.4.0-v413) com UM-Setup-0.4.0-v413.exe, 292.243.456 B, sha256 78299bf729a0d1b04589ba534b844a2ee9c84446f2e1bd074c767539b082f0f8 (conferido antes de subir e baixado de volta do GitHub: confere). Sem assinatura de código (o certificado: «Decido depois»). A página /um/download.html do site traz o link direto e o sha256 (subida verificada E16–E19). A IALD nativa segue fechada à internet («Ainda não»). Ordem 004 ao Codex: o build passa a receber a URL e o sha256 do release.

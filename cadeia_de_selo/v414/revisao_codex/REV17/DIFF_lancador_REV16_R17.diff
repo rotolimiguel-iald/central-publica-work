@@ -1,0 +1,138 @@
+--- REV16
++++ R17
+@@ -50,6 +50,7 @@
+ MIN_FREE_VRAM_MIB = 27000
+ PARENT_GRACE_S = 30            # the program exited and its output is still held: after this, the holders are ended (code 23)
+ HELD_AFTER_END_S = 120         # after a confirmed end of the job, the output still held this long is terminal (19, residue b)
++HELD_OUTSIDE_QUIET_S = 120     # the job empty, no EOF and no line read for this long: the output is held outside the job (19)
+ _LOCK_FH = []                  # the run-folder lock, held until this process exits
+ 
+ 
+@@ -93,12 +94,13 @@
+ LOG_FAILED = []    # a log line that could not be written makes the launcher's exit nonzero (internal failure), never a crash
+ 
+ 
+-def log(msg):
++def log(msg, console=True):
+     line = "%s %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
+-    try:
+-        print(line, flush=True)
+-    except Exception:
+-        pass
++    if console:
++        try:
++            print(line, flush=True)
++        except Exception:
++            pass
+     try:
+         with open(LOG, "a", encoding="utf-8") as f:
+             f.write(line + "\n")
+@@ -262,13 +264,14 @@
+     job = job_create()
+     if job is None:
+         return None, True        # nothing was started
+-    result, ended = None, False
++    result, ended, p, assigned = None, False, None, False
+     try:
+         w = os.path.join(tempfile.mkdtemp(prefix="emjob_v414_"), "w.py")
+         with open(w, "w", encoding="utf-8") as f:
+             f.write(_IN_JOB_WRAPPER)
+         p = subprocess.Popen([sys.executable, w, cwd] + list(cmd), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+-        if not job_assign(job, p):
++        assigned = job_assign(job, p)
++        if not assigned:
+             p.kill()             # outside the job: it never received the release, so the command never started
+             p.wait(timeout=30)
+             ended = p.poll() is not None
+@@ -293,6 +296,18 @@
+     except Exception:
+         result = None
+     finally:                        # an interruption (KeyboardInterrupt included) still ends and closes the helper's job
++        if p is not None and not assigned:   # never in the job (or interrupted before entering it): no release, ended by its own handle
++            try:
++                p.stdin.close()
++            except BaseException:
++                pass
++            try:
++                p.kill()
++                p.wait(timeout=30)
++            except BaseException:
++                pass
++            ended = p.poll() is not None
++            result = None
+         if not ended:
+             job_terminate(job)
+         if not job_close(job):
+@@ -555,14 +570,21 @@
+     flags = 0x08000000 | 0x00000200 | 0x01000000       # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+     env = dict(os.environ)
+     env[DETACH_ENV] = "1"
++    args = list(sys.argv[1:])
++    for i, a_ in enumerate(args):          # the request path, as the caller meant it, made absolute in the caller's directory
++        if a_ == "--revisao" and i + 1 < len(args):
++            args[i + 1] = os.path.abspath(args[i + 1])
++        elif a_.startswith("--revisao="):
++            args[i] = "--revisao=" + os.path.abspath(a_.split("=", 1)[1])
+     try:
+         with open(out, "ab") as f:
+-            p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + sys.argv[1:], stdin=subprocess.DEVNULL,
+-                                 stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
++            p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
++                                 stdout=f, stderr=subprocess.STDOUT, cwd=os.getcwd(), env=env, creationflags=flags, close_fds=True)
+     except Exception as e:
+-        log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,))
++        log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
+         return 27
+-    log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out))
++    log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out),
++        console=False)                   # only the log file: the caller's inherited console is never written or flushed
+     return 30
+ 
+ 
+@@ -760,7 +782,7 @@
+     done = threading.Event()
+     fatal = {"failed": False, "why": []}
+     desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+-    state = {"eof": False, "parent_gone_at": None, "closing": False, "ended_at": None}
++    state = {"eof": False, "parent_gone_at": None, "closing": False, "ended_at": None, "zero_since": None}
+     ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+     eof_lock = threading.Lock()     # the reader publishes the end of the output, and the watch decides on held output, under it
+     internal, refused = [], None
+@@ -880,9 +902,17 @@
+                                 if state["eof"]:
+                                     continue    # the reader reached the end: nothing is held
+                                 n = job_active(job)
+-                                if n == 0:      # nothing of the job is alive, yet the output is held: outside the job (residue b)
+-                                    terminal("the program exited and its output is held outside its job")
+-                                    return
++                                if n == 0:      # nothing of the job is alive: the reader may still be draining what was written
++                                    if state["zero_since"] is None:
++                                        state["zero_since"] = time.time()
++                                    elif last["t"] < state["zero_since"] and time.time() - state["zero_since"] > HELD_OUTSIDE_QUIET_S:
++                                        terminal("the program exited, its job is empty, and no line came for %d s without the end of "
++                                                 "its output: held outside its job (residue b)" % HELD_OUTSIDE_QUIET_S)
++                                        return
++                                    elif last["t"] >= state["zero_since"]:
++                                        state["zero_since"] = time.time()   # the reader is still draining: the quiet interval starts again
++                                    continue
++                                state["zero_since"] = None
+                                 desc["left"] = n if n is not None else "ilegivel"
+                                 trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
+                     if ended:
+@@ -1111,10 +1141,11 @@
+         _code = _e.code
+     except BaseException:
+         _code = 21
+-    for _s in (sys.stdout, sys.stderr):
+-        try:
+-            _s.flush()
+-        except BaseException:
+-            pass
++    if os.environ.get(DETACH_ENV) == "1":      # the detached launcher writes its console to a file; the caller never flushes its own
++        for _s in (sys.stdout, sys.stderr):
++            try:
++                _s.flush()
++            except BaseException:
++                pass
+     os._exit(_code if type(_code) is int and 0 <= _code <= 255 else 21)
+ 

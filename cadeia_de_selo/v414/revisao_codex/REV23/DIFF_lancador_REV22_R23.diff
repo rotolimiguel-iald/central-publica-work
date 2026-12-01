@@ -1,0 +1,164 @@
+--- REV22
++++ R23
+@@ -896,7 +896,7 @@
+     state = {"eof": False, "eof_at": None, "closing": False}
+     ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+     adm = threading.Lock()          # short: the closing mark, an end request and the admission of a restop are decided under it
+-    ctrl = {"end_req": None, "end_next": 0.0, "ended": False, "stall": False}
++    ctrl = {"end_req": None, "end_next": 0.0, "ended": False, "stall": False, "order": []}   # order: decided under adm
+     internal, refused = [], None
+     stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
+ 
+@@ -998,37 +998,53 @@
+         def watch():
+             """Every 60 s (plus the time of its queries), while the output lasts and no end was asked: a conclusive reading of
+             the port (three attempts, 5 s apart). The watch decides nothing about the output or the clock: an unreadable port,
+-            an exception or a refused restop are terminal (19), and it asks the controller to end the job. A server that came
+-            back is stopped again only if that stop is admitted, under the server control and the short admission lock: never
+-            after the closing began, never once an end was asked or the output ended, never past the ceiling on the watch's
+-            own clock (the verdict on the ceiling is the controller's)."""
++            an exception or a refused restop are terminal (19), and it asks the controller to end the job. Before every attempt,
++            and under the short lock before a failure becomes terminal, it checks that the output lasts, no end was asked and
++            the closing has not begun: a late failure is not counted. A server that came back is stopped again only if that
++            stop is admitted, under the server control and the short lock (the clock read first, then the state): never after
++            the closing began, never once an end was asked or the end of the output was published, never past the ceiling on
++            the watch's own clock (the verdict on the ceiling is the controller's). Nothing is written under the short lock."""
++            def over():
++                return done.is_set() or state["eof"] or ctrl["end_req"] is not None or state["closing"]
+             while not done.wait(60):
+                 try:
+-                    if ctrl["end_req"] is not None or state["eof"]:
+-                        continue            # the run is being ended, or its output is over: no query of the port, no stop
+-                    lis_ = None
++                    if over():
++                        continue            # the run is being ended, its output is over, or the closing began
++                    lis_, skipped = None, False
+                     for _ in range(3):
++                        if over():          # again before every attempt
++                            skipped = True
++                            break
+                         lis_ = listening()
+                         if lis_ is not None:
+                             break
+                         time.sleep(5)
+                     if done.is_set():
+                         return
++                    if skipped:
++                        continue
+                     if lis_ is None:
+-                        terminal("port 8081 unreadable three times during the run")
+-                        request_end("port unreadable during the run")
++                        with adm:           # it counts only if the output still lasts, no end was asked and no closing began
++                            counts = not (state["eof"] or ctrl["end_req"] is not None or state["closing"])
++                            if counts:
++                                terminal("port 8081 unreadable three times during the run")
++                                ctrl["end_req"] = "port unreadable during the run"
++                        if not counts:
++                            log("a reading of port 8081 failed after the output ended, an end was asked or the closing began: not counted")
+                     elif lis_:
+                         stopped = True
+                         with ctl:
+                             with adm:
+                                 if state["closing"]:
+                                     return
+-                                admit = ctrl["end_req"] is None and not state["eof"] and time.monotonic() - t0 <= CEILING_S
+-                                log("the server came back during the run: stopping it again (same executable, new pid)" if admit else
+-                                    "the server came back, but no stop is admitted: an end was asked, the output is over, or the ceiling passed")
++                                now_w = time.monotonic()      # the clock first, then the state, all under the short lock
++                                admit = ctrl["end_req"] is None and not state["eof"] and now_w - t0 <= CEILING_S
++                                ctrl["order"].append(["parada admitida" if admit else "parada nao admitida", round(now_w - t0, 3)])
++                            log("the server came back during the run: stopping it again (same executable, new pid)" if admit else
++                                "the server came back, but no stop is admitted: an end was asked, the output is over, or the ceiling passed")
+                             if admit:
+                                 stopped = stop_server(require_pid=False, budget=600)   # without the observed identity: a refusal
+-                        if not stopped:
++                        if not stopped:     # the result of an admitted stop is kept
+                             terminal("restop refused")
+                             request_end("restop refused")
+                 except BaseException as e:
+@@ -1057,7 +1073,7 @@
+         # observed by a poll begun after its clock reading, so no decision contradicts an end already returned.
+         hp = pipe_handle(proc.stdout)
+         h, i, last_byte, pend = hashlib.sha256(), 0, b"\n", b""
+-        gone_at = held_since = empty_bytes = None
++        gone_at = held_since = empty_bytes = job_empty_at = None
+         n_job, next_job_read, abandoned = None, 0.0, False
+         try:
+             while True:
+@@ -1090,7 +1106,8 @@
+                         times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(line)}) + "\n")
+                         times.flush()
+                 elif broken:
+-                    state["eof_at"], state["eof"] = now, True     # the end of the output, observed by the poll begun at `now`
++                    with adm:                   # published under the short lock where a restop is admitted
++                        state["eof_at"], state["eof"] = now, True     # the end, observed by the poll begun at `now`
+                     break
+                 if not abandoned:
+                     stalled(now)
+@@ -1099,12 +1116,16 @@
+                             gone_at = now
+                         if now >= next_job_read:
+                             n_job, next_job_read = job_active(job), now + 1
++                            if n_job == 0 and job_empty_at is None:
++                                job_empty_at = time.monotonic()     # the job confirmed empty, after this probe
+                         if n_job == 0:                  # nothing of the job alive, and the write end of the output still open
+                             if empty_bytes is None:
+                                 empty_bytes = 0
+-                            if held_since is None and not avail:
+-                                held_since = now        # drained and still open: from here every byte comes from outside the job
+-                            if (held_since is not None and now - held_since > HELD_OUTSIDE_QUIET_S) or empty_bytes > HELD_OUTSIDE_BYTES:
++                            # this probe began after the job was confirmed empty and found the pipe drained and still open
++                            drained_open = not avail and job_empty_at is not None and now >= job_empty_at
++                            if drained_open and held_since is None:
++                                held_since = now        # from here every byte comes from outside the job
++                            if (drained_open and now - held_since > HELD_OUTSIDE_QUIET_S) or empty_bytes > HELD_OUTSIDE_BYTES:
+                                 terminal("the program exited and its job is empty, but the write end of its output stayed open "
+                                          "(%d bytes arrived after the job was empty): held outside its job (residue b); the output "
+                                          "is no longer read" % empty_bytes)
+@@ -1132,9 +1153,8 @@
+             serve_end()
+             time.sleep(POLL_S)
+         code = proc.wait() if proc.poll() is not None else None
+-        if code is None:
+-            terminal("the program could not be confirmed ended")
+-            code = -1
++        if code is None:                # absent: written as such, never invented
++            terminal("the program could not be confirmed ended: its code is absent")
+         left = job_active(job)
+         for _ in range(10):       # read again for up to 10 s: an unreadable count, or a console host that ends just after the program
+             if left == 0:
+@@ -1149,13 +1169,13 @@
+             end_run("the program ended leaving %d live process(es) in its job" % left)
+         if last_byte != b"\n":    # the program's last output did not end a line: RITO_RC goes on a line of its own
+             out.write(b"\n")
+-        out.write(("RITO_RC=%d\n" % code).encode())
++        out.write(("RITO_RC=%s\n" % ("AUSENTE" if code is None else code)).encode())
+         out.close()
+         times.write(json.dumps({"fim": True, "linhas": i, "sha256_antes_do_trailer": h.hexdigest(),
+                                 "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+         times.close()
+         rec.update({"rc": code, "segundos": round(time.monotonic() - t0), "linhas": i})
+-        log("run ended rc=%d in %d s" % (code, rec["segundos"]))
++        log("run ended rc=%s in %d s" % (code, rec["segundos"]))
+     except SystemExit as e:     # a refusal after the marker keeps its code, unless something terminal or internal happened
+         refused = e.code if isinstance(e.code, int) else None
+         if refused is None:
+@@ -1165,8 +1185,9 @@
+         log("launcher body failed: %r" % (e,))
+ 
+     # closing: every step guarded; the effective code is decided once, after all of them, and success is written last
+-    with adm:                      # under the lock where a restop is admitted: from here none is
++    with adm:                      # under the lock where a restop is admitted: from here none is (nothing written under it)
+         state["closing"] = True
++        ctrl["order"].append(["fechamento marcado", round(time.monotonic() - ceil["t0"], 3) if ceil["t0"] is not None else None])
+     log("closing: from here no stop of the server is admitted")
+     done.set()
+     got_ctl = False
+@@ -1237,6 +1258,7 @@
+              else refused if refused is not None else prog_exit)
+     if type(final) is not int or not 0 <= final <= 255:
+         final = 21
++    rec["ordem_sob_a_trava_curta"] = ctrl["order"]      # the admissions of a restop and the closing mark, in the order decided
+     rec.update({"rc_final_do_lancador": final, "falha_terminal": fatal["why"], "falha_interna": internal, "recusa": refused,
+                 "descendentes_vivos_depois_do_programa": desc["left"], "fim": datetime.datetime.now().isoformat(timespec="seconds")})
+     started = proc is not None   # the program was created: its stdout file must exist and must take the launcher's line

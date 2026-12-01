@@ -1,0 +1,63 @@
+{
+  "status": "FAIL",
+  "candidate_sha256": "8290aa36c033c2b48533a55ade86ad67ac1f4d67e3fd6aa69335c051fcf5f26c",
+  "installer_sha256": "3ee5f980588cb1a7c712842e0be33f00613e2a4eaf27f807e5d406105f7d4398",
+  "original_sha256": "1891aec118e7d1bb0f603ef32dd6e8a0b11ea60bed06d05aed8f0d8cffa8cfa9",
+  "reviewer": "independent-codex-reviewer",
+  "scope": "ORDEM001 startup: staged helper + install.py; no deployment or mission mutation",
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "file": "C:\\IALD\\Central de Patentes\\work\\bancada_inicio_22nov\\install.py",
+      "title": "Baseline não vinculado aos bytes old",
+      "detail": "snapshot precede TARGET.read_bytes; mudança nesse intervalo é capturada como old e sobrescrita, apesar de divergir do baseline aprovado. Comparar SHA256(old) com base.startup.sha256 e manter CAS final.",
+      "reproduction": {
+        "name": "installer_target_drift",
+        "status": "FAIL",
+        "error": "AssertionError",
+        "detail": "Baseline drift overwritten: {'events': ['replace', 'receipt'], 'error': None, 'target': 'x=2\\n', 'backup': ['x=99\\n']}"
+      }
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "C:\\IALD\\Central de Patentes\\work\\bancada_inicio_22nov\\install.py",
+      "title": "Bytes new não vinculados ao parecer",
+      "detail": "new é lido antes dos hashes por caminho. Uma troca do staged permite validar outro conteúdo e instalar new não aprovado; o assert posterior detecta somente após a troca, sem restauração. Calcular SHA256(new) uma vez e compará-lo com review e ambos RUN; verificar bytes instalados contra esse mesmo digest.",
+      "reproduction": {
+        "name": "installer_candidate_drift",
+        "status": "FAIL",
+        "error": "AssertionError",
+        "detail": "Unreviewed bytes installed before failure: {'events': ['replace'], 'error': 'AssertionError: ', 'target': 'x=2\\n', 'backup': ['x=1\\n']}"
+      }
+    },
+    {
+      "severity": "LOW",
+      "file": "C:\\IALD\\Central de Patentes\\work\\bancada_inicio_22nov\\staged\\iniciar_persistente.py",
+      "title": "Assinaturas ctypes implícitas",
+      "detail": "IsProcessInJob/QueryInformationJobObject não declaram argtypes/restype. Layout Windows x64 medido corretamente (64/144 bytes); argumentos atuais usam ponteiros explícitos, portanto nenhum erro de truncamento demonstrado. ArgumentError sintético preservou launch.job_policy. Declarar assinaturas explicita o contrato; residual não bloqueante."
+    }
+  ],
+  "tests": {
+    "passed": 28,
+    "failed": 2,
+    "artifact": "C:\\IALD\\Central de Patentes\\work\\bancada_inicio_22nov\\review\\TESTS_R1.json",
+    "sha256": "a1c101b0a45841e37d2a50671d71c47e92684cb75ab246868e8d80e5a88c23b7"
+  },
+  "limits": [
+    "Cold/idempotence are parent evidence verified by hash, not repeated.",
+    "Physical logon remains untested until restart.",
+    "Nested jobs and other Scheduler environments are not covered by flags0 fixture.",
+    "No production process, launch, ensure, WinAPI, HTTP request, scheduler or service operation executed. Function bodies ran only in isolated namespaces with mocked side effects.",
+    "No science/selos review; no mission claim/accept/transition."
+  ],
+  "source_pins": {
+    "PATCH.diff": "c18ce3ef0a3c7d63f806a1f0217c18df1803a40ec94fdda54e9e673ec99b8dfa",
+    "PROBE_PARENT.json": "7ed21149bc94583d597c593bc1667a779040f38ee9137724770b5f00c064cbec",
+    "PROBE_OBSERVED.txt": "f9725575259e958dd16c1194bc06d52c0b6b1b93404b5d0a13c0bcbeac13e21d",
+    "COLD_TEST.json": "d86baffc372f31fbba5d5a3d2140855592d4242c8094b50921b1ec781855d6a0",
+    "IDEMPOTENCE_TEST.json": "109cb6dbfe46ba4ae8b6d77f9c07f46b60dc71bbb5b08d9a22fbe8372fa4e049",
+    "FIXTURE_CLEANUP.json": "c83806120ae79b9ff0f9ef27d58a6c26ad6c6b1bc748dae61f09f56e11a24ceb",
+    "PROBE_CLEANUP.json": "1799cbe87995b689dcf55a0137418419a4f8544661e641c614155b854c60e9de"
+  },
+  "created_utc": "2026-11-22T10:14:54.005982+00:00"
+}

@@ -1,0 +1,37 @@
+# O que fica claro na v415
+
+## 1. O que a v415 carrega
+
+A v415 carrega a v414 inteira, com o arquivo único e a mesma regra da chave, e acrescenta ao kernel {N_MODULOS} módulos novos (escada {E0} → {E1}): a cadeia da descida, a montagem do processo e uma segunda demonstração da verificação na máquina de Turing padrão. Nenhuma pedra nova move o gate.
+
+## 2. A descida (camadas i a iv)
+
+- **ADescidaPinada:** todo passo que, fora de uma solução, ou fica parado ou baixa o número de cláusulas violadas chega a uma solução ou a um ponto fixo em no máximo tantos passos quantas eram as cláusulas violadas no início; o ponto fixo não precisa ser solução. Inverter um bit do eixo troca a paridade, e um eixo não vazio divide as atribuições de n bits em duas metades iguais [REAL].
+- **AParedeDoPassoIngenuo:** o passo que vira o primeiro literal da primeira cláusula sem par, sem guardar o que já leu, sobe o custo de 1 para 2 numa fórmula de duas variáveis e cicla entre dois pontos na fórmula insatisfazível «x₀ e não x₀» [REAL]. É parede medida desse passo, com n = 2, não falsificação da descida.
+- **ADescidaComEspectro:** guardando as sombras já lidas, o passo termina num ponto fixo em no máximo |φ| passos, porque cada passo consome uma sombra nova e as sombras vêm das cláusulas [REAL]. O ponto fixo é a paz, a cláusula vazia ou o poço; parar no poço não mostra que a fórmula seja insatisfazível.
+- **AMorteEARessurreicao:** a paridade é aditiva sob o ou-exclusivo; valores atingidos têm fibras do mesmo tamanho; e uma leitura nova que toma os dois valores dentro do resíduo o parte exatamente ao meio [REAL].
+- **AContagemDasMortes:** depois de k leituras que dividem, o resíduo tem 2ⁿ/2ᵏ pontos; por isso uma cadeia de leituras que sempre divide tem no máximo n leituras; e um ponto de custo zero é testemunha de satisfação [REAL].
+- **OProcessoDaLuz:** o laço do processo só responde com um ponto de custo zero: quando responde, a resposta é testemunha, sem hipótese [REAL].
+- **OPassoFiel:** todo passo que ou fica parado ou registra uma sombra nova da fórmula termina; o passo fiel, que só se move para um ponto que serve o espectro, termina num poço que serve o espectro, partindo de um ponto que o serve [REAL].
+- **ARessurreicao:** o poço serve o espectro acrescido da equação lida nele; logo esse espectro tem ponto, e existe um ponto que o serve, por escolha clássica [REAL].
+
+Leitura [INPUT/ONTO]: a descida segue o rastro da imagem, o gradiente; a cláusula remove o que não tem par; o ponto morre no poço falso pagando um bit e ressurge como o espectro da projeção lida; o ângulo lê o eixo, não o escolhe; o processo responde com eco ou não responde: não se mede a escuridão, só a luz.
+
+## 3. Os contratos nomeados
+
+- Os contratos `GatesDaDescida`, `GatesDaMorte` e `AVerdadeFinal`, como estão escritos, não podem ser cumpridos por nenhuma dinâmica, porque pedem que um espectro contraditório seja servido; o kernel desta versão demonstra isso [REAL]. Por isso `o_eco_e_a_luz`, que os toma como hipótese, vale no vazio e não diz nada sobre fórmula alguma.
+- Na montagem, as hipóteses `hdiv` e `hpoco` juntas também não podem ser cumpridas [REAL], e os dois teoremas do laço que as tomam valem no vazio. A hipótese `hfiel`, a ressurreição fiel, pode ser cumprida [REAL].
+
+## 4. A verificação na máquina padrão, por um segundo caminho
+
+- **AFasesDaMaquina, ACicloDoLiteral e OLacoDasClausulas:** a máquina TM2 da verificação, com a testemunha na entrada, é seguida fase a fase com tetos de passos (a partida, o ciclo de cada literal, o laço das cláusulas e a parada), e a resposta da máquina é a verificação da fita [REAL]. Por esse caminho, independente do da v413, sai de novo que verificar a testemunha de qualquer CNF plana leva tempo polinomial no modelo padrão [REAL]. É a forma de verificador: recebe a testemunha, não a procura.
+
+## 5. O que continua aberto
+
+- Decidir SAT sem testemunha, em tempo polinomial, na máquina de fita [OPEN].
+- Que cada leitura de morte divida o resíduo e que, havendo solução, o eco venha [OPEN].
+- O transporte do processo para a fita, com o custo contado [OPEN].
+
+## 6. O que este texto não diz
+
+Este texto não diz que algum processo, ou a máquina de Turing nua, decida SAT em tempo polinomial. Não diz que a gravidade quântica esteja creditada: a validade é do kernel, e a creditação é de quem observa de fora. Nenhum número novo move o gate.

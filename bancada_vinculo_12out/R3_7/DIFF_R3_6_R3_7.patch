@@ -1,0 +1,252 @@
+--- R3_6/sincronizar_bancada.py
++++ R3_7/sincronizar_bancada.py
+@@ -1,4 +1,17 @@
+ # -*- coding: utf-8 -*-
+-"""sincronizar_bancada.py -- o elo B(n) da cadeia de selo: vincula a Bancada Um ao um.py selado.  REVISAO R3.6 (13/11/2026).
++# GERADO por bancada_vinculo_12out\R3_7\gerar_R3_7.py a partir de R3_6\sincronizar_bancada.py (sha256 bf5ad5c99d05fa574a8ba51ec41926a0f3e1af6b79910ff836924d839bea0433); nao editar a mao: as diferencas estao em DIFERENCAS_R3_6_R3_7.json.
++"""sincronizar_bancada.py -- o elo B(n) da cadeia de selo: vincula a Bancada Um ao um.py selado.  REVISAO R3.7 (26/11/2026).
++
++R3.7 (26/11/2026): um conserto pedido pela gerencia c1 antes do B(n) pos-selo da v415 (B21-v413 -> B22-v415), que a R3.6 recusaria na N1l: `_check_damming.lean` (226 B, cinco linhas de #print axioms, de 31/08/2026) esta no
++formal_files_sha256 do manifesto do kernel pinado pelo selo v413 (1941 arquivos) e nao no pinado pelo selo v415 (2027): um residuo solto em Nos\\tgl_kernel\\ que a v413 contava no hash formal e que, pela regra selada desde a v414
++(registros_v414.arquivo_unico_v414.verdict com FORMAL_HASH_COUNTS_ONLY_THE_EMBEDDED: o hash formal conta so o que o programa embute), deixou de ser contado; nunca foi embutido no um.py nem importado por arquivo embutido (fatos
++medidos em cadeia_de_selo\\v415\\RESIDUO_FORA_DO_MANIFESTO_v415.json). A R3.7 acrescenta UM contrato novo, explicito e separado: KERNEL_RECIBO_R3_7, o do RESIDUO FORA DO MANIFESTO, que exige tudo o que o KERNEL_RECIBO_R3_4
++exige e mais a chave `residuo_fora_do_manifesto` = {declaracao: {path, sha256}, arquivos: {caminho: sha256 no ANTES}}; na N1l os removidos tem de ser EXATAMENTE os declarados, e cada um e conferido pelo PROPRIO esboco
++(conferir_residuo_fora_do_manifesto), sem confiar na declaracao: fora de TGL/ e TGLExt/ (nem a raiz, nem TGL.lean, nem o Audit); o sha do ANTES == o declarado; nenhum .lean do manifesto novo, lido na arvore so-fontes do recibo,
++o importa; o selo lido do Nos traz a regra do arquivo unico; no disco do Nos ele nao existe ou tem o sha do ANTES; e a declaracao (o sha dado, JSON estrito, esquema iald.residuo_fora_do_manifesto/v1, a do manifesto do kernel que
++o selo pina e a do um.py do Nos, os mesmos caminhos, nunca embutidos na v413 nem na v415, sem importador embutido). R3_7 sem removido e recusado (o contrato certo e o R3_4). O contrato novo nao afrouxa nenhum controle: nos
++contratos R3_2, R3_4 e R3_6 qualquer removido segue recusado como na R3.6, e a chave `residuo_fora_do_manifesto` num deles e recusada; a regra das pedras e todo o resto ficam como estao. O detalhe do T17 e o pino do recibo
++dizem RESIDUO FORA DO MANIFESTO (R3.7): <caminhos>. A conferencia do recibo pre-selo nao muda (por identidade e por pino, nunca pelo hash do esboco): o recibo pre-selo gerado pela R3.6 segue valendo. O resto e a R3.6,
++byte a byte (diferencas em R3_7\\DIFERENCAS_R3_6_R3_7.json e R3_7\\DIFF_R3_6_R3_7.patch, geradas por R3_7\\gerar_R3_7.py).
+ 
+ R3.6 (13/11/2026): um conserto pedido pela gerencia c1 depois que o ensaio do B(n) da v411 (RECIBO_SINCRONIZACAO_v411_20261113_023032.json) deu 12 PASSA, 1 NAO_EXECUTADO e 1 FALHA (T17_LEAN_KERNEL: «recibo do kernel: sem os campos
+@@ -205,5 +218,5 @@
+     raise SystemExit("RECUSO: rodar sem -O / PYTHONOPTIMIZE (asserts sao guardas)")
+ 
+-REVISAO = "R3.6 (13/11/2026)"
++REVISAO = "R3.7 (26/11/2026)"
+ AQUI = Path(__file__).resolve().parent
+ PRODUCAO = Path("C:/IALD/Bancada_Um")
+@@ -267,5 +280,9 @@
+ KERNEL_CONTRATO_R3_2 = "KERNEL_RECIBO_R3_2"
+ KERNEL_CONTRATO_R3_6 = "KERNEL_RECIBO_R3_6"   # R3.6: o recibo da VERSAO SEM PEDRA NOVA (versao_sem_pedra_nova: true, pedras vazias, kernel == o anterior); so existe neste contrato
+-KERNEL_CONTRATOS_ADMITIDOS = (KERNEL_CONTRATO_R3_2, KERNEL_CONTRATO, KERNEL_CONTRATO_R3_6)
++KERNEL_CONTRATO_R3_7 = "KERNEL_RECIBO_R3_7"   # R3.7: o recibo do RESIDUO FORA DO MANIFESTO (o R3_4 inteiro + residuo_fora_do_manifesto); a chave so existe neste contrato
++KERNEL_CONTRATOS_ADMITIDOS = (KERNEL_CONTRATO_R3_2, KERNEL_CONTRATO, KERNEL_CONTRATO_R3_6, KERNEL_CONTRATO_R3_7)
++RESIDUO_ESQUEMA = "iald.residuo_fora_do_manifesto/v1"         # R3.7: o esquema da declaracao do residuo
++RESIDUO_REGRA_SELADA = "FORMAL_HASH_COUNTS_ONLY_THE_EMBEDDED"   # R3.7: o que registros_v414.arquivo_unico_v414.verdict do selo lido tem de conter
++RESIDUO_NUNCA = ("TGLExt.lean", "TGL.lean", "TGL/Audit.lean")   # R3.7: as raizes e o Audit nunca sao residuo (nem nada sob TGL/ ou TGLExt/)
+ CRITERIOS_CONTRATO = "CRITERIOS_R3_1"     # A3: o arquivo dos ESPERADOS, pinado pela cadeia (R3_1/CRITERIOS_V392.json e o modelo)
+ CRITERIOS_X19 = ("sim", "nao")
+@@ -1726,4 +1743,155 @@
+ 
+ 
++def _modulos_importados(texto):
++    """R3.7: os modulos que as linhas `import` de uma fonte Lean nomeiam: varios por linha, com ou sem os guillemets, depois de public/private/meta e de
++    `all`. Conservador: toda linha que comeca por import conta, ate dentro de comentario de bloco (pode recusar a mais, nunca a menos)."""
++    mods = set()
++    for linha in texto.splitlines():
++        s = linha.split("--", 1)[0].split()
++        while s and s[0] in ("public", "private", "meta"):
++            s = s[1:]
++        if not s or s[0] != "import":
++            continue
++        s = s[1:]
++        if s and s[0] == "all":
++            s = s[1:]
++        mods.update(t.replace("\u00ab", "").replace("\u00bb", "") for t in s)
++    return mods
++
++
++def conferir_residuo_fora_do_manifesto(r, removidos, fa, ff, arvore, nos_info):
++    """R3.7: o RESIDUO FORA DO MANIFESTO (contrato KERNEL_RECIBO_R3_7). `removidos` = os arquivos formais do ANTES (formal_files_antes, `fa`) que o manifesto do
++    kernel pinado pelo selo (`ff`) nao lista. So passam declarados em residuo_fora_do_manifesto = {declaracao: {path, sha256}, arquivos: {caminho: sha256 no ANTES}},
++    com `arquivos` == os removidos, EXATAMENTE; e o PROPRIO esboco confere cada um, sem confiar na declaracao:
++      (1) nao esta sob TGL/ nem TGLExt/ (barras normalizadas, sem caixa) e nao e a raiz TGLExt.lean, nem TGL.lean, nem TGL/Audit.lean;
++      (2) o sha256 no ANTES (fa) == o declarado em `arquivos`;
++      (3) nenhum .lean do manifesto pinado pelo selo, lido na arvore so-fontes do recibo, tem linha import do modulo (caminho sem .lean, / -> .; com ou sem guillemets);
++      (4) o selo do Nos que o esboco leu (nos_info._selo_raw) traz registros_v414.arquivo_unico_v414.verdict com FORMAL_HASH_COUNTS_ONLY_THE_EMBEDDED;
++      (5) no disco, <Nos>\\tgl_kernel\\<caminho> nao existe ou tem o sha256 do ANTES;
++      (6) a declaracao existe, tem o sha256 dado, e JSON estrito, esquema iald.residuo_fora_do_manifesto/v1, novo.manifesto_do_kernel_sha256 == o manifesto do kernel
++          que o selo pina, novo.um_py_sha256 == o um.py do Nos, e o conjunto sairam_do_manifesto[*].caminho == os removidos, cada item com embutido_no_um_py_v413 == false,
++          embutido_no_um_py_v415 == false e arquivos_embutidos_na_v415_que_o_importam == [].
++    Sem removido: recusa (o contrato certo e o R3_4). Devolve o dicionario do pino; qualquer falha = Recusa."""
++    removidos = sorted(removidos)
++    if not removidos:
++        raise Recusa("RESIDUO_SEM_REMOVIDO: nenhum arquivo formal do ANTES saiu do manifesto pinado pelo selo; o contrato %s so serve ao residuo fora do manifesto "
++                     "(sem removido, o contrato e o %s)" % (KERNEL_CONTRATO_R3_7, KERNEL_CONTRATO))
++    if not isinstance(r, dict) or set(r) != {"declaracao", "arquivos"}:
++        raise Recusa("RESIDUO_MAL_FORMADO: residuo_fora_do_manifesto exige exatamente {declaracao, arquivos} (veio %r)" % (sorted(r) if isinstance(r, dict) else type(r).__name__,))
++    dec, arq = r["declaracao"], r["arquivos"]
++    if not isinstance(dec, dict) or set(dec) != {"path", "sha256"} or not isinstance(dec.get("path"), str) or not _hex64(dec.get("sha256")):
++        raise Recusa("RESIDUO_MAL_FORMADO: declaracao exige exatamente {path, sha256} (sha256 de 64 hex)")
++    if not isinstance(arq, dict) or not arq or not all(isinstance(c, str) and _hex64(v) for c, v in arq.items()):
++        raise Recusa("RESIDUO_MAL_FORMADO: arquivos exige o mapa NAO vazio {caminho relativo: sha256 no ANTES}")
++    if sorted(arq) != removidos:
++        raise Recusa("RESIDUO_NAO_E_O_REMOVIDO: os arquivos declarados %s != os removidos do manifesto pinado pelo selo %s (exigidos exatamente os mesmos)"
++                     % (sorted(arq)[:5], removidos[:5]))
++    # (3) uma passada: quem importa o que, entre os .lean do manifesto pinado pelo selo, lidos na arvore so-fontes do recibo
++    importadores, n_lidos = {}, 0
++    for rel in sorted(ff):
++        if not str(rel).lower().endswith(".lean"):
++            continue
++        try:
++            fp = relativo_seguro(rel, arvore)
++        except Recusa as exc:
++            raise Recusa("RESIDUO_IMPORT_NAO_CONFERIVEL: %s: %s" % (rel, exc))
++        if not fp.is_file():
++            raise Recusa("RESIDUO_IMPORT_NAO_CONFERIVEL: %s (do manifesto pinado pelo selo) ausente na arvore %s" % (rel, arvore))
++        try:
++            texto = fp.read_bytes().decode("utf-8-sig")
++        except UnicodeDecodeError as exc:
++            raise Recusa("RESIDUO_IMPORT_NAO_CONFERIVEL: %s nao e UTF-8 (%s)" % (rel, exc))
++        n_lidos += 1
++        for m_ in _modulos_importados(texto):
++            importadores.setdefault(m_, []).append(rel)
++    nunca = {x.casefold() for x in RESIDUO_NUNCA}
++    modulos = {}
++    for c in removidos:
++        n_ = c.replace("\\", "/")
++        if n_.casefold().startswith(("tgl/", "tglext/")) or n_.casefold() in nunca:
++            raise Recusa("RESIDUO_NA_BIBLIOTECA: %s esta sob TGL/ ou TGLExt/, ou e a raiz, TGL.lean ou o Audit: isso nao e residuo, e remocao nao e pedra (N1l)" % c)
++        if str(fa.get(c) or "").lower() != arq[c].lower():
++            raise Recusa("RESIDUO_SHA_DIVERGE: %s: o sha256 no ANTES (formal_files_antes) %s != o declarado %s" % (c, str(fa.get(c))[:16], arq[c][:16]))
++        mod = n_[:-len(".lean")].replace("/", ".") if n_.lower().endswith(".lean") else None
++        if mod is not None and importadores.get(mod):
++            raise Recusa("RESIDUO_IMPORTADO: %s (modulo %s) e importado por %d arquivo(s) do manifesto pinado pelo selo, lidos na arvore %s: %s"
++                         % (c, mod, len(importadores[mod]), arvore, importadores[mod][:5]))
++        modulos[c] = mod
++    # (4) a regra selada, no selo que o esboco leu do Nos
++    selo_raw = nos_info.get("_selo_raw")
++    if not isinstance(selo_raw, bytes):
++        raise Recusa("RESIDUO_SEM_A_REGRA_SELADA: o selo do Nos nao foi lido pelo esboco (a regra do arquivo unico nao e conferivel)")
++    try:
++        selo = json_estrito(selo_raw)
++    except ValueError as exc:
++        raise Recusa("RESIDUO_SEM_A_REGRA_SELADA: o selo lido nao e JSON estrito: %s" % exc)
++    reg_ = selo.get("registros_v414") if isinstance(selo, dict) else None
++    au = reg_.get("arquivo_unico_v414") if isinstance(reg_, dict) else None
++    verdict = au.get("verdict") if isinstance(au, dict) else None
++    if not isinstance(verdict, str) or RESIDUO_REGRA_SELADA not in verdict:
++        raise Recusa("RESIDUO_SEM_A_REGRA_SELADA: o selo lido nao traz registros_v414.arquivo_unico_v414.verdict com %s (veio %r)" % (RESIDUO_REGRA_SELADA, str(verdict)[:80]))
++    # (5) o disco do Nos
++    nos_dir = nos_info.get("dir")
++    if not isinstance(nos_dir, str) or not nos_dir:
++        raise Recusa("RESIDUO_NO_DISCO_NAO_CONFERIVEL: o esboco nao tem a pasta do Nos")
++    nk = Path(nos_dir) / "tgl_kernel"
++    disco = {}
++    for c in removidos:
++        try:
++            dp_ = relativo_seguro(c.replace("\\", "/"), nk)
++        except Recusa as exc:
++            raise Recusa("RESIDUO_CAMINHO_INVALIDO: %s: %s" % (c, exc))
++        if os.path.lexists(dp_):
++            if not dp_.is_file():
++                raise Recusa("RESIDUO_NO_DISCO_NAO_E_ARQUIVO: %s" % dp_)
++            h_ = sha256(dp_.read_bytes())
++            if h_ != str(fa[c]).lower():
++                raise Recusa("RESIDUO_NO_DISCO_DIVERGE: %s no disco do Nos (%s) nao e o do ANTES (%s)" % (dp_, h_[:16], str(fa[c])[:16]))
++            disco[c] = "presente_com_o_sha_do_antes"
++        else:
++            disco[c] = "ausente"
++    # (6) a declaracao
++    dp = Path(dec["path"])
++    if not dp.is_absolute() or not dp.is_file():
++        raise Recusa("RESIDUO_DECLARACAO_AUSENTE: %s (exigido o caminho absoluto de um arquivo)" % dp)
++    db = dp.read_bytes()
++    if sha256(db) != dec["sha256"].lower():
++        raise Recusa("RESIDUO_DECLARACAO_SHA_DIVERGE: %s tem sha256 %s e o recibo da %s" % (dp, sha256(db)[:16], dec["sha256"][:16]))
++    try:
++        d = json_estrito(db)
++    except ValueError as exc:
++        raise Recusa("RESIDUO_DECLARACAO_ILEGIVEL: %s (JSON estrito): %s" % (dp, exc))
++    if not isinstance(d, dict) or d.get("esquema") != RESIDUO_ESQUEMA:
++        raise Recusa("RESIDUO_DECLARACAO_ESQUEMA: esquema %r (exigido %s)" % (d.get("esquema") if isinstance(d, dict) else None, RESIDUO_ESQUEMA))
++    novo = d.get("novo") if isinstance(d.get("novo"), dict) else {}
++    km_sha = str((nos_info.get("kernel") or {}).get("sha256") or "").lower()
++    um_sha = str((nos_info.get("um_py") or {}).get("sha256") or "").lower()
++    if not _hex64(km_sha) or str(novo.get("manifesto_do_kernel_sha256") or "").lower() != km_sha:
++        raise Recusa("RESIDUO_DECLARACAO_DE_OUTRO_KERNEL: novo.manifesto_do_kernel_sha256 %s != o manifesto do kernel que o selo pina %s"
++                     % (str(novo.get("manifesto_do_kernel_sha256"))[:16], km_sha[:16]))
++    if not _hex64(um_sha) or str(novo.get("um_py_sha256") or "").lower() != um_sha:
++        raise Recusa("RESIDUO_DECLARACAO_DE_OUTRO_UM_PY: novo.um_py_sha256 %s != o um.py do Nos %s" % (str(novo.get("um_py_sha256"))[:16], um_sha[:16]))
++    sairam = d.get("sairam_do_manifesto")
++    if not isinstance(sairam, list) or not all(isinstance(i, dict) and isinstance(i.get("caminho"), str) for i in sairam):
++        raise Recusa("RESIDUO_DECLARACAO_SEM_SAIDAS: sairam_do_manifesto exige uma lista de objetos com caminho")
++    caminhos = [i["caminho"] for i in sairam]
++    if len(set(caminhos)) != len(caminhos) or sorted(caminhos) != removidos:
++        raise Recusa("RESIDUO_DECLARACAO_OUTROS_CAMINHOS: sairam_do_manifesto %s != os removidos %s" % (sorted(caminhos)[:5], removidos[:5]))
++    for i in sairam:
++        if i.get("embutido_no_um_py_v413") is not False or i.get("embutido_no_um_py_v415") is not False or i.get("arquivos_embutidos_na_v415_que_o_importam") != []:
++            raise Recusa("RESIDUO_DECLARACAO_EMBUTIDO_OU_IMPORTADO: %s: embutido_no_um_py_v413=%r, embutido_no_um_py_v415=%r, arquivos_embutidos_na_v415_que_o_importam=%r "
++                         "(exigidos false, false e [])" % (i["caminho"], i.get("embutido_no_um_py_v413"), i.get("embutido_no_um_py_v415"), i.get("arquivos_embutidos_na_v415_que_o_importam")))
++    frase = "RESIDUO FORA DO MANIFESTO (R3.7): %s" % ", ".join(removidos)
++    return dict(frase=frase, arquivos={c: arq[c].lower() for c in removidos}, modulos=modulos, importado_por=dict((c, []) for c in removidos),
++                arquivos_lean_do_manifesto_novo_lidos_na_arvore=n_lidos, no_disco_do_nos=disco,
++                regra_selada=dict(onde="registros_v414.arquivo_unico_v414.verdict do selo lido do Nos", contem=RESIDUO_REGRA_SELADA, verdict_sha256=sha256(verdict.encode("utf-8"))),
++                declaracao=dict(path=str(dp), sha256=sha256(db), esquema=RESIDUO_ESQUEMA, novo_manifesto_do_kernel_sha256=km_sha, novo_um_py_sha256=um_sha),
++                frase_longa=("%s (declarado em %s, sha16 %s; conferido pelo esboco: fora de TGL/ e TGLExt/, nem raiz nem Audit; o sha do ANTES == o declarado; nenhum dos %d .lean "
++                             "do manifesto pinado pelo selo, lidos na arvore, o importa; o selo lido traz %s; no disco do Nos: %s; a declaracao e a do manifesto do kernel %s e do um.py "
++                             "%s, os mesmos caminhos, nunca embutidos nem importados)" % (frase, dp.name, sha256(db)[:16], n_lidos, RESIDUO_REGRA_SELADA,
++                                                                                           ", ".join("%s %s" % (c, disco[c]) for c in removidos), km_sha[:16], um_sha[:16])),
++                nota="R3.7: o arquivo deixou de ser CONTADO pelo hash formal (a regra selada do arquivo unico); nao e pedra, nada foi apagado; nao move selo nem gate")
++
++
+ def verificar_kernel_recibo(kp, versao, nos_info, sha_esperado=None, recibo_pre_selo=None, sandbox=False, criterios=None):
+     """N1 (R3) + R3.1: o recibo do kernel da etapa 2 (contrato KERNEL_RECIBO_R3_1, R3_1/CONTRATO_KERNEL_RECIBO_R3_1.md) e lido por hash,
+@@ -1747,4 +1915,7 @@
+           do manifesto pinado pelo selo == a do kernel anterior (formal_files_antes); a chave versao_sem_pedra_nova so existe neste contrato;
+           os contratos R3_2 e R3_4 seguem como na R3.5.
++      (h) R3.7: o contrato KERNEL_RECIBO_R3_7 e o do RESIDUO FORA DO MANIFESTO: o R3_4 inteiro e mais residuo_fora_do_manifesto; na N1l os removidos tem de ser
++          EXATAMENTE os declarados, e cada um e conferido pelo proprio esboco (conferir_residuo_fora_do_manifesto); sem removido, recusa; nos contratos R3_2, R3_4 e
++          R3_6 qualquer removido segue recusado e a chave residuo_fora_do_manifesto e recusada.
+     Devolve (passa, detalhe, pino)."""
+     kp = Path(kp)
+@@ -1779,4 +1950,10 @@
+     if sem_pedra and k.get("versao_sem_pedra_nova") is not True:
+         return falha("o contrato %s e o da versao SEM pedra nova e exige versao_sem_pedra_nova=true (veio %r) (R3.6)" % (KERNEL_CONTRATO_R3_6, k.get("versao_sem_pedra_nova")))
++    # R3.7: o recibo do RESIDUO FORA DO MANIFESTO tem contrato proprio; a chave que o declara so existe nele, e nele e obrigatoria
++    residuo = (k.get("contrato") == KERNEL_CONTRATO_R3_7)
++    if not residuo and "residuo_fora_do_manifesto" in k:
++        return falha("a chave residuo_fora_do_manifesto so existe no contrato %s (o recibo e %r) (R3.7)" % (KERNEL_CONTRATO_R3_7, k.get("contrato")))
++    if residuo and "residuo_fora_do_manifesto" not in k:
++        return falha("o contrato %s e o do residuo fora do manifesto e exige a chave residuo_fora_do_manifesto (R3.7)" % KERNEL_CONTRATO_R3_7)
+     proibidos = [c for c in KERNEL_CAMPOS_PROIBIDOS if c in k]
+     if proibidos:
+@@ -1902,6 +2079,6 @@
+     aud_set, auditorias = set(), {}
+     if aud is not None:
+-        if k["contrato"] != KERNEL_CONTRATO:
+-            return falha("modulos_de_auditoria so existe no contrato %s (o recibo e %s) (R3.4)" % (KERNEL_CONTRATO, k["contrato"]))
++        if k["contrato"] not in (KERNEL_CONTRATO, KERNEL_CONTRATO_R3_7):
++            return falha("modulos_de_auditoria so existe no contrato %s e no %s, que o herda (o recibo e %s) (R3.4; R3.7)" % (KERNEL_CONTRATO, KERNEL_CONTRATO_R3_7, k["contrato"]))
+         if not lista_de_texto(aud) or len(set(aud)) != len(aud):
+             return falha("MODULOS_DE_AUDITORIA_INVALIDOS: modulos_de_auditoria exige lista nao vazia de caminhos de pedras, sem repeticao (R3.4)")
+@@ -2024,6 +2201,13 @@
+         return falha("formal_files_antes nao traz a raiz e o Audit do ANTES declarado (N1l)")
+     removidos = sorted(set(fa) - set(ff))
+-    if removidos:
++    if removidos and not residuo:
+         return falha("%d arquivo(s) formal(is) do ANTES ausente(s) no manifesto pinado pelo selo (ex.: %s): remocao nao e pedra (N1l)" % (len(removidos), removidos[0]))
++    # R3.7: no contrato do residuo os removidos sao EXATAMENTE os declarados, e cada um e conferido aqui (nada da declaracao passa sem conferencia)
++    residuo_info = None
++    if residuo:
++        try:
++            residuo_info = conferir_residuo_fora_do_manifesto(k["residuo_fora_do_manifesto"], removidos, fa, ff, arvore, nos_info)
++        except Recusa as exc:
++            return falha("%s (N1l, R3.7)" % exc)
+     mudados = {c for c in ff if str(ff[c]).lower() != str(fa.get(c) or "").lower()} - {"TGLExt.lean", "TGL/Audit.lean"}
+     fora_tglext = sorted(c for c in mudados if not (c.startswith("TGLExt/") and c.endswith(".lean")))
+@@ -2072,4 +2256,6 @@
+                 criterios=dict(path=criterios.get("path"), sha256=criterios.get("sha256"), x19=criterios.get("x19")),
+                 antes=nota_antes or "cruzado com o recibo pre-selo", versao_sem_pedra_nova=sem_pedra)
++    if residuo_info is not None:
++        pino.update(residuo_fora_do_manifesto=residuo_info)
+     if sem_pedra:
+         pino.update(kernel_igual_ao_anterior=dict(impressao_formal=impressao_formal(ff), n_arquivos_formais=len(ff), nos_kernel_impressao_depois=imp["depois"].lower(),
+@@ -2080,5 +2266,5 @@
+     return True, "recibo do kernel %s (%s): versao=%s rc=0 sorry=0 erros=0 (recontados nos logs normalizados); %d pedras (%d declaracoes no axiom_report, no log e na fonte; %d modulo(s) de auditoria sem declaracoes, fonte conferida por script) + raiz + Audit == manifesto do kernel %s pinado pelo selo e re-hasheados; pedras == diff formal; build log com os jobs do lake das pedras, da raiz e do Audit; log do Audit cobre os %d #print axioms distintos por nome; varredura de tokens recursiva (%d .lean, %d em TGLExt/O16) recontada; criterios == CRITERIOS %s (x19=%s, cruzada com as pedras); statuses e axiomas no trio; %s" % (
+         pino["sha256"][:16], k["contrato"], versao, len(pedras) - len(aud_set), n_decl, len(aud_set), str(kinfo.get("sha256"))[:16], len(nomes_print), n_lean, n_o16, str(criterios.get("sha256"))[:16],
+-        criterios.get("x19"), pino["antes"]), pino
++        criterios.get("x19"), pino["antes"]) + ("; %s" % residuo_info["frase_longa"] if residuo_info is not None else ""), pino
+ 
+ 

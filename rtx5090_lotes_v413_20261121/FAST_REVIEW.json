@@ -1,0 +1,213 @@
+{
+  "unidade": "F9.RTX5090_LOTES_V413",
+  "revisor": "Codex, revisão independente do delta Fast",
+  "utc": "2026-11-21T21:12:29.354532+00:00",
+  "veredito": "APTO_PRE_FREEZE_FAST",
+  "impedimentos": [],
+  "escopo": "Liberação técnica da nova DLL e do desenho B × C Fast. O freeze e a execução cabem à coordenação. Não se mediu desempenho no parecer.",
+  "binario": {
+    "build": "DLL_COMPILADA_VERIFICACAO_ESTATICA_E_CPU",
+    "PE_exports": [
+      "NvOptimusEnablementCuda",
+      "frontier_batch",
+      "frontier_close",
+      "frontier_components_batch",
+      "frontier_error",
+      "frontier_init",
+      "frontier_memory",
+      "frontier_prepare",
+      "frontier_prepared"
+    ],
+    "delta_ABI": "Nova função frontier_components_batch; frontier_batch preserva a ordem original. Estatísticas permanecem com 48 bytes por fórmula. Permutação uint32 e capacidade em elementos; seis tempos apenas no caminho ordenado. A função exige espaço para offsets[f] elementos e publica a permutação após o sucesso.",
+    "pinos_anteriores_intactos": 31,
+    "blocos_fonte_iguais": {
+      "U pop(": {
+        "bytes": 5510,
+        "sha256": "11fe04c6534b27e335d1221b11be28d50d33df8b7ad3fd50a07d17a95316e85e"
+      },
+      "bool run(int repeats)": {
+        "bytes": 2888,
+        "sha256": "08efc50fd1b93aa74466a82e768ea12300751f79e655bacaa5e903d7491448b3"
+      },
+      "extern \"C\" FR_API int frontier_batch": {
+        "bytes": 599,
+        "sha256": "eca09bfef44b8beea3c1b66ca366138799031c739c3cbf8f12ffac6358be0a71"
+      }
+    },
+    "sass_sm120": {
+      "run_wide": {
+        "instrucoes": 272,
+        "sha256_palavras_SASS": "2ae7ad382c9748eac2a89890ac297aca7b586dbdde5a3775bad841708aa44243"
+      },
+      "run_narrow": {
+        "instrucoes": 192,
+        "sha256_palavras_SASS": "d535c73919ac94a7bdbb1b069c1d55d136bb218899481890a3e3f3c54ee13899"
+      }
+    },
+    "protocolo_SASS": "cuobjdump --dump-sass em ambos os arquivos PE, somente como dados. Comparei os pares de palavras de 64 bits de cada instrução de cada kernel. Coincidência integral em run_narrow e run_wide, além dos trechos fonte de cálculo e lançamento. As DLLs têm hashes distintos devido ao delta host.",
+    "linhas_fast": {
+      "struct Components {": 221,
+      "size_t sorting_size": 229,
+      "bool order_components": 246,
+      "work.cursor[bucket(c)]++": 282,
+      "const size_t host_required": 303,
+      "host_required+device_bytes+shared_charge>budget": 348,
+      "int frontier_components_batch": 471,
+      "*sorting_bytes = sorting_size": 493,
+      "void run_wide": 177,
+      "void run_narrow": 158,
+      "Count cell_sum": 137
+    }
+  },
+  "algoritmo": "[REAL — fonte] Em cada fórmula o union-find une as variáveis incidentes por cláusula, pelo menor representante. A varredura final comprime os caminhos. Balde zero para cláusula vazia; demais baldes em ordem da menor variável. O espalhamento crescente é estável dentro do balde. Para cada posição no pacote, grava as duas máscaras e o índice da cláusula original relativo ao início daquela fórmula. O offset entre fórmulas mantém a independência, mesmo para zero cláusulas. O plano recebe as máscaras reordenadas. Reduções e 4K correspondem às do leitor C anterior. [DERIVED] A permutação por si preserva o custo de cada atribuição e sua contagem.",
+  "controles": "[REAL — CPU e fonte] Para os 145 IDs do novo calendário, confrontei uma reprodução por máscaras com componentes obtidas por união de conjuntos. Conferi permutações e os oito campos de geometria em ambos os modos contra o plano gerado em memória. O recibo do construtor registra ensaios host sobre a implementação C++ extraída: 86 lotes válidos, 693 linhas de fórmula incluindo repetições e 7074 cláusulas. Os resultados reais da DLL no hardware pertencem à próxima rodada.",
+  "memoria": {
+    "sorting_formula": "3 buffers uint32 de m elementos + 24 pais e 25 cursores uint32 = 12m+196 bytes por chamada ordenada, inclusive m=0. Memória de trabalho dentro da arena host pinned depois de packet. O plano carrega no device somente o trecho próprio; o vetor de saída do chamador é contabilizado separadamente. A admissão usa host_required e confere também a capacidade retida ao reutilizar arenas.",
+    "max_clausulas_por_chamada": 2496,
+    "previsao_recalculada_bytes": {
+      "sorting": 30148,
+      "frontier_packet": 114944,
+      "frontier_scratch": 16777216,
+      "frontier_shared": 4177920,
+      "batch_host": 21264,
+      "batch_device": 33706768,
+      "batch_shared": 8355840,
+      "total_upper_bytes": 59121124
+    },
+    "teto_bytes": 536870912,
+    "atributos": "Revisão em CPU com os atributos 170 SM e 24 blocos/SM do freeze anterior. O novo freeze lerá os atributos efetivos. last_sorting_bytes recebe o valor emitido pela ABI; o recibo atual credencia a fórmula e a admissão prévia, sem amostra de uso em GPU."
+  },
+  "metodo": {
+    "origem_runner": "a736cb5ed02ba717a30bfdfa65faacbafec498c46b8ce7c8b70eba6acbe07702",
+    "alteracoes_reproduzidas": 21,
+    "harness_revisado": "e0fc44c950e5ba3095b2d6e4abb2698d81dfdc72ca8cf311806c5205b294afbf",
+    "parecer_metodo": "APTO_PRE_FREEZE_DELTA_METODO",
+    "estatuto": "[INPUT] A hipótese é pagar menos tempo no host pelo agrupamento em C++. O packing de literal para máscara ainda ocorre no Python, para B e para C. request_ms cobre o caminho completo por chamada, inclusive a conversão de estatísticas e permutações. ordering_ms está dentro de prep_ms; a espera de sincronização se sobrepõe à execução CUDA.",
+    "comparador": "B enumera na ordem original. C Fast planeja a permutação nativa e conta. Nenhuma seleção de resultado do comparador A. Para atribuir causalmente ganho à migração isolada seria necessário comparar C anterior e C Fast com a mesma carga e fronteira de tempo.",
+    "lotes": [
+      8,
+      32,
+      64
+    ],
+    "dimensoes": [
+      20,
+      22,
+      24
+    ],
+    "por_braco": "64 posições, quatro IDs distintos de suporte cheio, cada um repetido 16 vezes. 20 pares, 10 BC/10 CB, por configuração. 180 pares no total.",
+    "prioridade_de_leitura": [
+      "n20_batch32",
+      "n20_batch64"
+    ],
+    "ordem_da_agenda_simulada": [
+      "n24_batch8",
+      "n22_batch64",
+      "n22_batch8",
+      "n20_batch8",
+      "n20_batch64",
+      "n22_batch32",
+      "n24_batch64",
+      "n20_batch32",
+      "n24_batch32"
+    ],
+    "semente_agenda": 4135093,
+    "semente_bootstrap": 4135092,
+    "reamostragens": 20000,
+    "metrica_primaria": "request_ms por varredura de 64; evita comparar diretamente milissegundos de varreduras com as oito posições da frontier01. Um resultado negativo em n20 mede a margem líquida dessa carga.",
+    "coleta": "Nenhuma execução Fast ou consulta à GPU pelo revisor."
+  },
+  "fontes_verificadas": {
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_fast.dll": {
+      "bytes": 693760,
+      "sha256": "651ee5592cf534884e4800dadafa5bd4c1c00deacdfd6f6fc4e2a14102479d4a"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_fast.cu": {
+      "bytes": 23672,
+      "sha256": "54af04fc34870c21e31c419d333796ab41f76d05d83146c18416e208b7ecd674"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_fast.h": {
+      "bytes": 2195,
+      "sha256": "8935dce635ace0bf514c04904a7fcdca7457899e06b82aea00ca62f92d08543c"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FRONTIER_FAST_ABI.json": {
+      "bytes": 7345,
+      "sha256": "0ab29ae35dd92bc452c600d07ee173dce47d8ca29c66077d15169d2a39df2752"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FRONTIER_BUILD.json": {
+      "bytes": 7196,
+      "sha256": "1f1f4bfdf64af18417c2e9b916beed9146163526a50c00cc03c89a0f75ec0d01"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_reader.dll": {
+      "bytes": 691712,
+      "sha256": "029ef7393585a70c88074a58ff39664045bc8c9d855cb9bb0cab51346b6ad149"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FRONTIER_ABI.json": {
+      "bytes": 5253,
+      "sha256": "221b55e0d167c3b595875b4f01be10703cc90e0c45c0e7342218ac271bb3b2f1"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_api.py": {
+      "bytes": 5489,
+      "sha256": "3f102e2e92cd3af416d432aa5e8bf588f60a9e1d40e557fc487679a424533c2b"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_reader.cu": {
+      "bytes": 19055,
+      "sha256": "42d7bcc47b5e5baeb4c974f1ccd5bc5ef94c52030aadf86323245056c0a9836e"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_reader.h": {
+      "bytes": 1547,
+      "sha256": "2cca3ea01a608519143e3c0df9d5d712c3425b273303474d2d5eb91039a31f3a"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FRONTIER_FAST_BUILD.json": {
+      "bytes": 6309,
+      "sha256": "a61c14f1308b231e5b559cac1c660f251e0acf163f440e1026be19dac6fc4952"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier01\\FROZEN.json": {
+      "bytes": 332799,
+      "sha256": "124d94c18921a1f75c51854461658cefc650ea0079dd78a522f11f530a92a5b1"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\REVIEW_FINAL_RESULT.json": {
+      "bytes": 31153,
+      "sha256": "f79e43515eee6a641c770526ac5596f39ea6b9cb8a6a18590f7181e1db9e839d"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_reader.dll": {
+      "bytes": 707584,
+      "sha256": "8e1f86d5af1ba2bf327a66ae63f8409b5bceb8d4983b5fe46f66bb4acc48d07e"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\batch_run.py": {
+      "bytes": 10847,
+      "sha256": "460141d1ff126d2681f6961440dc324d46aa9e138e431477ad6ec50314293a33"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\fast_run.py": {
+      "bytes": 17073,
+      "sha256": "e0fc44c950e5ba3095b2d6e4abb2698d81dfdc72ca8cf311806c5205b294afbf"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\fast_stats.py": {
+      "bytes": 130,
+      "sha256": "a3ccb7584ba8f257ee2419639f59795ec192162f2cc373b121335dcc2be42391"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FAST_HARNESS_DERIVATION.json": {
+      "bytes": 4722,
+      "sha256": "cee0ee56aff2b91bbf9d5f2d36fd511205d89a52677c693f49ec260fa10be1a1"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_stats.py": {
+      "bytes": 3295,
+      "sha256": "bb70eb6a8b781177ca76e012d439dd06cab08f5535d8030e945bb27aaea3e7ff"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\frontier_run.py": {
+      "bytes": 15919,
+      "sha256": "a736cb5ed02ba717a30bfdfa65faacbafec498c46b8ce7c8b70eba6acbe07702"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\frontier_controls.json": {
+      "bytes": 21464,
+      "sha256": "989c0fa6026ef842cd3c645e94c9a7672bf078666914303f5317acd67d498686"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\corpus\\corpus.json": {
+      "bytes": 55761,
+      "sha256": "33a5f3c80c0922265034acd53d7c6ecc82faf1f3f7923a1f8c4bdc5bd1c05181"
+    },
+    "C:\\IALD\\Central de Patentes\\work\\rtx5090_lotes_v413_20261121\\FAST_METHOD_REVIEW.json": {
+      "bytes": 3257,
+      "sha256": "15030a6eeaea7ab087f95a75a2a67baf60dc3662b53876f4db5d224d590c93c1"
+    }
+  }
+}

@@ -1,0 +1,135 @@
+-- ORDEM-004, revisão 3: contrato literal completo; pins calculados após strip_lean_comments.
+-- Arquivo de tipos, sem corpos de prova; as definições incluem seus corpos operacionais.
+
+-- Pontes de orientação.
+
+theorem encodePivoInv_eq_reverse {n : ℕ}
+    (t : (Fin n → Bool) × ZMod 2 × Fin n) :
+    encodePivoInv t = (encodePivo t).reverse
+
+theorem reverse_flatMap_encodePivoInv {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) :
+    (R.reverse.flatMap encodePivoInv).reverse = R.flatMap encodePivo
+
+theorem map_reverse_reverse_anotado {α β : Type} (R : List α) (f : α → β) :
+    (R.reverse.map f).reverse = R.map f
+
+-- Decodificação da saída.
+
+theorem decodificaPivots_flatMap_encodePivo {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) :
+    decodificaPivots (R.flatMap encodePivo) = R.map (fun t => (t.1, t.2.1))
+
+-- Semântica e invariante da base anotada.
+
+def semAnotacoes {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) : Espectro2 n :=
+  R.map (fun t => (t.1, t.2.1))
+
+def inserirAnotado {n : ℕ} (e : (Fin n → Bool) × ZMod 2)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) :
+    List ((Fin n → Bool) × ZMod 2 × Fin n) :=
+  let r := reduzirNova e.1 e.2 (semAnotacoes R)
+  match bitPivo r.1 with
+  | none => R
+  | some i => (r.1, r.2, i) :: R.map (transformaPivo r.1 i r.2)
+
+def BemFormados {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) : Prop :=
+  TGLExt.OSolverGF2_Parte3.formaIsolada (semAnotacoes R) ∧
+    ∀ t ∈ R, bitPivo t.1 = some t.2.2
+
+def processaAnotado {n : ℕ} (S : Espectro2 n)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) :
+    List ((Fin n → Bool) × ZMod 2 × Fin n) :=
+  S.foldl (fun r e => inserirAnotado e r) R
+
+theorem semAnotacoes_inserirAnotado {n : ℕ}
+    (e : (Fin n → Bool) × ZMod 2)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) :
+    semAnotacoes (inserirAnotado e R) = inserirEscalonado e (semAnotacoes R)
+
+theorem BemFormados_preserva {n : ℕ}
+    (e : (Fin n → Bool) × ZMod 2)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (hR : BemFormados R) :
+    BemFormados (inserirAnotado e R)
+
+theorem BemFormados_nil {n : ℕ} :
+    BemFormados ([] : List ((Fin n → Bool) × ZMod 2 × Fin n))
+
+theorem semAnotacoes_processaAnotado {n : ℕ}
+    (S : Espectro2 n)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) :
+    semAnotacoes (processaAnotado S R) =
+      S.foldl (fun ps e => inserirEscalonado e ps) (semAnotacoes R)
+
+theorem BemFormados_processaAnotado {n : ℕ}
+    (S : Espectro2 n)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (hR : BemFormados R) :
+    BemFormados (processaAnotado S R)
+
+-- Combustível exato de uma equação, da cauda e do espectro inteiro.
+
+def custoUmaEquacao {n : ℕ} (ac : Fin n → Bool) (vc : ZMod 2)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) : ℕ :=
+  let r := reduzirNova ac vc (semAnotacoes R)
+  (n + 2) + (n + 2) + (custoCiclo ac vc R + 1) +
+    (match bitPivo r.1 with
+    | none => custoRamoDecideNone r.1 R.reverse
+    | some i => custoRamoDecideSome r.1 i r.2 R.reverse)
+
+def custoEscalonadoraDesde {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) (S : Espectro2 n) : ℕ :=
+  match S with
+  | [] =>
+    1 + ((R.flatMap encodePivo).length + 1) + ((R.flatMap encodePivo).length + 1)
+  | (ac, vc) :: S' =>
+    custoUmaEquacao ac vc R +
+      custoEscalonadoraDesde (inserirAnotado (ac, vc) R) S'
+
+def custoEscalonadora {n : ℕ} (S : Espectro2 n) : ℕ :=
+  custoEscalonadoraDesde [] S
+
+-- Uma equação completa. As 18 fitas são explícitas; o estado final conserva achou = none.
+
+theorem equacao_da_escalonadora {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (hR : BemFormados R)
+    (ac : Fin n → Bool) (vc : ZMod 2)
+    (v : EstadoE) (a₀ : Option SimboloE) (rest sa : List SimboloE) :
+    ∃ vf : EstadoE, vf.achou = none ∧
+      correrE aEscalonadora
+        (aConfigE (some FaseE.leEquacao) { v with achou := a₀ }
+          (codificaEquacao (ac, vc) ++ rest) sa [] [] []
+          (R.flatMap encodePivo)
+          [] [] [] [] [] [] [] [] [] [] [] [])
+        (custoUmaEquacao ac vc R)
+      = some (aConfigE (some FaseE.leEquacao) vf rest sa [] [] []
+        ((inserirAnotado (ac, vc) R).flatMap encodePivo)
+        [] [] [] [] [] [] [] [] [] [] [] [])
+
+-- Indução sobre o espectro, com acumulador anotado e entrada residual arbitrária.
+
+theorem inducao_da_escalonadora {n : ℕ}
+    (S : Espectro2 n)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (hR : BemFormados R)
+    (v : EstadoE) (a₀ : Option SimboloE) (rest sa : List SimboloE) :
+    ∃ vf : EstadoE, vf.achou = none ∧
+      correrE aEscalonadora
+        (aConfigE (some FaseE.leEquacao) { v with achou := a₀ }
+          ((S.flatMap codificaEquacao) ++ (SimboloE.fim :: rest)) sa [] [] []
+          (R.flatMap encodePivo)
+          [] [] [] [] [] [] [] [] [] [] [] [])
+        (custoEscalonadoraDesde R S)
+      = some (aConfigE none vf rest
+        ((processaAnotado S R).flatMap encodePivo ++ sa)
+        [] [] [] [] [] [] [] [] [] [] [] [] [] [] [] [])
+
+-- Correção final para todo espectro, sem hipóteses semânticas adicionais.
+
+theorem correcao_da_escalonadora {n : ℕ} (S : Espectro2 n) :
+    (oEscalonadaMaquina (codificaEspectro S) (custoEscalonadora S)).map decodificaPivots =
+      some (oEscalonado S)

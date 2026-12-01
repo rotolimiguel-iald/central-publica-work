@@ -1,0 +1,453 @@
+--- REV13
++++ R14
+@@ -8,8 +8,9 @@
+ no PID; the window between the observation and the script is declared). The marker of an earlier run only says what to restore; it never authorizes
+ a stop. No sweep by name. Every query distinguishes a failed reading from an empty one. The run's whole process tree lives in a
+ Windows job object (placed before the One; ended and counted as a whole; killed on close). The server is restored at the end whatever
+-happens. The closing guards every step and decides the effective code once; the run record (RODADA_v414_<id>.json) is written first,
+-then the launcher's line, last in the run's stdout: LANCADOR_RC=<code> RODADA_ID=<id>.
++happens. The closing guards every step and decides the effective code once; the launcher's line is written first, last in the run's
++stdout (LANCADOR_RC=<code> RODADA_ID=<id>), flushed and confirmed by reading it back, and only then the run record
++(RODADA_v414_<id>.json). The process exits with that code (os._exit), whatever the console does.
+ """
+ import argparse
+ import ctypes
+@@ -62,11 +63,21 @@
+         return False
+ 
+ 
++SEAL = {}   # the v413 seal as the frozen review manifest pins it ("sha256"), and the base program it must pin ("base")
++
++
+ def pinned_bytes(name):
+-    """The bytes of a file the v413 seal pins (next to TEX), read once and checked against the pin; None if they differ."""
++    """The bytes of a file the v413 seal pins (next to TEX), read once and checked against the pin; None if they differ. The
++    seal itself is read once and must be the one the frozen review manifest pins, a v413 seal that pins the reviewed base."""
+     try:
+         folder = os.path.dirname(TEX)
+-        pin = load_json(os.path.join(folder, "um_absoluto_selo.json"))[1]["sha256"].get(name)
++        sb = rd(os.path.join(folder, "um_absoluto_selo.json"))
++        if not SEAL.get("sha256") or hashlib.sha256(sb).hexdigest() != SEAL["sha256"]:
++            return None
++        seal = json.loads(sb.decode("utf-8"))
++        if seal.get("um_version") != "v413" or (seal.get("sha256") or {}).get("um.py") != SEAL.get("base"):
++            return None
++        pin = seal["sha256"].get(name)
+         b = rd(os.path.join(folder, name))
+         return b if pin and hashlib.sha256(b).hexdigest() == pin else None
+     except Exception:
+@@ -224,44 +235,53 @@
+ 
+ 
+ _IN_JOB_WRAPPER = ("import subprocess, sys\n"
+-                   "sys.stdin.readline()\n"
++                   "if sys.stdin.readline() != 'go\\n':\n"      # only the literal release, sent after the job holds it; EOF is not a release
++                   "    sys.exit(97)\n"
+                    "r = subprocess.run(sys.argv[2:], cwd=sys.argv[1], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+                    "sys.exit(r.returncode)\n")
+ 
+ 
+ def run_in_job(cmd, cwd, timeout):
+     """Run cmd inside a job with the run's limits (no breakaway), entered before the command starts: a small wrapper is
+-    placed in the job and only then told to start it. No pipes to the command. The exit code when the command ended in time
+-    and the job is empty afterwards; None on a timeout (the whole job is ended) or on any failure. The preflight probes (TeX,
+-    GPU) and the house stop script run this way."""
++    placed in the job and only then given the literal release; without it (EOF included) the wrapper exits and the command
++    never starts. No pipes to the command. The exit code when the command ended in time, nothing of it was left behind (the
++    job empties within 10 s of its end) and the job handle closed; None on a timeout (the whole job is ended), on something
++    left behind (the whole job is ended), or on any failure. The preflight probes (TeX, GPU) and the house stop script run
++    this way."""
+     job = job_create()
+     if job is None:
+         return None
++    result = None
+     try:
+         w = os.path.join(tempfile.mkdtemp(prefix="emjob_v414_"), "w.py")
+         with open(w, "w", encoding="utf-8") as f:
+             f.write(_IN_JOB_WRAPPER)
+         p = subprocess.Popen([sys.executable, w, cwd] + list(cmd), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+         if not job_assign(job, p):
+-            p.kill()
+-            return None
+-        p.stdin.write(b"go\n")
+-        p.stdin.close()
+-        try:
+-            rc = p.wait(timeout=timeout)
+-        except subprocess.TimeoutExpired:
+-            job_terminate(job)
+-            return None
+-        for _ in range(30):
+-            if job_active(job) == 0:
+-                return rc
+-            time.sleep(1)
+-        job_terminate(job)
+-        return None
++            p.kill()             # outside the job: it never received the release, so the command never started
++            p.wait(timeout=30)
++        else:
++            p.stdin.write(b"go\n")
++            p.stdin.close()
++            try:
++                rc, clean = p.wait(timeout=timeout), True
++            except subprocess.TimeoutExpired:
++                rc, clean = None, False
++                job_terminate(job)
++            for i in range(40):
++                if job_active(job) == 0 and p.poll() is not None:
++                    break
++                if i == 10 and clean:       # still not empty 10 s after the command ended: something was left behind
++                    clean = False
++                    job_terminate(job)
++                time.sleep(1)
++            if clean and rc is not None and job_active(job) == 0 and p.poll() is not None:
++                result = rc
+     except Exception:
+-        return None
+-    finally:
+-        job_close(job)
++        result = None
++    if not job_close(job):
++        result = None
++    return result
+ 
+ 
+ def run_stop_script():
+@@ -275,29 +295,29 @@
+ _LISTENERS = "@(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 8081 })"
+ 
+ 
+-def listening():
+-    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + %s.Count } catch { 'ERRO'; exit 1 }" % _LISTENERS)
++def listening(timeout=120):
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + %s.Count } catch { 'ERRO'; exit 1 }" % _LISTENERS, timeout)
+     return (o != "#0") if rc == 0 and re.fullmatch(r"#\d+", o) else None
+ 
+ 
+-def servers():
++def servers(timeout=120):
+     rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-Process | Where-Object { $_.ProcessName -eq '%s' }).Count } "
+-               "catch { 'ERRO'; exit 1 }" % NATIVE)
++               "catch { 'ERRO'; exit 1 }" % NATIVE, timeout)
+     return int(o[1:]) if rc == 0 and re.fullmatch(r"#\d+", o) else None
+ 
+ 
+-def pid_alive(pid):
++def pid_alive(pid, timeout=120):
+     """True alive, False gone, None unreadable (which never counts as gone)."""
+     rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-Process | Where-Object { $_.Id -eq %d }).Count } catch { 'ERRO'; exit 1 }"
+-               % int(pid))
++               % int(pid), timeout)
+     return {"#0": False, "#1": True}.get(o) if rc == 0 else None
+ 
+ 
+-def task_state():
++def task_state(timeout=120):
+     """The scheduled task's state ('Running', 'Ready', ..., or 'ABSENT'); None when it cannot be read."""
+     rc, o = ps("$ErrorActionPreference = 'Stop'; try { $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq '%s' }); "
+                "if ($t.Count -eq 0) { '#ABSENT' } elseif ($t.Count -eq 1) { '#' + $t[0].State } else { 'ERRO'; exit 1 } } "
+-               "catch { 'ERRO'; exit 1 }" % TASK)
++               "catch { 'ERRO'; exit 1 }" % TASK, timeout)
+     st = o[1:] if rc == 0 and re.fullmatch(r"#[A-Za-z]+", o) else None
+     return st if st in TASK_STATES else None     # 'Unknown' or anything else is an inconclusive reading
+ 
+@@ -305,12 +325,12 @@
+ TASK_STATES = ("Ready", "Running", "Disabled", "Queued", "ABSENT")
+ 
+ 
+-def owners():
++def owners(timeout=120):
+     """One query: (pid, name, path) of every process listening on 8081; [] when the port has no owner; None when it
+     cannot be read. Any error is a failed reading, never an empty one."""
+     rc, o = ps("$ErrorActionPreference = 'Stop'; try { $c = %s; "
+                "'#' + ((@($c | ForEach-Object { $p = Get-Process -Id $_.OwningProcess; '{0}*{1}*{2}' -f $p.Id, $p.ProcessName, $p.Path }) "
+-               "| Sort-Object -Unique) -join '|') } catch { 'ERRO'; exit 1 }" % _LISTENERS)
++               "| Sort-Object -Unique) -join '|') } catch { 'ERRO'; exit 1 }" % _LISTENERS, timeout)
+     if rc != 0 or not o.startswith("#"):
+         return None
+     rows = []
+@@ -392,14 +412,23 @@
+         return False
+ 
+ 
+-def stop_task():
+-    """The scheduled task must accept the stop and then read as not running; any failed reading is a refusal."""
+-    rc_task, _ = ps("Stop-ScheduledTask -TaskName '%s' -ErrorAction Stop" % TASK)
++def remaining(deadline, cap=120):
++    """Seconds left before the deadline, capped for one call; 0 when it has passed."""
++    return max(0, min(cap, int(deadline - time.time())))
++
++
++def stop_task(deadline):
++    """The scheduled task must accept the stop and then read as not running, before the deadline; any failed reading is a refusal."""
++    if remaining(deadline) < 1:
++        return False
++    rc_task, _ = ps("Stop-ScheduledTask -TaskName '%s' -ErrorAction Stop" % TASK, remaining(deadline))
+     if rc_task != 0:
+         log("stop not sent: the scheduled task could not be stopped")
+         return False
+     for _ in range(12):
+-        st = task_state()
++        if remaining(deadline) < 1:
++            break
++        st = task_state(remaining(deadline))
+         if st is None:
+             log("stop not sent: the state of the scheduled task could not be read")
+             return False
+@@ -410,18 +439,23 @@
+     return False
+ 
+ 
+-def stop_server(require_pid=True):
++def stop_server(require_pid=True, budget=900):
+     """True only when the port ends free and every PID that was stopped is gone. Only the identity observed by THIS
+     execution authorizes a stop (an earlier run's marker never does); the first stop also requires the observed PID.
+     require_pid=False is for a respawn during the run: the same executable observed at the start, any PID. A free port
+-    needs no script; a failed reading, another identity or another PID is a refusal."""
++    needs no script; a failed reading, another identity or another PID is a refusal. Everything runs within a total budget
++    (each query is limited by what is left; the house script needs its 210 s before starting): past it, a refusal."""
++    deadline = time.time() + budget
+     path, pid = EXPECTED.get("path"), EXPECTED.get("pid")
+     if not path or (require_pid and not pid):
+         log("stop not sent: no native identity was observed by this execution")
+         return False
+-    if not stop_task():
+-        return False
+-    o = owners()                  # ONE observation, after the task and right before the house script
++    if not stop_task(deadline):
++        return False
++    if remaining(deadline) < 1:
++        log("stop not sent: the time budget of the stop ran out")
++        return False
++    o = owners(remaining(deadline))   # ONE observation, after the task and right before the house script
+     if o is None:
+         log("stop not sent: the owner of port 8081 could not be read")
+         return False
+@@ -430,14 +464,17 @@
+     if not native_identity(o, pid if require_pid else None):
+         log("stop not sent: the owner of port 8081 is not the native server observed by this execution")
+         return False
++    if deadline - time.time() < 210:
++        log("stop not sent: no time left in the budget for the house script")
++        return False
+     rc_script = run_stop_script()    # confined to its own job, no pipes, 180 s; a timeout ends the script's whole tree
+     if rc_script is None:
+         log("stop failed: the house stop script did not end in 180 s, or could not be confined to its job")
+         return False
+     log("stop script rc=%d" % rc_script)
+     time.sleep(5)
+-    alive = [p for p, _, _ in o if pid_alive(p) is not False]   # alive, or unreadable: never counted as gone
+-    after = owners()
++    alive = [p for p, _, _ in o if pid_alive(p, max(1, remaining(deadline))) is not False]   # alive, or unreadable: never counted as gone
++    after = owners(max(1, remaining(deadline)))
+     if alive or after != []:
+         log("stop failed: pid alive or unreadable %s ; port owners after %s" % (alive, after))
+         return False
+@@ -543,8 +580,12 @@
+             and len(par_lines) == 2 and par_lines[0].strip() in ("VEREDITO: APROVADO", "VEREDITO: APROVADO_COM_RESSALVAS")
+             and par_lines[1].strip() == "CANDIDATO: %s" % s
+             and os.path.basename(pp) == "PARECER_CODEX_%s.md" % rev_dir and os.path.basename(mp) == "MANIFESTO_%s.json" % rev_dir
+-            and os.path.getmtime(pp) >= os.path.getmtime(mp)):
++            and os.path.getmtime(pp) > os.path.getmtime(mp)):
+         refuse(6, "the approval is not bound to the third party's approving parecer of the frozen revision")
++    # the v413 seal whose pins the TeX probe uses: the one the frozen review manifest pins, read once where it is used
++    SEAL.update({"sha256": mrev.get("selo_v413_sha256"), "base": man.get("base_sha256")})
++    if not (isinstance(SEAL["sha256"], str) and len(SEAL["sha256"]) == 64 and SEAL["base"]):
++        refuse(6, "the frozen review manifest does not pin the v413 seal")
+     # the author's word: his own bytes in the fixed form «10: concordo», and a receipt that says so, pinned by hash
+     word = rev.get("palavra_do_autor") or {}
+     rp = word.get("recibo") or ""
+@@ -650,7 +691,8 @@
+     done = threading.Event()
+     fatal = {"failed": False, "why": []}
+     desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+-    state = {"eof": False, "parent_gone_at": None}
++    state = {"eof": False, "parent_gone_at": None, "closing": False}
++    ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+     internal, refused = [], None
+     stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
+ 
+@@ -703,6 +745,8 @@
+             refuse(15, "the server did not stop; nothing is swept by name")
+         try:
+             q = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, timeout=60)
++            if q.returncode != 0:
++                raise OSError("nvidia-smi returned %d" % q.returncode)
+             free = int(q.stdout.decode().strip().split("\n")[0])
+         except Exception as e:
+             refuse(16, "the free VRAM could not be read (%r)" % (e,))
+@@ -738,19 +782,20 @@
+         last = {"t": t0}
+ 
+         def watch():
+-            """Every 60 s: the program's own exit, observed apart from the end of its output; then a conclusive reading of the
+-            port (three attempts, 5 s apart). The program gone while its output is still held for PARENT_GRACE_S: the holders
+-            are ended through the job (code 23). An unreadable port, an exception, a refused restop, no progress or the
+-            ceiling are terminal (19): the whole tree is ended through the job. An end that is not confirmed is tried again
+-            every cycle; the watch does not give up while the run lives."""
+-            ending = None
+-            try:
+-                while not done.wait(60):
++            """Every 60 s (plus the time of its queries): the program's own exit, observed apart from the end of its output;
++            then a conclusive reading of the port (three attempts, 5 s apart). The program gone while its output is still held
++            for PARENT_GRACE_S: the holders in the job are ended (code 23). An unreadable port, an exception, a refused restop
++            (under the server control, never after the closing began), no progress or the ceiling are terminal (19): the whole
++            tree is ended through the job. An end that is not confirmed is tried again every cycle. After a confirmed end only
++            the held output is watched: the program gone, the job empty and the output still held is terminal (19)."""
++            ending, ended = None, False
++            while not done.wait(60):
++                trigger = None
++                try:
+                     if ending is not None:
+                         if end_run(ending + " (again)"):
+-                            return
++                            ending, ended = None, True
+                         continue
+-                    trigger = None
+                     if proc.poll() is not None and not state["eof"]:
+                         if state["parent_gone_at"] is None:
+                             state["parent_gone_at"] = time.time()
+@@ -759,8 +804,11 @@
+                             if n == 0:      # nothing of the job is alive, yet the output is held: outside the job (residue b)
+                                 terminal("the program exited and its output is held outside its job")
+                                 return
+-                            desc["left"] = n if n is not None else "ilegivel"
+-                            trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
++                            if not ended:
++                                desc["left"] = n if n is not None else "ilegivel"
++                                trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
++                    if ended:
++                        continue
+                     if trigger is None:
+                         lis_ = None
+                         for _ in range(3):
+@@ -774,20 +822,25 @@
+                             terminal("port 8081 unreadable three times during the run")
+                             trigger = "port unreadable during the run"
+                         elif lis_:
+-                            log("the server came back during the run: stopping it again (same executable, new pid)")
+-                            if not stop_server(require_pid=False):   # without the observed identity this is a refusal, never a stop by name
++                            with ctl:
++                                if state["closing"]:
++                                    return
++                                log("the server came back during the run: stopping it again (same executable, new pid)")
++                                stopped = stop_server(require_pid=False, budget=600)   # without the observed identity: a refusal
++                            if not stopped:
+                                 terminal("restop refused")
+                                 trigger = "restop refused"
+                     if trigger is None and (time.time() - last["t"] > STALL_S or time.time() - t0 > CEILING_S):
+                         terminal("no progress for %d s, or the %d s ceiling reached" % (STALL_S, CEILING_S))   # a failure even if the program had exited 0
+                         trigger = "no progress or ceiling reached"
+-                    if trigger is not None:
+-                        if end_run(trigger):
+-                            return
++                except BaseException as e:
++                    terminal("watch failed: %r" % (e,))
++                    trigger = "watch failed"
++                if trigger is not None:
++                    if end_run(trigger):
++                        ended = True
++                    else:
+                         ending = trigger
+-            except BaseException as e:
+-                terminal("watch failed: %r" % (e,))
+-                end_run("watch failed")
+ 
+         watcher = threading.Thread(target=watch, daemon=True)
+         watcher.start()
+@@ -804,6 +857,11 @@
+         state["eof"] = True
+         code = proc.wait()
+         left = job_active(job)
++        for _ in range(10):       # read again for up to 10 s: an unreadable count, or a console host that ends just after the program
++            if left == 0:
++                break
++            time.sleep(1)
++            left = job_active(job)
+         rec["processos_vivos_no_job_ao_fim_do_programa"] = left
+         if left is None:          # an unreadable job: end the tree; only a confirmed end lets the run go on
+             end_run("the program ended and its job could not be read")
+@@ -828,11 +886,23 @@
+         log("launcher body failed: %r" % (e,))
+ 
+     # closing: every step guarded; the effective code is decided once, after all of them, and success is written last
++    state["closing"] = True        # from here the watch may not start a stop of the server
+     done.set()
++    got_ctl = False
++    try:
++        got_ctl = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
++        if got_ctl:
++            ctl.release()
++        else:
++            terminal("the watch still held the control of the server 1200 s after the run's end")
++    except BaseException as e:
++        internal.append("server control: %r" % (e,))
++    watch_alive = False
+     try:
+         if watcher is not None:
+-            watcher.join(900)   # a stop in progress ends before the restart; every step of the watch is time-bounded
+-            if watcher.is_alive():
++            watcher.join(900)   # every step of the watch is time-bounded
++            watch_alive = watcher.is_alive()
++            if watch_alive:
+                 terminal("the watch did not end within 900 s of the run's end")
+     except BaseException as e:
+         internal.append("watch join: %r" % (e,))
+@@ -848,16 +918,22 @@
+         except BaseException as e:
+             internal.append("closing a file: %r" % (e,))
+     try:
+-        if job is not None and not job_close(job):
++        if job is not None and watch_alive:
++            internal.append("the job handle was kept open: the watch is still alive (it closes when this launcher exits)")
++        elif job is not None and not job_close(job):
+             internal.append("the job handle could not be closed")
+     except BaseException as e:
+         internal.append("job close: %r" % (e,))
+     if was_on:
+-        try:
+-            ok = start_server()
+-        except BaseException as e:
++        if not got_ctl:             # the watch could still stop the server: it is not restarted under it
+             ok = False
+-            log("restore failed: %r" % (e,))
++            log("restore not attempted: the watch could still stop the server")
++        else:
++            try:
++                ok = start_server()
++            except BaseException as e:
++                ok = False
++                log("restore failed: %r" % (e,))
+         restore_failed = not ok
+         rec["servidor_religado"] = ok
+         log("server restarted: %s" % ok)
+@@ -871,7 +947,8 @@
+         internal.append("log lines not written: %d" % len(LOG_FAILED))
+     # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+     # else the refusal, else the program's code; 22 (below) only replaces a 0
+-    final = (19 if fatal["failed"] else 18 if restore_failed else 21 if internal else 23 if desc["left"]
++    final = (19 if fatal["failed"] else 18 if restore_failed else 21 if internal
++             else 23 if (desc["left"] or (forced and refused is None))
+              else refused if refused is not None else rec.get("rc", 1))
+     if not isinstance(final, int) or isinstance(final, bool):
+         final = 21
+@@ -922,5 +999,18 @@
+ 
+ 
+ if __name__ == "__main__":
+-    sys.exit(main())
+-
++    # the code already decided (and, after the run, already in the record and in the log) is the process's exit code: the
++    # interpreter's own finalization (a console that fails to flush gives 120) never replaces it
++    try:
++        _code = main()
++    except SystemExit as _e:
++        _code = _e.code
++    except BaseException:
++        _code = 21
++    for _s in (sys.stdout, sys.stderr):
++        try:
++            _s.flush()
++        except BaseException:
++            pass
++    os._exit(_code if isinstance(_code, int) and not isinstance(_code, bool) else 21)
++

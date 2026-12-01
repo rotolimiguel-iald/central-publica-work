@@ -1,0 +1,35 @@
+MEDIDAS FEITAS PELA GERENCIA c1 EM 23/11/2026, ENTRE 18:20 E 18:31, ANTES DA SEGUNDA RODADA DA v414
+(as linhas abaixo sao a saida dos dois scripts de medida, copiada da sessao; os scripts estao no rascunho da sessao:
+ medir_commit_lean.py e medir_lake_threads.py)
+
+1. MEMORIA RESERVADA POR UM COMPILADOR LEAN, num modulo do kernel (lean.exe sobre o modulo, com o LEAN_PATH da rodada;
+   nada foi gravado; "peak commit" e' o PeakPagefileUsage do proprio processo)
+
+TGLExt/O16/ContratoQG_v32_Proposta.lean              rc=0  peak commit    8508 MiB  peak working set    3304 MiB
+TGLExt/O16/ContractGroupA_v3.lean                    rc=0  peak commit    8453 MiB  peak working set    3276 MiB
+TGLExt/PonteCookLevin.lean                           rc=0  peak commit    8764 MiB  peak working set    3376 MiB
+TGLExt/Trinity.lean                                  rc=0  peak commit    8886 MiB  peak working set    3526 MiB
+TGLExt/IdentidadeVerbal.lean                         rc=0  peak commit    7967 MiB  peak working set    3158 MiB
+TGL/Main.lean                                        rc=0  peak commit    8973 MiB  peak working set    3372 MiB
+elapsed 59 s
+
+   Os dois primeiros sao os modulos que falharam na primeira rodada; aqui compilaram (rc=0).
+
+2. A VARIAVEL LEAN_NUM_THREADS LIMITA OS COMPILADORES QUE O `lake build` RODA AO MESMO TEMPO
+   (projeto descartavel, sem dependencias, 16 modulos independentes)
+
+lean.exe alive before: 0
+LEAN_NUM_THREADS=2     rc=0  wall 92.5 s  max lean.exe at once: 2
+LEAN_NUM_THREADS=6     rc=0  wall 36.7 s  max lean.exe at once: 6
+LEAN_NUM_THREADS=None  rc=0  wall 15.7 s  max lean.exe at once: 16
+
+3. O TRABALHO TOTAL DA COMPILACAO DA PRIMEIRA RODADA (soma dos tempos por modulo na captura do build principal)
+
+modules with a duration: 1930 ; total work W = 82884 s = 23.0 h ; W/48 = 1727 s ; W/24 = 3454 s ; W/20 = 4144 s ; W/16 = 5180 s ; W/12 = 6907 s ; >=60 s: 193 ; longest 99 s (TGLExt.RetaDeLuzEspectro)
+parede do build principal da primeira rodada: de 13:56 a 16:30, cerca de 9200 s
+
+A CONTA DA ESCOLHA (da gerencia): a maquina tem 415217 MiB de limite de memoria virtual; fora da compilacao, cerca de
+200000 MiB ja estavam reservados durante a rodada (leitura das 18:20 menos o servidor nativo, mais o trabalhador da
+placa). Com 48 compiladores de ate' 8973 MiB cada, o pico pedido passa do limite; com 16, fica em cerca de 344000 MiB.
+O tempo com 16 fica entre o da primeira rodada (9200 s) e 9200 + 5180 = 14380 s, abaixo do prazo de 21600 s que o
+programa da' ao build.

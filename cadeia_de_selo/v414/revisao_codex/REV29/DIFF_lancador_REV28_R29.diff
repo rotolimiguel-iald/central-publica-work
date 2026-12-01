@@ -1,0 +1,891 @@
+--- REV28
++++ R29
+@@ -12,7 +12,9 @@
+ and the caller exits with 30: the run does not depend on the session. The server is restored at the end whenever the launcher reaches its closing; a
+ launcher killed from outside does not close (the marker keeps what to restore). The closing guards every step and decides the effective code once; the launcher's line is written first, last in the run's
+ stdout (LANCADOR_RC=<code> RODADA_ID=<id>), flushed and confirmed by reading it back, and only then the run record
+-(RODADA_v414_<id>.json). The process exits with that code (os._exit), whatever the console does.
++(RODADA_v414_<id>.json). The process exits with that code (os._exit), whatever the console does. Once emitted, the code is
++fixed: no error after the emission changes the process's exit code, and an error between the end of the body and the
++emission is taken back to the closing (which never runs twice) and to the emission.
+ """
+ import argparse
+ import ctypes
+@@ -149,47 +151,61 @@
+ LOG_RELAUNCH_FLUSH_S = 2      # the caller that relaunches itself waits at most this, once, for its line
+ LOG_EXIT_FLUSH_S = 10         # after the code is decided, every wait on the way out shares this one bound
+ _EXIT_FLUSH = {"deadline": None}
+-_LOGQ = {"items": [], "pending": 0, "cond": threading.Condition(), "thread": None}
+-
+-
+-def _log_writer():
+-    """The only writer of the launcher's log and console: one line at a time, whole, in the order queued."""
++_LOGQ = {"items": [], "pending": 0, "cond": threading.Condition(), "thread": None, "owner": None, "io": threading.Lock()}
++
++
++def _log_writer(token):
++    """A writer of the launcher's log and console: one line at a time, whole, in the order queued. Only the registered
++    writer takes a line (one that is no longer the registered writer steps aside), and a line is taken and written under one
++    lock: two writers can never write out of order."""
+     while True:
+         with _LOGQ["cond"]:
+-            while not _LOGQ["items"]:
++            while not _LOGQ["items"] and _LOGQ["owner"] is token:
+                 _LOGQ["cond"].wait()
+-            line, console, to_file = _LOGQ["items"].pop(0)
+-        try:
+-            if console:
+-                try:
+-                    print(line, flush=True)
+-                except BaseException:
+-                    pass
+-            if to_file:
+-                with open(LOG, "a", encoding="utf-8") as f:
+-                    f.write(line + "\n")
+-        except BaseException as e:      # the writer survives any error of one line
+-            LOG_FAILED.append(repr(e))
+-        finally:
++            if _LOGQ["owner"] is not token:
++                return
++        with _LOGQ["io"]:
+             with _LOGQ["cond"]:
+-                _LOGQ["pending"] -= 1
+-                _LOGQ["cond"].notify_all()
++                if _LOGQ["owner"] is not token:
++                    return
++                if not _LOGQ["items"]:
++                    continue
++                line, console, to_file = _LOGQ["items"].pop(0)
++            try:
++                if console:
++                    try:
++                        print(line, flush=True)
++                    except BaseException:
++                        pass
++                if to_file:
++                    with open(LOG, "a", encoding="utf-8") as f:
++                        f.write(line + "\n")
++            except BaseException as e:      # the writer survives any error of one line
++                LOG_FAILED.append(repr(e))
++            finally:
++                with _LOGQ["cond"]:
++                    _LOGQ["pending"] -= 1
++                    _LOGQ["cond"].notify_all()
+ 
+ 
+ def log(msg, console=True, to_file=True):
+-    """Queue a line of the launcher's log (and console); the writer thread writes it. The caller never waits for the write,
+-    and never gets an error from it: a line that cannot even be queued (the writer thread cannot start, an interruption) is
+-    counted as a failure of the log. A writer thread that died is started again."""
+-    try:
+-        line = "%s %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
++    """Queue a line of the launcher's log (and console), with the PID of this process; the writer thread writes it. The
++    caller never waits for the write, and never gets an error from it: a line that cannot even be queued (the writer thread
++    cannot start, an interruption) is counted as a failure of the log. A writer thread that died is replaced; the new one is
++    registered before it is started, so a writer that was born is either the registered one or steps aside. A line is counted
++    before it is queued: an interruption between the two leaves the count high, and the wait before the decision then ends
++    at its bound, counted as a failure."""
++    try:
++        line = "%s [%d] %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), os.getpid(), msg)
+         with _LOGQ["cond"]:
+             th = _LOGQ["thread"]
+             if th is None or not th.is_alive():
+-                th = threading.Thread(target=_log_writer, daemon=True)
++                token = object()
++                th = threading.Thread(target=_log_writer, args=(token,), daemon=True)
++                _LOGQ["owner"], _LOGQ["thread"] = token, th      # registered before it is started
+                 th.start()
+-                _LOGQ["thread"] = th
++            _LOGQ["pending"] += 1
+             _LOGQ["items"].append((line, console, to_file))
+-            _LOGQ["pending"] += 1
+             _LOGQ["cond"].notify_all()
+     except BaseException as e:
+         try:
+@@ -541,9 +557,13 @@
+     return rows
+ 
+ 
+-# Another run: um.py as a whole file name in a python command line, after the start, a slash, a backslash, a quote or any
+-# white space (a tab too), and before a quote, white space or the end. A command line that is null, empty or blank is unreadable.
+-OTHER_UM_RX = r'(^|[\\/\s"])u[m]\.py("|\s|$)'
++# Another run: um.py as the whole name at the end of an argument of a python command line: after the start, a slash, a
++# backslash, a quote, a space or a tab (the two characters that separate arguments), and before a quote, a space, a tab or
++# the end. A file whose name only ends in um.py (forum.py; a name with another kind of blank before um.py) is not taken; a
++# process that only receives um.py as an argument is taken too (the refusal errs to the safe side). A run started without
++# um.py in its command line (python -m um, a renamed copy) is not seen. A command line that is null, empty or blank is
++# unreadable.
++OTHER_UM_RX = r'(^|[\\/ \t"])u[m]\.py("|[ \t]|$)'
+ OTHER_UM_PRED = "$_.CommandLine -match '%s'" % OTHER_UM_RX
+ UNREADABLE_PRED = "[string]::IsNullOrWhiteSpace($_.CommandLine)"
+ EXPECTED = {}   # the identity observed by THIS execution at the port: the only thing that authorizes a stop
+@@ -722,6 +742,12 @@
+ 
+ DETACH = True                              # the tests switch this off
+ DETACH_ENV = "RODADA_V414_DESPRENDIDA"
++# By the author's order of 23/11/2026 (his own bytes, kept by the house; their sha256 is pinned here), the manager reviews the
++# launch chain until it is right and a third party reviews at the end: the launcher also accepts the manager's own review of
++# the frozen revision, only together with those bytes, and the run record says who reviewed.
++AUTHOR_ORDER_SHA256 = "e3401fd155c7408f7753bddb8060f4ed3737218cf263cd95e2986762784bc771"
++MANAGER_VERDICT = "VEREDITO: CERTO_PELA_GERENCIA_POR_ORDEM_DO_AUTOR"
++WATCH_JOIN_S = 900             # at the closing, the watch has this long to end (each of its steps is time-bounded)
+ 
+ 
+ class _ArgParser(argparse.ArgumentParser):
+@@ -765,20 +791,27 @@
+         except BaseException:
+             pass
+         return 27
+-    try:
+-        p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
+-                             stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
+-    except BaseException as e:           # Popen did not return the process: 27 (an interruption inside Popen may leave a launcher
+-        try:                             # this caller cannot see; that launcher's own log would show its start)
+-            f.close()
+-        except BaseException:
+-            pass
+-        try:
+-            log("Popen did not return the detached launcher (%r): this caller exits with 27" % (e,), console=False)
+-            exit_flush(LOG_RELAUNCH_FLUSH_S)
+-        except BaseException:
+-            pass
+-        return 27
++    p = None
++    try:
++        try:
++            p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
++                                 stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
++        finally:
++            if p is not None:
++                _FIXED["rc"] = 30        # the detached launcher exists: this caller's code is fixed at 30
++    except BaseException as e:
++        if p is None:                    # Popen did not return the process: 27 (an interruption inside Popen may leave a launcher
++            try:                         # this caller cannot see; that launcher's own log would show its start)
++                f.close()
++            except BaseException:
++                pass
++            try:
++                log("Popen did not return the detached launcher (%r): this caller exits with 27" % (e,), console=False)
++                exit_flush(LOG_RELAUNCH_FLUSH_S)
++            except BaseException:
++                pass
++            return 27
++    _FIXED["rc"] = 30                    # (again: an error right after Popen returned could have skipped the line above)
+     try:                                 # the detached launcher exists: 30, whatever happens from here
+         f.close()
+     except BaseException:
+@@ -792,27 +825,76 @@
+     return 30
+ 
+ 
++_FIXED = {"rc": None}      # the process's exit code once it is fixed: the code emitted by a run (its pair), or the caller's 30
++_FINISH = [None]           # the run's closing and emission (a closure of _main), registered once the marker is written
++_LEFT = [21]               # the code main left, for the exit path
++
++
++def last_resort(e):
++    """Something escaped _main after the closing was registered: the closing and the emission are entered from here (nothing
++    done is done again), so that the pair exists; the code is the fixed one, or 21 when none could be emitted."""
++    try:
++        if _FINISH[0] is not None and _FIXED["rc"] is None:
++            _FINISH[0]("an error escaped the launcher's body, its closing or its emission: %r" % (e,))
++    except BaseException:
++        pass
++    return _FIXED["rc"] if _FIXED["rc"] is not None else 21
++
++
+ def main():
+     """Called from a session, the launcher relaunches itself detached and the caller returns 30 (above). In the detached
+-    launcher: any exception that escapes (that is, in the gates before the marker; after it every step is guarded) is an
+-    internal failure: code 21, with its line in the launcher's log and no run record. A refusal keeps its code."""
++    launcher, before the closing is registered (the gates, and the write of the marker): an exception that escapes is an
++    internal failure, code 21, with its line in the launcher's log and no run record; a refusal keeps its code. Once the
++    closing is registered, whatever escapes _main is taken to the closing and to the emission (last_resort), and the code is
++    the fixed one."""
+     if DETACH and os.environ.get(DETACH_ENV) != "1":
+         return relaunch_detached()
+     console_utf8()
+     log_safe("launcher started: pid %d (%s)" % (os.getpid(), "detached from the calling session" if os.environ.get(DETACH_ENV) == "1"
+-                                              else "called directly"))    # its first line, before the gates
++                                              else "called directly"))    # the first line this process queues, before the gates
+     try:
+         return _main()
+-    except SystemExit:
+-        raise
++    except SystemExit as e:
++        if _FINISH[0] is None:
++            raise                         # a refusal in the gates: its code, no record
++        log_safe("an exit escaped the launcher after the closing was registered: %r" % (e.code,))
++        return last_resort(e)
+     except BaseException as e:
+-        log_safe("launcher failed before the run record: %r" % (e,))
+-        return 21
++        if _FINISH[0] is None:
++            log_safe("launcher failed before the run record: %r" % (e,))
++            return 21
++        log_safe("an error escaped the launcher after the closing was registered: %r" % (e,))
++        return last_resort(e)
+     finally:
+         try:
+-            exit_flush(LOG_EXIT_FLUSH_S)  # the lines after the decision (the code is already decided and recorded): one bound
++            exit_flush(LOG_EXIT_FLUSH_S)  # the lines after the decision (the code is already fixed and recorded): one bound
+         except BaseException:
+-            pass                          # never replaces the code already decided
++            pass                          # never replaces the code already fixed
++
++
++def exit_code():
++    """The process's exit code: the fixed one (the code emitted by the run, or the caller's 30) when there is one, else the
++    code main left; 21 for anything that is not an integer from 0 to 255."""
++    c = _FIXED["rc"] if _FIXED["rc"] is not None else _LEFT[0]
++    return c if (type(c) is int and 0 <= c <= 255) else 21
++
++
++def process_exit():
++    """What the process does: main(), then the exit through os._exit (the interpreter's own finalization, e.g. a console that
++    fails to flush, never replaces the code). An error that escapes main is 21, unless a code was fixed."""
++    code = 21
++    try:
++        code = main()
++    except SystemExit as e:
++        code = e.code
++    except BaseException:
++        code = 21
++    _LEFT[0] = code
++    try:
++        exit_flush(LOG_EXIT_FLUSH_S)       # the same deadline as the waits before it: no second bound
++    except BaseException:
++        pass
++    os._exit(exit_code())
+ 
+ 
+ INPUTS_PROBE = ("import importlib.util, json, os, sys\n"
+@@ -861,6 +943,9 @@
+                    ("palavra_do_autor.recibo", word0.get("recibo") if isinstance(word0, dict) else None)):
+         if not (isinstance(v_, str) and os.path.isabs(v_)):
+             refuse(6, "the request's path %s is not absolute (%r): every path in the request must be absolute" % (k_, v_))
++    order_p = rev.get("ordem_do_autor") if isinstance(rev, dict) else None
++    if order_p is not None and not (isinstance(order_p, str) and os.path.isabs(order_p)):
++        refuse(6, "the request's path ordem_do_autor is not absolute (%r): every path in the request must be absolute" % (order_p,))
+     s = sha(CAND)
+     if not (rev.get("aprovado") is True and rev.get("candidato_sha256") == s == man["sha256"]):
+         refuse(6, "no approval pinned to this candidate")
+@@ -877,17 +962,24 @@
+     page_frozen = [pinned.get("o_que_fica_claro_v414\\" + os.path.basename(p)) for p in PAGE]
+     if mrev.get("candidato_sha256") != s or any(pinned.get(n) != now[n] for n in CHAIN) or page_frozen != page_sha:
+         refuse(6, "the frozen review manifest is not pinned by the approval, or the candidate, the launch chain or the page changed after the review")
+-    # the approval itself: the third party's own parecer for that frozen revision, read once, pinned by hash
++    # the approval itself, read once and pinned by hash: the third party's own approving parecer of that frozen revision, or,
++    # by the author's order of 23/11/2026 (his own bytes, pinned above), the manager's own review of it
+     pp = rev.get("parecer") or ""
+     par = rd(pp) if os.path.isfile(pp) else b""
+     par_lines = par.decode("utf-8", "replace").splitlines()[:2]
+     rev_dir = os.path.basename(os.path.dirname(mp)) if mp else ""
+-    if not (par and hashlib.sha256(par).hexdigest() == rev.get("parecer_sha256")
+-            and len(par_lines) == 2 and par_lines[0].strip() in ("VEREDITO: APROVADO", "VEREDITO: APROVADO_COM_RESSALVAS")
+-            and par_lines[1].strip() == "CANDIDATO: %s" % s
+-            and os.path.basename(pp) == "PARECER_CODEX_%s.md" % rev_dir and os.path.basename(mp) == "MANIFESTO_%s.json" % rev_dir
+-            and os.path.getmtime(pp) > os.path.getmtime(mp)):
+-        refuse(6, "the approval is not bound to the third party's approving parecer of the frozen revision")
++    bound = bool(par and hashlib.sha256(par).hexdigest() == rev.get("parecer_sha256") and len(par_lines) == 2
++                 and par_lines[1].strip() == "CANDIDATO: %s" % s and os.path.basename(mp) == "MANIFESTO_%s.json" % rev_dir
++                 and os.path.getmtime(pp) > os.path.getmtime(mp))
++    third = (bound and par_lines[0].strip() in ("VEREDITO: APROVADO", "VEREDITO: APROVADO_COM_RESSALVAS")
++             and os.path.basename(pp) == "PARECER_CODEX_%s.md" % rev_dir)
++    order = rd(order_p) if (order_p and os.path.isfile(order_p)) else b""
++    own = (bound and par_lines[0].strip() == MANAGER_VERDICT and os.path.basename(pp) == "REVISAO_DA_GERENCIA_%s.md" % rev_dir
++           and bool(order) and hashlib.sha256(order).hexdigest() == AUTHOR_ORDER_SHA256)
++    if not (third or own):
++        refuse(6, "the approval is bound neither to the third party's approving parecer of the frozen revision nor to the "
++                  "manager's review of it under the author's order of 23/11/2026 (his own bytes)")
++    review_by = "terceiro" if third else "gerencia, por ordem do autor de 23/11/2026"
+     # the v413 seal whose pins the TeX probe uses: the one the frozen review manifest pins, read once where it is used
+     SEAL.update({"sha256": mrev.get("selo_v413_sha256"), "base": man.get("base_sha256")})
+     if not (isinstance(SEAL["sha256"], str) and len(SEAL["sha256"]) == 64 and SEAL["base"]):
+@@ -993,21 +1085,18 @@
+     run_id = uuid.uuid4().hex     # binds this run's record, its stdout and the launcher's line (the checker selects by it)
+     rec = {"rodada_id": run_id, "inicio": datetime.datetime.now().isoformat(timespec="seconds"), "candidato_sha256": s,
+            "python": sys.executable, "servidor_estava_ligado": was_on, "servidor_ligado_agora": on_now, "revisao_sha256": rev_sha,
+-           "selo_v413_sha256": SEAL.get("sha256")}
++           "selo_v413_sha256": SEAL.get("sha256"), "revisao_por": review_by,
++           "ordem_do_autor_sha256": None if third else AUTHOR_ORDER_SHA256}
+     rec_p = os.path.join(HERE, "RODADA_v414_%s.json" % run_id)
+-    try:    # atomic: a failed write keeps an earlier marker intact, and nothing has been touched yet
+-        write_json_atomic(MARK, {"quando": rec["inicio"], "restaurar": was_on, "pid_lancador": os.getpid(), "executavel": RESTORE.get("path"),
+-                                 "para_religar": "Start-ScheduledTask -TaskName '%s'" % TASK})
+-    except Exception as e:
+-        refuse(25, "the marker could not be written (%r); nothing was touched" % (e,))
+-    proc, job, out, times, watcher, restore_failed = None, None, None, None, None, False
++    proc, job, out, times, watcher = None, None, None, None, None
+     done = threading.Event()
+     fatal = {"failed": False, "why": []}
+     desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+     state = {"eof": False, "eof_at": None, "closing": False}
+     ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+     adm = threading.Lock()          # short: the closing mark, an end request and the admission of a restop are decided under it
+-    ctrl = {"end_req": None, "end_next": 0.0, "ended": False, "stall": False, "order": []}   # order: decided under adm
++    ctrl = {"end_req": None, "end_next": 0.0, "ended": False, "stall": False, "order": [],    # order: decided under adm
++            "watch_end": None, "watch_seen_dead": False}     # watch_end: the account the watch leaves on every way out
+     internal, refused = [], None
+     stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
+ 
+@@ -1059,6 +1148,261 @@
+             terminal("the run's process tree could not be confirmed ended (%s)" % why)
+         return gone
+ 
++    fin = {"closing": 0, "ended": False, "restore_failed": False, "tree": None}
++
++    def closing():
++        """The run's closing, run once (finish): the closing mark and the signal to the watch; then, inside one safety net,
++        every step guarded: the server control, the end of the watch and its account, the run's tree, the files, the job, the
++        restoration and the marker. One that does not reach its end is accounted by unfinished_closing."""
++        try:
++            with adm:                  # under the lock where a restop is admitted: from here none is (nothing written under it)
++                state["closing"] = True
++                ctrl["order"].append(["fechamento marcado", round(time.monotonic() - ceil["t0"], 3) if ceil["t0"] is not None else None])
++        except BaseException as e:
++            state["closing"] = True
++            internal.append("closing mark: %r" % (e,))
++        try:
++            done.set()                 # signalled to the watch before any write to the log
++        except BaseException as e:
++            internal.append("closing signal: %r" % (e,))
++            try:
++                done.set()             # once more: a watch that is not told goes on until the wait for it ends
++            except BaseException as e2:
++                internal.append("closing signal, second try: %r" % (e2,))
++        got_ctl, watch_alive, tree_unconfirmed = False, False, True
++        try:                           # one safety net: an error here leaves the closing without its end
++            held = False
++            try:
++                held = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
++                if held:
++                    got_ctl = True
++                else:
++                    terminal("the watch still held the control of the server 1200 s after the run's end")
++            except BaseException as e:       # without the control, as with its timeout: terminal, and the server is not restarted
++                got_ctl = False
++                terminal("the control of the server could not be acquired: %r" % (e,))
++            finally:
++                if held:                     # taken only to wait: given back whatever happened, so that a watch waiting for it sees the closing
++                    try:
++                        ctl.release()
++                    except BaseException as e:   # counted, and given back once more (a second release of a free lock only raises)
++                        internal.append("server control release: %r" % (e,))
++                        try:
++                            ctl.release()
++                        except BaseException:
++                            pass
++            log_safe("closing: no stop of the server is admitted any more; the server control was %s" % ("obtained" if got_ctl else "not obtained"))
++            watch_alive = False
++            try:
++                if watcher is not None:
++                    watcher.join(WATCH_JOIN_S)   # every step of the watch is time-bounded
++                    watch_alive = watcher.is_alive()
++                    if watch_alive:
++                        terminal("the watch did not end within %d s of the run's end" % WATCH_JOIN_S)
++                    elif ctrl["watch_end"] is None:
++                        terminal("the watch ended without an account of its end")
++            except BaseException as e:
++                internal.append("watch join: %r" % (e,))
++            rec["fim_da_vigilancia"] = "nao iniciada" if watcher is None else "nao terminou" if watch_alive else ctrl["watch_end"]
++            tree_unconfirmed = False
++            try:
++                if proc is not None and (proc.poll() is None or job_active(job) != 0):
++                    end_run("the run is being closed")
++                tree_unconfirmed = proc is not None and (proc.poll() is None or job_active(job) != 0)
++            except BaseException as e:
++                tree_unconfirmed = True
++                terminal("closing the run tree failed: %r" % (e,))
++            if tree_unconfirmed:            # what is left is ended by Windows when this launcher closes the job (KILL_ON_JOB_CLOSE)
++                terminal("the run's tree could not be confirmed ended at the closing: the native server is not restarted")
++            rec["arvore_confirmada_no_fechamento"] = not tree_unconfirmed
++            fin["tree"] = not tree_unconfirmed
++            for fh in (out, times):
++                try:
++                    if fh is not None and not fh.closed:
++                        fh.close()
++                except BaseException as e:
++                    internal.append("closing a file: %r" % (e,))
++            try:
++                if job is not None and watch_alive:
++                    internal.append("the job handle was kept open: the watch is still alive (it closes when this launcher exits)")
++                elif job is not None and not job_close(job):
++                    internal.append("the job handle could not be closed")
++            except BaseException as e:
++                internal.append("job close: %r" % (e,))
++            if UNCONFIRMED_HELPERS:
++                terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
++            if was_on:
++                if not got_ctl or UNCONFIRMED_HELPERS or tree_unconfirmed:   # something could still stop or contend: not restarted
++                    ok = False
++                    rec["restauracao"] = "nao tentada"
++                    log_safe("restore not attempted: the watch or a stop helper could still stop the server, or the run's tree was not confirmed ended")
++                else:
++                    try:
++                        ok = start_server()
++                    except BaseException as e:
++                        ok = False
++                        log_safe("restore failed: %r" % (e,))
++                    rec["restauracao"] = "feita" if ok else "tentada e falhou"
++                fin["restore_failed"] = not ok
++                rec["servidor_religado"] = ok
++                log_safe("server restarted: %s" % ok)
++            else:
++                rec["restauracao"] = "nao devida"
++            try:
++                if os.path.exists(MARK) and not fin["restore_failed"]:
++                    os.remove(MARK)
++            except BaseException as e:
++                internal.append("marker: %r" % (e,))
++            fin["ended"] = True
++        except BaseException as e:
++            internal.append("closing: %r" % (e,))
++
++    def unfinished_closing():
++        """The closing did not reach its end (an error interrupted it): what it did not do is counted as not done. No stop of
++        the server is admitted any more. With a program created and its tree not examined by the closing, the failure is
++        terminal (19: what is left is ended by Windows when this launcher exits and its job handle closes). If the server
++        was on and its restoration was not accounted, it counts as not restarted (18) and the marker stays."""
++        state["closing"] = True
++        try:
++            done.set()
++        except BaseException:
++            pass
++        internal.append("the closing did not reach its end")
++        if proc is not None and fin["tree"] is None:
++            terminal("the run's tree was not confirmed ended: the closing did not reach that step")
++        rec.setdefault("arvore_confirmada_no_fechamento", False)
++        rec.setdefault("fim_da_vigilancia", "nao conferido")
++        if was_on and "servidor_religado" not in rec:
++            fin["restore_failed"] = True
++            rec["servidor_religado"] = False
++            rec["restauracao"] = "nao concluida"
++
++    def append_line(code):
++        """Append the launcher's line to the run's stdout, flushed to disk, and confirm it by reading the file back; True
++        with the sha256 of the stdout without that line, or False."""
++        line = ("LANCADOR_RC=%d RODADA_ID=%s\n" % (code, run_id)).encode()
++        try:
++            if not os.path.isfile(stdout_p):
++                raise OSError("the run's stdout file is missing")
++            with open(stdout_p, "rb") as f:          # only the last byte decides the line end (a log can be large)
++                f.seek(0, 2)
++                size0 = f.tell()
++                if size0:
++                    f.seek(-1, 2)
++                last0 = f.read(1) if size0 else b""
++            lead = b"" if (not size0 or last0 == b"\n") else b"\n"     # a partial last line of the program is closed first
++            with open(stdout_p, "ab") as f:
++                f.write(lead + line)
++                f.flush()
++                os.fsync(f.fileno())
++            with open(stdout_p, "rb") as f:          # read back only the tail: the line, and the byte before it
++                f.seek(0, 2)
++                size = f.tell()
++                f.seek(max(0, size - len(line) - 1))
++                tail = f.read()
++            if not (tail.endswith(line) and (size == len(line) or tail[:-len(line)][-1:] == b"\n")):
++                raise OSError("the launcher's line is not the last whole line read back")
++            h_ = hashlib.sha256()
++            with open(stdout_p, "rb") as f:          # the stdout without the launcher's line, streamed
++                left_ = size - len(line)
++                while left_ > 0:
++                    ch = f.read(min(1 << 22, left_))
++                    if not ch:
++                        raise OSError("the stdout ended before its expected size")
++                    h_.update(ch)
++                    left_ -= len(ch)
++            rec["stdout_sha256_sem_linha_do_lancador"] = h_.hexdigest()
++            return True
++        except BaseException as e:
++            log_safe("the launcher line could not be written and confirmed: %r" % (e,))
++            return False
++
++    def decide_and_emit():
++        """Decide the effective code from what is known now and emit it: the launcher's line first (the last of the run's
++        stdout, confirmed by reading it back), then the run record; then the code is fixed as the process's exit code. Called
++        again only after an error (finish), and then it decides again, with that error recorded."""
++        log_safe("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
++        try:
++            log_flush(LOG_FLUSH_S)      # the queued lines written, or counted as failed, before the code is decided
++        except BaseException as e:
++            LOG_FAILED.append("the wait for the log queue failed: %r" % (e,))
++        log_failed = list(LOG_FAILED)      # one copy: the summary below and the list in the record have the same cut
++        internal_now = list(internal)
++        if log_failed:
++            internal_now.append("log lines not written: %d failure(s): %s%s" % (len(log_failed), "; ".join(log_failed[:10]),
++                                                                              " (the complete list in falhas_do_log)" if len(log_failed) > 10 else ""))
++        rec["falhas_do_log"] = log_failed
++        # 19 terminal (watch, tree end, limit), 18 the server not restarted, 21 internal failure, 23 descendants alive after the
++        # program, else the refusal, else the program's code; 22 (below) only replaces a 0
++        prog = rec.get("rc", 1)
++        prog_exit = prog if (type(prog) is int and 0 <= prog <= 255) else 26   # e.g. a Windows status 0xC0000005: 26, the original stays in rc
++        final = (19 if fatal["failed"] else 18 if fin["restore_failed"] else 21 if internal_now
++                 else 23 if (desc["left"] or (forced and refused is None))
++                 else refused if refused is not None else prog_exit)
++        if type(final) is not int or not 0 <= final <= 255:
++            final = 21
++        rec["ordem_sob_a_trava_curta"] = ctrl["order"]      # the admissions of a restop and the closing mark, in the order decided
++        rec["fechamento_completo"] = fin["ended"]
++        rec.update({"rc_final_do_lancador": final, "falha_terminal": fatal["why"], "falha_interna": internal_now, "recusa": refused,
++                    "descendentes_vivos_depois_do_programa": desc["left"], "fim": datetime.datetime.now().isoformat(timespec="seconds")})
++        started = proc is not None   # the program was created: its stdout file must exist and must take the launcher's line
++        # the line first, confirmed; the record that lets the checker accept a success only after it
++        if started and not append_line(final):
++            rec.pop("stdout_sha256_sem_linha_do_lancador", None)
++            if final == 0:
++                final = 22
++                append_line(final)      # a correction line, so that the last line does not say 0; it may fail too (declared)
++            rec["rc_final_do_lancador"] = final
++        try:
++            write_json_atomic(rec_p, rec)
++        except BaseException as e:
++            log_safe("the run record could not be written: %r" % (e,))
++            if final == 0:
++                final = 22
++                if started:
++                    append_line(final)  # the last line now says 22 (if the file still takes a line)
++            rec["rc_final_do_lancador"] = final
++            try:                        # once more, with the code the last line says: no record with another code is left if it can be replaced
++                write_json_atomic(rec_p, rec)
++            except BaseException as e2:
++                log_safe("the run record could not be written on the second try either: %r" % (e2,))
++        _FIXED["rc"] = final            # from here this is the process's exit code, whatever happens
++        log_safe("launcher exit code %d (run %s)" % (final, run_id), to_file=False)   # console only, through the queue
++        return final
++
++    def finish(why):
++        """The run's closing and the emission of its code. Entered from the end of the body; entered again only after an
++        error (from _main's last lines, or from main when something escaped _main), and then nothing done is done again: the
++        closing runs once; one that did not reach its end is accounted once; the decision and the emission are tried up to
++        three times, every failed try recorded as an internal failure and decided again. Returns the fixed code."""
++        if _FIXED["rc"] is not None:
++            return _FIXED["rc"]
++        if why is not None:
++            internal.append(why)
++        if fin["closing"] == 0:
++            fin["closing"] = 1
++            closing()
++        if not fin["ended"] and fin["closing"] != 2:
++            fin["closing"] = 2
++            unfinished_closing()
++        for attempt in range(3):
++            try:
++                if _FIXED["rc"] is None:
++                    decide_and_emit()
++                return _FIXED["rc"]
++            except BaseException as e:
++                try:
++                    internal.append("the decision or the emission failed (try %d): %r" % (attempt + 1, e))
++                except BaseException:
++                    pass
++        return _FIXED["rc"] if _FIXED["rc"] is not None else 21
++
++    try:    # atomic: a failed write keeps an earlier marker intact, and nothing has been touched yet
++        write_json_atomic(MARK, {"quando": rec["inicio"], "restaurar": was_on, "pid_lancador": os.getpid(), "executavel": RESTORE.get("path"),
++                                 "para_religar": "Start-ScheduledTask -TaskName '%s'" % TASK})
++    except Exception as e:
++        refuse(25, "the marker could not be written (%r); nothing was touched" % (e,))
++    _FINISH[0] = finish             # from here whatever escapes _main is taken to the closing and to the emission (main)
+     try:
+         if on_now:
+             log("stopping the native model server")
+@@ -1109,17 +1453,23 @@
+         def watch():
+             """Every 60 s (plus the time of its queries), while the output lasts and no end was asked: a conclusive reading of
+             the port (three attempts, 5 s apart). The watch decides nothing about the output or the clock: an unreadable port,
+-            an exception or a refused restop are terminal (19), and it asks the controller to end the job. Before every attempt,
++            an error or a refused restop are terminal (19), and it asks the controller to end the job. Before every attempt,
+             and under the short lock before a failure becomes terminal, it checks that the output lasts, no end was asked and
+             the closing has not begun: a late failure is not counted. A server that came back is stopped again only if that
+             stop is admitted, under the server control and the short lock (the clock read first, then the state): never after
+             the closing began, never once an end was asked or the end of the output was published, never past the ceiling on
+-            the watch's own clock (the verdict on the ceiling is the controller's). Nothing is written under the short lock."""
++            the watch's own clock (the verdict on the ceiling is the controller's). Nothing is written under the short lock.
++            Its whole body, the 60 s wait included, runs under one guard: an error of a query is a failed attempt; any other
++            error is revalidated like a failed query (always counted once a stop had been admitted in that cycle) and the
++            watch then ends. Every way out leaves its account in ctrl["watch_end"]: "normal" (the closing signalled it), "erro
++            contado" or "erro tardio, nao contado". A watch thread that ended with no account is terminal: the controller
++            checks it during the run and the closing checks it at the end."""
+             def over():
+                 return done.is_set() or state["eof"] or ctrl["end_req"] is not None or state["closing"]
+-            while not done.wait(60):
+-                in_stop = False             # True once a stop of the server was admitted in this cycle: its result is kept
+-                try:
++            in_stop = False                 # True once a stop of the server was admitted in the current cycle: its result is kept
++            try:
++                while not done.wait(60):
++                    in_stop = False
+                     if over():
+                         continue            # the run is being ended, its output is over, or the closing began
+                     lis_, skipped = None, False
+@@ -1138,7 +1488,7 @@
+                             break
+                         time.sleep(5)
+                     if done.is_set():
+-                        return
++                        break
+                     if skipped:
+                         continue
+                     if lis_ is None:
+@@ -1154,7 +1504,7 @@
+                         with ctl:
+                             with adm:
+                                 if state["closing"]:
+-                                    return
++                                    break
+                                 now_w = time.monotonic()      # the clock first, then the state, all under the short lock
+                                 admit = ctrl["end_req"] is None and not state["eof"] and now_w - t0 <= CEILING_S
+                                 ctrl["order"].append(["parada admitida" if admit else "parada nao admitida", round(now_w - t0, 3)])
+@@ -1166,19 +1516,21 @@
+                         if not stopped:     # the result of an admitted stop is kept
+                             terminal("restop refused")
+                             request_end("restop refused")
+-                except BaseException as e:      # revalidated like a failed query, unless a stop had been admitted
+-                    counts = True
+-                    try:
+-                        with adm:
+-                            counts = in_stop or not (state["eof"] or ctrl["end_req"] is not None or state["closing"])
+-                            if counts:
+-                                terminal("watch failed: %r" % (e,))
+-                                if ctrl["end_req"] is None:
+-                                    ctrl["end_req"] = "watch failed"
+-                    except BaseException as e2:
+-                        terminal("watch failed: %r ; and its revalidation: %r" % (e, e2))
+-                    if not counts:
+-                        log_safe("an error of the watch (%r) came after the output ended, an end was asked or the closing began: not counted" % (e,))
++                ctrl["watch_end"] = "normal"
++            except BaseException as e:      # revalidated like a failed query, unless a stop had been admitted; the watch ends
++                counts = True
++                try:
++                    with adm:
++                        counts = in_stop or not (state["eof"] or ctrl["end_req"] is not None or state["closing"])
++                        if counts:
++                            terminal("watch failed: %r" % (e,))
++                            if ctrl["end_req"] is None:
++                                ctrl["end_req"] = "watch failed"
++                except BaseException as e2:
++                    terminal("watch failed: %r ; and its revalidation: %r" % (e, e2))
++                ctrl["watch_end"] = "erro contado" if counts else "erro tardio, nao contado"
++                if not counts:
++                    log_safe("an error of the watch (%r) came after the output ended, an end was asked or the closing began: not counted" % (e,))
+ 
+         def serve_end():
+             """The controller is the only one that ends the job: an end that was asked is carried out; one that is not
+@@ -1194,6 +1546,15 @@
+                 ctrl["stall"] = True
+                 terminal("no new line of output for %d s" % STALL_S)   # a failure even if the program had exited 0
+                 request_end("no new line of output for %d s" % STALL_S)
++
++        def watch_check():
++            """The watch lasts as long as the run. If its thread ended, the account it left decides: a counted error has
++            already asked for the end, a late one counts nothing; with no account at all the failure is terminal."""
++            if not ctrl["watch_seen_dead"] and not watcher.is_alive():
++                ctrl["watch_seen_dead"] = True
++                if ctrl["watch_end"] is None:
++                    terminal("the watch ended during the run without an account of its end")
++                    request_end("the watch ended during the run without an account of its end")
+ 
+         watcher = threading.Thread(target=watch, daemon=True)
+         watcher.start()
+@@ -1268,6 +1629,7 @@
+                         elif now - gone_at > PARENT_GRACE_S and ctrl["end_req"] is None:
+                             desc["left"] = n_job if n_job is not None else "ilegivel"
+                             request_end("the program exited and its output is still held (%r live in the job)" % (n_job,))
++                watch_check()
+                 serve_end()
+                 if abandoned:
+                     break
+@@ -1319,182 +1681,18 @@
+         internal.append("launcher body: %r" % (e,))
+         log_safe("launcher body failed: %r" % (e,))
+ 
+-    # closing: every step guarded; the effective code is decided once, after all of them, and success is written last
+-    try:
+-        with adm:                  # under the lock where a restop is admitted: from here none is (nothing written under it)
+-            state["closing"] = True
+-            ctrl["order"].append(["fechamento marcado", round(time.monotonic() - ceil["t0"], 3) if ceil["t0"] is not None else None])
+-    except BaseException as e:
+-        state["closing"] = True
+-        internal.append("closing mark: %r" % (e,))
+-    try:
+-        done.set()                 # signalled to the watch before any write to the log
+-    except BaseException as e:
+-        internal.append("closing signal: %r" % (e,))
+-    got_ctl, watch_alive, tree_unconfirmed = False, False, True
+-    try:                           # one safety net: nothing between the body and the decision leaves without the pair
+-        try:
+-            got_ctl = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
+-            if got_ctl:
+-                ctl.release()
+-            else:
+-                terminal("the watch still held the control of the server 1200 s after the run's end")
+-        except BaseException as e:       # without the control, as with its timeout: terminal, and the server is not restarted
+-            terminal("the control of the server could not be acquired: %r" % (e,))
+-        log_safe("closing: no stop of the server is admitted any more; the server control was %s" % ("obtained" if got_ctl else "not obtained"))
+-        watch_alive = False
+-        try:
+-            if watcher is not None:
+-                watcher.join(900)   # every step of the watch is time-bounded
+-                watch_alive = watcher.is_alive()
+-                if watch_alive:
+-                    terminal("the watch did not end within 900 s of the run's end")
+-        except BaseException as e:
+-            internal.append("watch join: %r" % (e,))
+-        tree_unconfirmed = False
+-        try:
+-            if proc is not None and (proc.poll() is None or job_active(job) != 0):
+-                end_run("the run is being closed")
+-            tree_unconfirmed = proc is not None and (proc.poll() is None or job_active(job) != 0)
+-        except BaseException as e:
+-            tree_unconfirmed = True
+-            terminal("closing the run tree failed: %r" % (e,))
+-        if tree_unconfirmed:            # what is left is ended by Windows when this launcher closes the job (KILL_ON_JOB_CLOSE)
+-            terminal("the run's tree could not be confirmed ended at the closing: the native server is not restarted")
+-        rec["arvore_confirmada_no_fechamento"] = not tree_unconfirmed
+-        for fh in (out, times):
+-            try:
+-                if fh is not None and not fh.closed:
+-                    fh.close()
+-            except BaseException as e:
+-                internal.append("closing a file: %r" % (e,))
+-        try:
+-            if job is not None and watch_alive:
+-                internal.append("the job handle was kept open: the watch is still alive (it closes when this launcher exits)")
+-            elif job is not None and not job_close(job):
+-                internal.append("the job handle could not be closed")
+-        except BaseException as e:
+-            internal.append("job close: %r" % (e,))
+-        if UNCONFIRMED_HELPERS:
+-            terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
+-        if was_on:
+-            if not got_ctl or UNCONFIRMED_HELPERS or tree_unconfirmed:   # something could still stop or contend: not restarted
+-                ok = False
+-                log_safe("restore not attempted: the watch or a stop helper could still stop the server, or the run's tree was not confirmed ended")
+-            else:
+-                try:
+-                    ok = start_server()
+-                except BaseException as e:
+-                    ok = False
+-                    log_safe("restore failed: %r" % (e,))
+-            restore_failed = not ok
+-            rec["servidor_religado"] = ok
+-            log_safe("server restarted: %s" % ok)
+-        try:
+-            if os.path.exists(MARK) and not restore_failed:
+-                os.remove(MARK)
+-        except BaseException as e:
+-            internal.append("marker: %r" % (e,))
+-    except BaseException as e:
+-        internal.append("closing: %r" % (e,))
+-        rec.setdefault("arvore_confirmada_no_fechamento", False)
+-        if was_on and "servidor_religado" not in rec:     # the restoration was not reached: not restarted, and the marker stays
+-            restore_failed = True
+-            rec["servidor_religado"] = False
+-    log_safe("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
+-    try:
+-        log_flush(LOG_FLUSH_S)      # the queued lines written, or counted as failed, before the code is decided
+-    except BaseException as e:
+-        LOG_FAILED.append("the wait for the log queue failed: %r" % (e,))
+-    if LOG_FAILED:
+-        internal.append("log lines not written: %d failure(s): %s%s" % (len(LOG_FAILED), "; ".join(LOG_FAILED[:10]),
+-                                                                       " (the complete list in falhas_do_log)" if len(LOG_FAILED) > 10 else ""))
+-    rec["falhas_do_log"] = list(LOG_FAILED)        # every failure of the log, complete
+-    # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+-    # else the refusal, else the program's code; 22 (below) only replaces a 0
+-    prog = rec.get("rc", 1)
+-    prog_exit = prog if (type(prog) is int and 0 <= prog <= 255) else 26   # e.g. a Windows status 0xC0000005: 26, the original stays in rc
+-    final = (19 if fatal["failed"] else 18 if restore_failed else 21 if internal
+-             else 23 if (desc["left"] or (forced and refused is None))
+-             else refused if refused is not None else prog_exit)
+-    if type(final) is not int or not 0 <= final <= 255:
+-        final = 21
+-    rec["ordem_sob_a_trava_curta"] = ctrl["order"]      # the admissions of a restop and the closing mark, in the order decided
+-    rec.update({"rc_final_do_lancador": final, "falha_terminal": fatal["why"], "falha_interna": internal, "recusa": refused,
+-                "descendentes_vivos_depois_do_programa": desc["left"], "fim": datetime.datetime.now().isoformat(timespec="seconds")})
+-    started = proc is not None   # the program was created: its stdout file must exist and must take the launcher's line
+-
+-    def append_line(code):
+-        """Append the launcher's line to the run's stdout, flushed to disk, and confirm it by reading the file back; True
+-        with the sha256 of the stdout without that line, or False."""
+-        line = ("LANCADOR_RC=%d RODADA_ID=%s\n" % (code, run_id)).encode()
+-        try:
+-            if not os.path.isfile(stdout_p):
+-                raise OSError("the run's stdout file is missing")
+-            with open(stdout_p, "rb") as f:          # only the last byte decides the line end (a log can be large)
+-                f.seek(0, 2)
+-                size0 = f.tell()
+-                if size0:
+-                    f.seek(-1, 2)
+-                last0 = f.read(1) if size0 else b""
+-            lead = b"" if (not size0 or last0 == b"\n") else b"\n"     # a partial last line of the program is closed first
+-            with open(stdout_p, "ab") as f:
+-                f.write(lead + line)
+-                f.flush()
+-                os.fsync(f.fileno())
+-            with open(stdout_p, "rb") as f:          # read back only the tail: the line, and the byte before it
+-                f.seek(0, 2)
+-                size = f.tell()
+-                f.seek(max(0, size - len(line) - 1))
+-                tail = f.read()
+-            if not (tail.endswith(line) and (size == len(line) or tail[:-len(line)][-1:] == b"\n")):
+-                raise OSError("the launcher's line is not the last whole line read back")
+-            h_ = hashlib.sha256()
+-            with open(stdout_p, "rb") as f:          # the stdout without the launcher's line, streamed
+-                left_ = size - len(line)
+-                while left_ > 0:
+-                    ch = f.read(min(1 << 22, left_))
+-                    if not ch:
+-                        raise OSError("the stdout ended before its expected size")
+-                    h_.update(ch)
+-                    left_ -= len(ch)
+-            rec["stdout_sha256_sem_linha_do_lancador"] = h_.hexdigest()
+-            return True
+-        except BaseException as e:
+-            log_safe("the launcher line could not be written and confirmed: %r" % (e,))
+-            return False
+-
+-    # the log first, confirmed; the record that lets the checker accept a success only after it
+-    if started and not append_line(final):
+-        rec.pop("stdout_sha256_sem_linha_do_lancador", None)
+-        if final == 0:
+-            final = 22
+-            append_line(final)      # a correction line, so that the last line does not say 0; it may fail too (declared)
+-        rec["rc_final_do_lancador"] = final
+-    try:
+-        write_json_atomic(rec_p, rec)
+-    except BaseException as e:
+-        log_safe("the run record could not be written: %r" % (e,))
+-        if final == 0:
+-            final = 22
+-            if started:
+-                append_line(final)  # the record is absent and the last line now says 22 (if the file still takes a line)
+-    log_safe("launcher exit code %d (run %s)" % (final, run_id), to_file=False)   # console only, through the queue
+-    return final
++    try:
++        return finish(None)
++    except BaseException as e:      # an error that the closing's and the emission's own guards did not take: entered again
++        return finish("the closing or the emission was interrupted: %r" % (e,))
+ 
+ 
+ if __name__ == "__main__":
+-    # the code already decided (and, after the run, already in the record and in the log) is the process's exit code: the
++    # the fixed code (after a run, already in the record and in the run's stdout) is the process's exit code: the
+     # interpreter's own finalization (a console that fails to flush gives 120) never replaces it
+     try:
+-        _code = main()
+-    except SystemExit as _e:
+-        _code = _e.code
+-    except BaseException:
+-        _code = 21
+-    try:
+-        exit_flush(LOG_EXIT_FLUSH_S)           # the same deadline as the waits before it: no second bound
+-    except BaseException:
++        process_exit()
++    except BaseException:          # an error in the exit path itself
+         pass
+-    os._exit(_code if type(_code) is int and 0 <= _code <= 255 else 21)
+-
++    os._exit(exit_code())
++

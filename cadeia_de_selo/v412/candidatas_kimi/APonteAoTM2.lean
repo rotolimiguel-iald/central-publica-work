@@ -8,58 +8,10 @@ set_option autoImplicit false
 set_option maxHeartbeats 800000
 
 /-!
-# A ponte ao TM2: a verificação da casa é recursiva primitiva, e o alvo no modelo padrão fica nomeado
+# Ponte ao TM2, revisão com codificações fixas
 
-[candidata do Kimi, 19/11/2026, R1; nome PROVISÓRIO — o nome é do operador; nada instalado; ainda não lida por
-revisor. R1: o `ObjetivoTM2Polinomial` foi alfabetizado (o alfabeto da fita virou existencial) para receber a
-máquina concreta da irmã `AMaquinaTM2DaVerificacao`; mais nada mudou.]
-
-## De onde vem
-
-A gerência deixou escrito para a v413: «Provar que a máquina da casa roda na máquina padrão do Mathlib com custo
-polinomial. Com isso, as classes acima entram em P na língua clássica e SAT entra em NP.» O operador ordenou em
-19/11/2026 [INPUT]: «prossiga para a tradução completa de Cook–Levin». A pedra irmã `APonteDeCookLevin` já provou
-que a máquina da casa roda na fita com o custo exato em letras. Esta pedra dá o passo seguinte na língua clássica:
-a MESMA verificação, lida da fita (a fórmula como lista de pares índice-polaridade, a testemunha como lista de
-bits), é RECURSIVA PRIMITIVA — logo Turing-computável na forma total — e o que falta no modelo padrão do Mathlib
-fica nomeado com precisão, sem esconder.
-
-A API do Mathlib usada aqui foi conferida contra esta compilação exata (Lean 4.31.0, oleans do sandbox):
-`Primrec.list_foldr`, `Primrec.list_getElem?`, `Primrec.beq`, `Primrec.or`, `Primrec.and`, `Primrec.option_some`,
-`Primrec.pair/fst/snd/const/of_eq`, `Primrec₂.to_comp`; `Turing.TM2ComputableInPolyTime` e o estado do Mathlib
-(a única máquina polinomial habitada é a identidade; a composição é `proof_wanted`).
-
-## O que fica provado
-
-1. `o_bit_da_fita_e_o_da_casa`: o bit lido da fita na posição de um literal é o valor da variável — a leitura da
-   fita bate com a leitura da casa.
-2. ★ `a_verificacao_na_fita_e_a_da_casa`: verificar a fórmula na fita com a testemunha na fita É decidir o mesmo
-   sim da casa — `decide (custoCNF φ x = 0)`. Não é uma verificação paralela: é a mesma.
-3. `a_fita_tem_as_letras`: o comprimento da fórmula na fita (os literais) mais um terminador por cláusula é
-   exatamente `letras φ` — a fita desta pedra é a fita da irmã `APonteDeCookLevin`.
-4. ★ `a_verificacao_e_recursiva_primitiva`: a verificação é `Primrec₂` — recursiva primitiva: total, sem busca,
-   só dobradura sobre a fita. (Auxiliares: `passoLiteral_primrec`, `passoClausula_primrec`.)
-5. ★ `a_verificacao_e_computavel`: logo é `Computable₂` — Turing-computável na língua clássica
-   (`Primrec₂.to_comp`).
-
-## O que NÃO se afirma — o alvo que resta, nomeado
-
-* `ObjetivoTM2Polinomial` [OPEN]: uma máquina `Turing.FinTM2` que compute a verificação da fita com o número de
-  passos limitado por um polinômio FIXO do comprimento da entrada. Nesta data, o Mathlib habita exatamente UMA
-  máquina polinomial — a identidade (`Turing.idComputableInPolyTime`) — e a composição de máquinas polinomiais é
-  `proof_wanted` (`Turing.TM2ComputableInPolyTime.comp`). A construção do programa TM2 da verificação, com a cota
-  de passos, é a frente que resta; esta pedra a nomeia e nada nela a esconde.
-* ATENÇÃO: recursiva primitiva NÃO implica polinomial — há funções primitivas recursivas que crescem mais que
-  qualquer polinômio. A cota polinomial da verificação da casa já foi medida na máquina da casa pela irmã
-  (`o_custo_na_fita_e_o_numero_de_letras`: os movimentos são exatamente as letras); o que falta é realizá-la no
-  modelo padrão com a cota — é exatamente o `ObjetivoTM2Polinomial`.
-* Nada sobre a Palavra de toda CNF plana em cota polinomial de movimentos: essa é a questão do Instituto, e as
-  paredes medidas em 18/11 ficam de pé (a ramificação custa 2^(m+1); o cache passa de todo polinômio; a tabela da
-  fronteira pede 2ⁿ bits). O que esta pedra dá é o lugar clássico da VERIFICAÇÃO (o lado NP: conferir o
-  certificado) e o nome exato do que falta no modelo padrão.
-* Nada sobre a natureza. O gate não se move; nada está instalado.
-
-Sem sorry, sem axioma novo.
+Verificação semântica e recursividade da R1 do Kimi. Alfabeto e gramática extraídos da máquina em construção.
+A revisão acrescenta o decodificador, a cota de tamanho e a especificação concreta da saída.
 -/
 
 namespace TGLExt.APonteAoTM2
@@ -230,26 +182,187 @@ theorem a_verificacao_e_recursiva_primitiva : Primrec₂ verificaNaFita := by
 theorem a_verificacao_e_computavel : Computable₂ verificaNaFita :=
   a_verificacao_e_recursiva_primitiva.to_comp
 
-/-- [OPEN] **O ALVO QUE RESTA NA RÉGUA DO INSTITUTO, NO MODELO PADRÃO**: existe uma máquina TM2 finita do
-Mathlib que compute a verificação da fita com o número de passos limitado por um polinômio fixo do comprimento
-da entrada. (As codificações `ea`, `eb` são as naturais — os símbolos da fórmula e da testemunha na fita; a
-igualdade pontual com `verificaNaFita` impede truque de renomeação.) Nesta data, o Mathlib habita exatamente UMA
-máquina polinomial — a identidade (`Turing.idComputableInPolyTime`) — e a composição de máquinas polinomiais é
-`proof_wanted` (`Turing.TM2ComputableInPolyTime.comp`). A construção do programa TM2 com a cota de passos é a
-frente que resta da tradução de Cook–Levin ao modelo padrão.
+/-- [DEF] O alfabeto da fita: oito letras. -/
+inductive Simbolo where
+  | tick | litT | litF | fimC | fimF | sep | um | zero
+  deriving DecidableEq, Fintype
 
-NOTA DA R1 (19/11/2026): o alvo foi ALFABETIZADO — o alfabeto da fita passou a ser existencial (`αΓ`), porque a
-máquina concreta da irmã `AMaquinaTM2DaVerificacao` trabalha com um alfabeto de oito símbolos, não com `Bool`.
-O conteúdo do alvo é o mesmo; só a tipagem ganhou o alfabeto que a construção pede. -/
+/-- [DEF] O literal na fita: o marcador com a polaridade, e o índice em unário (ticks). -/
+def codificaLiteral (p : ℕ × Bool) : List Simbolo :=
+  (if p.2 then Simbolo.litT else Simbolo.litF) :: List.replicate p.1 Simbolo.tick
+
+/-- [DEF] A cláusula na fita: os literais em sequência, fechados pelo terminador. -/
+def codificaClausula (C : List (ℕ × Bool)) : List Simbolo :=
+  C.flatMap codificaLiteral ++ [Simbolo.fimC]
+
+/-- [DEF] A fórmula na fita: as cláusulas em sequência, fechadas pelo terminador. -/
+def codificaFormula (φf : List (List (ℕ × Bool))) : List Simbolo :=
+  φf.flatMap codificaClausula ++ [Simbolo.fimF]
+
+/-- [DEF] A testemunha na fita: os bits, em ordem. -/
+def codificaBits (bits : List Bool) : List Simbolo :=
+  bits.map fun b => if b then Simbolo.um else Simbolo.zero
+
+/-- [DEF] A entrada na fita: a fórmula, a divisória, a testemunha. -/
+def codificaEntrada (p : List (List (ℕ × Bool)) × List Bool) : List Simbolo :=
+  codificaFormula p.1 ++ [Simbolo.sep] ++ codificaBits p.2
+
+
+/-- A saída usa exatamente uma célula booleana. -/
+def codificaSaida (b : Bool) : List Bool := [b]
+
+private abbrev Raw := List (List (ℕ × Bool))
+
+/-- O leitor dobra a fita da direita para a esquerda. Na fase da fórmula, o contador
+guarda os ticks do próximo marcador e a primeira cláusula é a cláusula em construção. -/
+private inductive ReadState where
+  | witness (bits : List Bool)
+  | separator (bits : List Bool)
+  | formula (ticks : ℕ) (clauses : Raw) (bits : List Bool)
+  | invalid
+
+private def readSymbol : Simbolo → ReadState → ReadState
+  | .um, .witness bs => .witness (true :: bs)
+  | .zero, .witness bs => .witness (false :: bs)
+  | .sep, .witness bs => .separator bs
+  | .fimF, .separator bs => .formula 0 [] bs
+  | .fimC, .formula 0 cs bs => .formula 0 ([] :: cs) bs
+  | .tick, .formula i (c :: cs) bs => .formula (i+1) (c :: cs) bs
+  | .litT, .formula i (c :: cs) bs => .formula 0 (((i,true) :: c) :: cs) bs
+  | .litF, .formula i (c :: cs) bs => .formula 0 (((i,false) :: c) :: cs) bs
+  | _, _ => .invalid
+
+def decodificaEntrada (word : List Simbolo) : Option (List (List (ℕ × Bool)) × List Bool) :=
+  match word.foldr readSymbol (.witness []) with
+  | .formula 0 cs bs => some (cs, bs)
+  | _ => none
+
+private theorem readBits (bs : List Bool) :
+    (codificaBits bs).foldr readSymbol (.witness []) = .witness bs := by
+  induction bs with
+  | nil => rfl
+  | cons b bs ih => cases b <;> simp_all [codificaBits, readSymbol]
+
+private theorem readTicks (i : ℕ) (c : List (ℕ × Bool)) (cs : Raw) (bs : List Bool) :
+    (List.replicate i Simbolo.tick).foldr readSymbol (.formula 0 (c :: cs) bs) =
+      .formula i (c :: cs) bs := by
+  induction i with
+  | zero => rfl
+  | succ i ih => simp only [List.replicate_succ, List.foldr_cons, ih, readSymbol]
+
+private theorem readLiterals (ls c : List (ℕ × Bool)) (cs : Raw) (bs : List Bool) :
+    (ls.flatMap codificaLiteral).foldr readSymbol (.formula 0 (c :: cs) bs) =
+      .formula 0 ((ls ++ c) :: cs) bs := by
+  induction ls with
+  | nil => rfl
+  | cons p ls ih =>
+    rcases p with ⟨i, sign⟩
+    cases sign <;> simp [codificaLiteral, List.foldr_append, ih, readTicks, readSymbol]
+
+private theorem readClauses (cs tail : Raw) (bs : List Bool) :
+    (cs.flatMap codificaClausula).foldr readSymbol (.formula 0 tail bs) =
+      .formula 0 (cs ++ tail) bs := by
+  induction cs with
+  | nil => rfl
+  | cons c cs ih =>
+    simp [codificaClausula, List.foldr_append, ih, readSymbol, readLiterals]
+
+theorem decodifica_codifica (p : List (List (ℕ × Bool)) × List Bool) :
+    decodificaEntrada (codificaEntrada p) = some p := by
+  rcases p with ⟨cs, bs⟩
+  simp [decodificaEntrada, codificaEntrada, codificaFormula, List.foldr_append,
+    readBits, readSymbol, readClauses]
+
+theorem codificaEntrada_injetiva : Function.Injective codificaEntrada := by
+  intro p q h
+  simpa only [decodifica_codifica, Option.some.injEq] using congrArg decodificaEntrada h
+
+theorem cardinal_do_alfabeto : Fintype.card Simbolo = 8 := by decide
+
+/-- A máquina identidade tem a mesma pilha para entrada e saída. As duas equivalências
+de alfabeto exigidas pela Mathlib seriam incompatíveis para essa máquina. -/
+theorem identidade_incompativel {A : Type} (entrada : A ≃ Simbolo) (saida : A ≃ Bool) : False := by
+  have h := Fintype.card_congr (entrada.symm.trans saida)
+  rw [cardinal_do_alfabeto, Fintype.card_bool] at h
+  contradiction
+
+theorem codificaSaida_injetiva : Function.Injective codificaSaida := by
+  intro a b h
+  simpa [codificaSaida] using h
+
+private theorem sumIndices (n : ℕ) (ls : List (ℕ × Bool))
+    (h : ∀ p ∈ ls, p.1 < n) : (ls.map Prod.fst).sum ≤ ls.length * n := by
+  induction ls with
+  | nil => simp
+  | cons p ls ih =>
+    have hp := (h p List.mem_cons_self).le
+    have ht := ih (fun q hq => h q (List.mem_cons_of_mem _ hq))
+    simp only [List.map_cons, List.sum_cons, List.length_cons, Nat.succ_mul]
+    omega
+
+/-- A fita conta explicitamente cada tick, marcador, terminador, divisória e bit. -/
+theorem comprimento_exato (cs : List (List (ℕ × Bool))) (bs : List Bool) :
+    (codificaEntrada (cs, bs)).length =
+      (cs.flatten.map Prod.fst).sum + cs.flatten.length + cs.length + bs.length + 2 := by
+  have hc (c : List (ℕ × Bool)) : (c.flatMap codificaLiteral).length =
+      (c.map Prod.fst).sum + c.length := by
+    induction c with
+    | nil => rfl
+    | cons p c ih =>
+      simp only [List.flatMap_cons, List.length_append, ih, List.map_cons, List.sum_cons,
+        List.length_cons, codificaLiteral, List.length_replicate]
+      omega
+  have hf (f : List (List (ℕ × Bool))) :
+      (f.flatMap codificaClausula).length =
+        (f.flatten.map Prod.fst).sum + f.flatten.length + f.length := by
+    induction f with
+    | nil => rfl
+    | cons c f ih =>
+      simp only [List.flatMap_cons, List.length_append, ih, codificaClausula, hc,
+        List.length_nil, List.flatten_cons, List.map_append, List.sum_append, List.length_cons]
+      omega
+  simp [codificaEntrada, codificaBits, codificaFormula, hf]
+  omega
+
+/-- Um mesmo polinômio serve para toda CNF n e toda testemunha com n bits. -/
+theorem comprimento_em_letras_e_bits (φ : CNF n) (x : Fin n → Bool) :
+    (codificaEntrada (aFormulaNaFita φ, aAtribuicaoNaFita x)).length ≤
+      (letras φ + 1) * (n + 1) + 1 := by
+  let f := aFormulaNaFita φ
+  have hb : ∀ p ∈ f.flatten, p.1 < n := by
+    intro p hp
+    obtain ⟨c, hc, hp⟩ := List.mem_flatten.mp hp
+    obtain ⟨C, _, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨l, _, rfl⟩ := List.mem_map.mp hp
+    exact l.var.isLt
+  have hs := sumIndices n f.flatten hb
+  have hl : f.flatten.length + φ.length = letras φ := a_fita_tem_as_letras φ
+  have hm := Nat.mul_le_mul_right n (show f.flatten.length ≤ letras φ by omega)
+  have hf : f.length = φ.length := by simp [f, aFormulaNaFita]
+  rw [comprimento_exato]
+  change (f.flatten.map Prod.fst).sum + f.flatten.length + f.length +
+    (List.ofFn x).length + 2 ≤ _
+  rw [List.length_ofFn, Nat.mul_succ, Nat.succ_mul]
+  omega
+
+theorem comprimento_quadratico (φ : CNF n) (x : Fin n → Bool) :
+    (codificaEntrada (aFormulaNaFita φ, aAtribuicaoNaFita x)).length ≤
+      (letras φ + n + 1)^2 + 1 := by
+  apply (comprimento_em_letras_e_bits φ x).trans
+  rw [pow_two]
+  exact Nat.add_le_add_right (Nat.mul_le_mul (by omega) (by omega)) 1
+
+/-- Em entradas cruas um índice fora da testemunha é permitido pelo verificador.
+Aqui o número de literais, de cláusulas e de bits é constante enquanto a fita cresce. -/
+theorem comprimento_indice_cru (i : ℕ) :
+    (codificaEntrada ([[(i,true)]], [])).length = i + 4 := by simp [comprimento_exato]
+
+/-- Especificação fixa do verificador. Construir um habitante exige a simulação geral. -/
 def ObjetivoTM2Polinomial : Prop :=
-  ∃ (αΓ : Type) (ea : (List (List (ℕ × Bool)) × List Bool) → List αΓ)
-    (βΓ : Type) (eb : Bool → List βΓ)
-    (f : (List (List (ℕ × Bool)) × List Bool) → Bool),
-    (∀ p, f p = verificaNaFita p.1 p.2) ∧
-    Nonempty (Turing.TM2ComputableInPolyTime ea eb f)
+  Nonempty (Turing.TM2ComputableInPolyTime codificaEntrada codificaSaida
+    (fun p => verificaNaFita p.1 p.2))
 
 end TGLExt.APonteAoTM2
-
 #print axioms TGLExt.APonteAoTM2.o_bit_da_fita_e_o_da_casa
 #print axioms TGLExt.APonteAoTM2.custo_zero_sse_toda_satisfeita
 #print axioms TGLExt.APonteAoTM2.a_verificacao_na_fita_e_a_da_casa
@@ -257,3 +370,13 @@ end TGLExt.APonteAoTM2
 #print axioms TGLExt.APonteAoTM2.beq_option_agree
 #print axioms TGLExt.APonteAoTM2.a_verificacao_e_recursiva_primitiva
 #print axioms TGLExt.APonteAoTM2.a_verificacao_e_computavel
+#print axioms TGLExt.APonteAoTM2.decodifica_codifica
+#print axioms TGLExt.APonteAoTM2.codificaEntrada_injetiva
+#print axioms TGLExt.APonteAoTM2.cardinal_do_alfabeto
+#print axioms TGLExt.APonteAoTM2.codificaSaida_injetiva
+#print axioms TGLExt.APonteAoTM2.comprimento_exato
+#print axioms TGLExt.APonteAoTM2.comprimento_em_letras_e_bits
+#print axioms TGLExt.APonteAoTM2.comprimento_quadratico
+#print axioms TGLExt.APonteAoTM2.comprimento_indice_cru
+
+#print axioms TGLExt.APonteAoTM2.identidade_incompativel

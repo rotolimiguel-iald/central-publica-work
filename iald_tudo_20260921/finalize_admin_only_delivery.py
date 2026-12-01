@@ -24,7 +24,7 @@ status = {
                      'operator_member_verified': True, 'operator_installed_observed': '4.1 (19)'},
     'ios_external': {'version': '4.1 (20)', 'group': 'IALD Piloto', 'status': 'Em testes',
                      'automatic_notifications': True, 'family_invitations': 'Alana e Liana: Convidado',
-                     'link': 'https://testflight.apple.com/join/A5XEdy1H'},
+                     'link': '[convite do TestFlight removido]'},
     'android': {'version': '4.1 (19)', 'apk': url, 'public_download_bytes_verified': False,
                 'download_requires_login': True,
                 'download_observation': 'HEAD segue para /login com HTML200; GET Python recusado403. Não anunciado como download público livre.',

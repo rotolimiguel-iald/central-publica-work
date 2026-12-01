@@ -1,0 +1,74 @@
+--- tools/custodia_g1/fatos.py.bak_v415_antes_do_adendo_20261126_132944	2026-11-26 13:29:44.252756900 -0300
++++ tools/custodia_g1/fatos.py	2026-11-26 13:30:20.835827000 -0300
+@@ -442,7 +442,7 @@
+     contratos = {k: x for k, x in contratos.items() if k not in contratos_registro}
+ 
+     h = ler_handoff_se(c, v, handoff)
+-    rec, rec_prob = recibos_bn_resolvidos(c, v, _sha16s_do_elo(h))
++    rec, rec_prob = recibos_bn_resolvidos(c, v, _elo_com_adendo(c, v, h))   # AO LADO (26/11/2026): o elo do handoff + o do adendo pinado
+     cs = c.CS
+     F = {
+         "schema": ESQUEMA_FATOS, "versao": v, "anterior": ant, "anterior_pin16": _pin16_cofre(c, ant, B),
+@@ -479,7 +479,7 @@
+                    "proof_manifest_sha16": util.sha256_arquivo(A.p_pm, 16), "pt_sha16": util.sha256_arquivo(A.raiz / "um_absoluto_pt.txt", 16),
+                    "en_sha16": util.sha256_arquivo(A.raiz / "um_absoluto_en.txt", 16), "um_py_sha16": pin[:16]},
+     }
+-    F["handoff"] = _fatos_do_handoff(h, F)
++    F["handoff"] = _fatos_do_handoff(h, F, c)
+     return F
+ 
+ 
+@@ -496,6 +496,35 @@
+     return set(re.findall(r"\b[0-9a-f]{16}\b", par)) if par else None
+ 
+ 
++def _sha16s_do_adendo(c, v):
++    """AO LADO (26/11/2026, claude-site-custodia; HANDOFF_v415_ADENDO_01_BN_B22.md da gerência c1): o B(n) que roda DEPOIS do handoff (o
++    operador o pediu depois da custódia) chega num ADENDO ao lado, na cadeia de selo; o handoff do Nós não se toca. Vale só o adendo pinado por
++    decisão (work\\custodia_G1\\decisoes\\ADENDO_HANDOFF_vNNN_<nn>.json: versão, caminho e sha256 do adendo conferidos); dele se leem os sha16
++    da tabela «| papel | `arquivo` | `sha256` |». Sem decisão, ou com o sha256 diferente, devolve o conjunto vazio (o elo fica o do handoff)."""
++    import hashlib
++    out = set()
++    for pd in sorted((c.CEN / "work" / "custodia_G1" / "decisoes").glob("ADENDO_HANDOFF_%s_[0-9][0-9].json" % v)):
++        try:
++            d = util.ler_json(pd)
++            pa = c.CEN / d["adendo"]
++            b = pa.read_bytes()
++        except Exception:  # noqa: BLE001
++            continue
++        if d.get("versao") != v or hashlib.sha256(b).hexdigest() != d.get("adendo_sha256"):
++            continue
++        for m in re.finditer(r"^\|[^|\n]+\|\s*`[^`\n]+`\s*\|\s*`([0-9a-f]{64})`\s*\|", b.decode("utf-8", "replace"), re.M):
++            out.add(m.group(1)[:16])
++    return out
++
++
++def _elo_com_adendo(c, v, h):
++    """O elo B(n) do handoff somado ao do adendo pinado (acima); None só se nenhum dos dois existir."""
++    e, a = _sha16s_do_elo(h), _sha16s_do_adendo(c, v)
++    if e is None and not a:
++        return None
++    return (e or set()) | a
++
++
+ def _pin16_cofre(c, vant, B):
+     if B.fonte == "cofre":
+         m = c.cofre(vant) / "CUSTODY_MANIFEST.json"
+@@ -547,7 +576,7 @@
+     return d.get("versao") == F.get("versao") and bool(F.get("gate")) and d.get("gate_novo") == F.get("gate")
+ 
+ 
+-def _fatos_do_handoff(h, F):
++def _fatos_do_handoff(h, F, c=None):
+     """O handoff cruzado com os fatos medidos (ESPEC_CENTRAL C0 (d)): divergência PARA o passo. Ausente = dito."""
+     if h is None:
+         return {"presente": False}
+@@ -579,7 +608,7 @@
+                 out["conjunta"] = [q.anterior, F["versao"]]
+             else:
+                 out["divergencias"].append("anterior: handoff diz %s, o maior cofre anterior é %s (custódia conjunta? conferir)" % (q.anterior, F["anterior"]))
+-    elo = _sha16s_do_elo(h)
++    elo = _elo_com_adendo(c, F["versao"], h) if c is not None else _sha16s_do_elo(h)   # AO LADO (26/11/2026): + o adendo pinado
+     medidos = {x["sha16"] for x in F["cadeia"]["recibos_bn"].values()}
+     if elo is None:
+         out["divergencias"].append("parágrafo «O elo B(n)» ausente no handoff: os 3 recibos não puderam ser conferidos com ele")

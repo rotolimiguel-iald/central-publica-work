@@ -25,13 +25,21 @@ from mascara_pii import mascarar, TERCEIROS # noqa: E402
 from filtro_operacional import filtrar_markdown  # noqa: E402
 import guarda_publica as GP                 # noqa: E402
 
+
+def _exige(cond, rotulo):
+    # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; §1.8): era assert, que some com python -O; agora PARA sempre
+    if not cond:
+        raise SystemExit("%s — PARAR" % rotulo)
+
+
 REG = sys.argv[1]
-assert REG in ("work", "Chatgpt")
+_exige(REG in ("work", "Chatgpt"), "região desconhecida (work | Chatgpt)")   # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; §1.8): era assert
 SRC = Path(r"C:\IALD\Central de Patentes") / REG
 DST = Path(sys.argv[2])
 DESDE = float(os.environ["IALD_PUBLICO_DESDE"])
 JA = set(json.loads(Path(os.environ["IALD_PUBLICO_JA_VISTOS"]).read_text(encoding="utf-8")))
-assert not DST.exists() or not any(DST.iterdir()), "a pasta de destino precisa ser nova ou vazia — PARAR"
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; §1.8): era assert not DST.exists() or not any(DST.iterdir()), "a pasta de destino precisa ser nova ou vazia — PARAR"
+_exige(not DST.exists() or not any(DST.iterdir()), "a pasta de destino precisa ser nova ou vazia")
 DST.mkdir(parents=True, exist_ok=True)
 TXT = {".py", ".lean", ".md", ".json", ".jsonl", ".txt", ".tex", ".csv", ".tsv", ".toml", ".yaml", ".yml", ".js", ".mjs", ".ts", ".tsx",
        ".jsx", ".html", ".css", ".ipynb", ".sh", ".ps1", ".bat", ".cfg", ".ini", ".sql", ".bib", ".sty", ".cls", ".xml", ".svg", ".dat",
@@ -44,7 +52,27 @@ EXCL_DIR = {".git", ".venv", "venv", "node_modules", "__pycache__", ".lake", "te
 PASTA_FORA = re.compile(r"(?i)(patente|epct|(^|_)pct|mandado|(^|_)ms(_|$)|escritorio|e-?mail|outlook|inpi|wipo|(^|_)gru(_|$)|(^|_)pix|"
                         r"pagamento|recibo|sentinela|monitor|andamento|prazo|deadline|owner|private|privad|apple|testflight|login|senha|"
                         r"credential|(^|_)conta(_|$)|contabil|fiscal|cnpj|(^|_)ordem_00|revisao_0|token|wallet|carteira|users?_|usuario|"
-                        r"user_identity|operational_identity)")
+                        # AO LADO (26/11/2026, claude-site-custodia, C18 v415): era r"user_identity|operational_identity)")
+                        # a pasta da correspondência com o Receiving Office do PCT (roNNN_*), que os nomes acima não pegavam
+                        r"user_identity|operational_identity|(^|_)ro\d{3}(_|$))")
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415): a pasta de sobras (sobras, sobras_vNNN: o que a custódia tira da cadeia, como
+# os testes do lançador e a cópia parcial do cofre) nunca é pública. No 1º nível fica fora inteira, sem ser lida, com motivo próprio; em
+# profundidade, pelo FUNDA_FORA
+PASTA_SOBRAS = re.compile(r"(?i)^sobras(_|$)")
+MOTIVO_SOBRAS = "pasta de sobras: nunca pública"
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achado I3.3): a correspondência com o Receiving Office do PCT (roNNN_*) leva o motivo ratificado «protocolo do PCT» (coberto por
+# «notas operacionais» no README), num ramo próprio no 1º nível, antes do motivo genérico do PASTA_FORA (que a mantém, como segunda trava)
+PASTA_RO = re.compile(r"(?i)(^|_)ro\d{3}(_|$)")
+MOTIVO_RO = "protocolo do PCT"
+# AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achado I3.4): os papéis do reparo do C18 (reparos_c18 e as variantes: reparos_c18_p1, reparos-c18, Reparos_C18) saem no 1º
+# nível e em qualquer profundidade, com o motivo do reparo. Os ARQUIVOS sob a pasta entram na lista local de exclusões (achado I8.8), só
+# pelo nome e sem ser lidos, para que a contagem do R7-4 no EXCLUSOES_PUBLICAS.json seja verdadeira
+PASTA_REPARO = re.compile(r"(?i)^reparos[_-]?c18")
+MOTIVO_REPARO = "papel do reparo de 26/11 (só no privado)"
+# AO LADO (27/11/2026, claude-site-custodia, C18 v415, P0c; achado do verificador DF): o PDF da casa e a carga embutida em que a guarda acha só o convite do
+# TestFlight (exatamente «convite_testflight», e nenhuma credencial) saíam com o rótulo de dado pessoal («PDF com dado pessoal ou credencial»,
+# «carga embutida com dado pessoal»), que o convite não é. Têm o motivo próprio, que vai ao EXCLUSOES_PUBLICAS.json público
+MOTIVO_CONVITE_SOZINHO = "binário com o convite do TestFlight (fica fora)"
 # em QUALQUER profundidade, pelo nome EXATO da pasta
 FUNDA_FORA = re.compile(r"(?i)^(state|secrets?|profiles?|login|logins|credentials?|cookies?|session_requests?|sessions|wallet|carteira|"
                         r"user_identity|operational_identity|owner_apple_private_access|testflight.*|e2_private|.*deadline.*|.*prazo.*|"
@@ -54,7 +82,12 @@ FUNDA_FORA = re.compile(r"(?i)^(state|secrets?|profiles?|login|logins|credential
                         r"pods|deriveddata|xcuserdata|\.idea|\.vs|tmp|temp|"
                         # (22/10/2026) os dados/logs/configuração do MiKTeX registram cada ferramenta de PDF rodada NA MÁQUINA, com a
                         # pasta e o nome do arquivo — inclusive de dentro do Escritório (peças com número de processo)
-                        r"miktex.*)$")
+                        # AO LADO (26/11/2026, claude-site-custodia, C18 v415): era r"miktex.*)$")
+                        # as sobras e a correspondência do RO/1xx também em profundidade, e os papéis do reparo do C18 (reparos_c18: o
+                        # desenho, as listas e os relatórios do reparo ficam só no privado)
+                        # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achado I3.4): era r"miktex.*|sobras(_.*)?|(.*_)?ro\d{3}(_.*)?|reparos_c18)$") — só o nome exato; agora também as
+                        # variantes (reparos_c18_p1, reparos-c18, Reparos_C18)
+                        r"miktex.*|sobras(_.*)?|(.*_)?ro\d{3}(_.*)?|reparos[_-]?c18.*)$")
 # ERRATA AO LADO (22/10/2026, custódia v396): «^varredura_» pegava também resultados científicos (rito9: varredura_n.csv, a varredura em
 # n; cadeia_de_selo/v392_auditoria: varredura_nos.*). A regra é das listas LOCAIS desta esteira (caminhos e motivos de exclusão), cujos
 # prefixos são estes; o resto que começa por «varredura_» é resultado e entra pela esteira comum.
@@ -79,12 +112,28 @@ def lp(x):
     return x if x.startswith("\\\\?\\") else "\\\\?\\" + x
 
 
+def fora_reparo(d):
+    # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achado I8.8): lista, SEM ABRIR, os arquivos de uma pasta de papéis do reparo e os põe na lista local de exclusões com o
+    # motivo do reparo (a pasta em si já saiu pelo nome)
+    for dp, dns, fns in os.walk(d):
+        for f in fns:
+            fora_(MOTIVO_REPARO, (Path(dp) / f).relative_to(SRC).as_posix())
+
+
 fora = Counter(); fora_pastas = []; fundas = Counter()
 indice, masc = [], Counter()
 n_md = 0
 t0 = time.time()
 tops = sorted(p for p in SRC.iterdir())
 for top in tops:
+    # AO LADO (26/11/2026, claude-site-custodia, C18 v415): a pasta de sobras sai antes de tudo, sem ser lida, com motivo próprio
+    if top.is_dir() and PASTA_SOBRAS.search(top.name):
+        fora_(MOTIVO_SOBRAS, top.name); fora_pastas.append(top.name); continue
+    # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achados I3.3 e I3.4): o protocolo do PCT (roNNN_*) com o motivo próprio, e os papéis do reparo, antes do motivo genérico
+    if top.is_dir() and PASTA_RO.search(top.name):
+        fora_(MOTIVO_RO, top.name); fora_pastas.append(top.name); continue
+    if top.is_dir() and PASTA_REPARO.search(top.name):
+        fora_reparo(top); fora_pastas.append(top.name); continue
     if top.is_dir() and PASTA_FORA.search(top.name):
         fora_("pasta de protocolo, patentes, pagamento ou dados de usuário", top.name); fora_pastas.append(top.name); continue
     app = top.is_dir() and bool(PASTA_APP.search(top.name))
@@ -96,6 +145,9 @@ for top in tops:
                 continue
             if FUNDA_FORA.match(d):
                 fundas[d.lower()] += 1
+                # AO LADO (26/11/2026, claude-site-custodia, C18 v415, P0b; achado I8.8): os arquivos podados sob reparos_c18 (e as variantes) entram na lista local, com o motivo do reparo
+                if PASTA_REPARO.match(d):
+                    fora_reparo(Path(dp) / d)
                 continue
             manter.append(d)
         dns[:] = manter
@@ -136,7 +188,8 @@ for top in tops:
                 if n_cred:
                     fora_("contém credencial", rel); continue
                 if pii_blob:
-                    fora_("carga embutida com dado pessoal", rel); continue
+                    # AO LADO (27/11/2026, P0c): o convite sozinho (n_cred já saiu acima) tem o motivo próprio. Era:  fora_("carga embutida com dado pessoal", rel); continue
+                    fora_(MOTIVO_CONVITE_SOZINHO if set(pii_blob) == {"convite_testflight"} else "carga embutida com dado pessoal", rel); continue
                 txt, c = mascarar(txt)
                 if e == ".md":
                     txt, n = filtrar_markdown(txt)
@@ -155,7 +208,8 @@ for top in tops:
                         fora_("PDF de terceiro (obra alheia; baixar da fonte)", rel); continue
                     n_cred, kk = GP.avaliar_bytes(f, raw)
                     if n_cred or kk:
-                        fora_("PDF com dado pessoal ou credencial", rel); continue
+                        # AO LADO (27/11/2026, P0c): o convite sozinho (sem credencial) tem o motivo próprio. Era:  fora_("PDF com dado pessoal ou credencial", rel); continue
+                        fora_(MOTIVO_CONVITE_SOZINHO if (not n_cred and set(kk) == {"convite_testflight"}) else "PDF com dado pessoal ou credencial", rel); continue
                 elif e == ".png":
                     if not GP.png_de_rito(raw):
                         fora_("imagem que não é figura de rito (captura de tela, página, ícone)", rel); continue

@@ -1,0 +1,59 @@
+{
+  "status": "CORRIGIR_ANTES_DO_FREEZE",
+  "scope": "Revisão CPU do ensaio pareado de energia bruta da placa, sem abrir driver ou serviço.",
+  "pins": {
+    "energy/analysis.py": "e9959fefabae0091d5225dee12f569bbda0d4fc98fb58fcc843794b55acca5aa",
+    "energy/paired.py": "1f860100050bac9b9bf4d95fd8973ca4af04440b3c0d02fb81ad745abe905d90",
+    "energy/watchdog.py": "05cab261676fc417fedf8882e93f1ae4db446e37ea221685f97b062d74f2e94b",
+    "energy/process_meter.py": "1013e7e1dd35794e4483046a123f7f9933b7a15d6aa1ebded04eb3b32d56aea8",
+    "energy/board_meter.py": "898cb32a8178fa5dc94bd5cc440a3702bc0636de90b3cb0019e06ce9a9392257",
+    "energy/NVML_CAPABILITIES.json": "5c76f9fd87625f0179b87f8d9d2d4d7061242f739768076f2a37b9fa5830808c"
+  },
+  "probes": {
+    "mark_span_s": 30,
+    "work_s": 3,
+    "accepted": true,
+    "unobserved_status": "missing_symbol",
+    "synthetic_verdict": "ECONOMIA_ROBUSTA_NO_ESTRATO",
+    "latency_ratio_ci95": [
+      1.0,
+      1.0
+    ]
+  },
+  "watchdog": {
+    "positive": {
+      "ok": true
+    },
+    "guard_calls": 3,
+    "timed_out": true,
+    "elapsed_s": 1.2132356000001892
+  },
+  "achados": [
+    {
+      "id": "E1",
+      "severidade": "MEDIA",
+      "local": "energy/analysis.py validate e paired.do_worker",
+      "observado": "Replay aceitou trabalho de 3s com intervalo de energia de 30s. O delta atribui à tarefa até 27s exteriores ao trabalho.",
+      "correcao": "Pré-fixar tolerância pequena entre o tempo externo dos marcadores e wall_ns, reter marcas e classificar a janela fora do limite como indefinida. Conferir no replay."
+    },
+    {
+      "id": "E2",
+      "severidade": "ALTA para promoção causal",
+      "local": "energy/analysis.py summarize",
+      "observado": "Replay produz ECONOMIA_ROBUSTA_NO_ESTRATO com status missing_symbol em todas as janelas e IC de latência exatamente [1,1].",
+      "correcao": "Separar economia bruta observada de ganho de desempenho. Com visibilidade indisponível, rotular explicitamente indeterminação de concorrência e impedir promoção causal sem guarda independente. Para alegar aceleração, exigir evidência temporal estrita."
+    },
+    {
+      "id": "E3",
+      "severidade": "MEDIA",
+      "local": "energy/paired.py do_worker/request",
+      "observado": "O harness chama count com auto_only padrão False e sem vincular manifesto. O Handler do candidato chama auto_only=True e fornece o pino do manifesto verificado à capacidade.",
+      "correcao": "Paridade com os kwargs do handler nos dois braços e no primeiro uso. Em B passar o SHA medido do manifesto ao anexar o escopo e incluir a fonte no freeze. Executar controle com nova desserialização equivalente."
+    }
+  ],
+  "limites": [
+    "Custos de conferir saídas e cobertura em Python entram na janela de energia. Divulgar a energia do laço instrumentado e a duração interna de count.",
+    "Um veredito térmico/energético ou temporal real depende do freeze e da execução pelo parent."
+  ],
+  "approved_gpu": false
+}

@@ -1,0 +1,42 @@
+-- ORDEM-003, revisão 4: cópia local corrigida por autorização direta do operador.
+-- O original ORDEM-003-tipos.txt permanece intocado.
+
+def custoRamoDecideSome {n : ℕ} (ac : Fin n → Bool) (i : Fin n) (vc : ZMod 2)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) : ℕ :=
+  i.val + 1 + (i.val + 1) + 1 + (n + (i.val + 1)) + (n + 1) + (n + 1)
+    + (custoCicloTransforma ac i vc R + 1) + 2 + (i.val + (n + (1 + (n + 1))))
+
+def custoRamoDecideNone {n : ℕ} (ac : Fin n → Bool)
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n)) : ℕ :=
+  3 * n + (R.flatMap encodePivoInv).length + 3
+
+theorem ramo_decidePivo_some {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (ac : Fin n → Bool) (vc : ZMod 2) (i : Fin n)
+    (hp : bitPivo ac = some i)
+    (v : EstadoE) (a₀ : Option SimboloE) (e sa : List SimboloE) :
+    correrE aEscalonadora
+      (aConfigE (some FaseE.decidePivo) { v with achou := a₀ } e sa []
+        ((List.ofFn ac).map simboloDeBit) [simboloDeValor (vc = 1)] []
+        (R.flatMap encodePivoInv)
+        [] [] [] [] [] [] [] [] [] [] [])
+      (custoRamoDecideSome ac i vc R)
+      = some (aConfigE (some FaseE.leEquacao) (estadoDoCicloTransforma v ac vc i R) e sa [] [] []
+        (encodePivo (ac, vc, i) ++
+          ((R.map (transformaPivo ac i vc)).reverse.flatMap encodePivo))
+        [] [] [] [] [] [] [] [] [] [] [] [])
+
+theorem ramo_decidePivo_none {n : ℕ}
+    (R : List ((Fin n → Bool) × ZMod 2 × Fin n))
+    (ac : Fin n → Bool) (vc : ZMod 2)
+    (hp : bitPivo ac = none)
+    (v : EstadoE) (a₀ : Option SimboloE) (e sa : List SimboloE) :
+    correrE aEscalonadora
+      (aConfigE (some FaseE.decidePivo) { v with achou := a₀ } e sa []
+        ((List.ofFn ac).map simboloDeBit) [simboloDeValor (vc = 1)] []
+        (R.flatMap encodePivoInv)
+        [] [] [] [] [] [] [] [] [] [] [])
+      (custoRamoDecideNone ac R)
+      = some (aConfigE (some FaseE.leEquacao) { v with achou := none } e sa [] [] []
+        ((R.flatMap encodePivoInv).reverse)
+        [] [] [] [] [] [] [] [] [] [] [] [])

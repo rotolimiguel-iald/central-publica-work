@@ -1,0 +1,814 @@
+# -*- coding: utf-8 -*-
+"""c1: launcher tests of round R18 (reader busy writing the log, ceiling during a drain, no console, absolute PowerShell; from R17) -- the marker only restores (Z14), the watch is terminal on failure (Z15), the effective
+code is the last stdout line (Z16), conclusive queries (Z07), the frozen review manifest (Z09); plus every case kept from
+earlier rounds. Every process call is a double, the watcher thread is real; one read-only probe of the real machine at the end."""
+import contextlib
+import hashlib
+import io
+import json
+import re
+import os
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import types
+
+sys.stdout.reconfigure(encoding="utf-8")
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+V = r"C:\IALD\Central de Patentes\work\cadeia_de_selo\v414"
+SRC = open(os.path.join(V, "rodada_v414.py"), encoding="utf-8").read()
+print("fonte testada:", os.path.join(V, "rodada_v414.py"), "sha256", hashlib.sha256(open(os.path.join(V, "rodada_v414.py"), "rb").read()).hexdigest())
+EXE = r"C:\x\llama-server.exe"
+OTHER = r"C:\z\llama-server.exe"
+REVS = {p["name"]: p["rev"] for p in json.load(open(r"C:\t\k414c\final\lake-manifest.json", encoding="utf-8"))["packages"]}
+MANIFEST_SHA = hashlib.sha256(open(r"C:\t\k414c\final\lake-manifest.json", "rb").read()).hexdigest()
+REAL_SLEEP = time.sleep
+sh = lambda b: hashlib.sha256(b).hexdigest()
+shf = lambda p: sh(open(p, "rb").read())
+
+
+class Ev:
+    """threading.Event double: each wait is one watcher cycle (10 ms), so the watch runs many cycles during a case."""
+    def __init__(self):
+        self.flag = False
+
+    def set(self):
+        self.flag = True
+
+    def is_set(self):
+        return self.flag
+
+    def wait(self, t=None):
+        if not self.flag:
+            REAL_SLEEP(0.01)
+        return self.flag
+
+
+class Proc:
+    """The run double: one line, then (block=True) it waits up to 3 s for a kill; killed -> code 1, else 0."""
+    NO_NL = False
+
+    def __init__(self, block, held=False):
+        self.pid, self.block, self.killed, self.ended, self.sent, self.held = 4242, block, threading.Event(), False, False, held
+        self.stdin = types.SimpleNamespace(write=lambda b: None, close=lambda: None)
+        self.stdout = types.SimpleNamespace(readline=self.readline)
+
+    def readline(self):
+        mode = getattr(self, "mode", None)
+        if mode == "drain" and self.sent:
+            self.drained = getattr(self, "drained", 0) + 1
+            if self.drained <= 10:
+                REAL_SLEEP(0.3)
+                return b"linha\n"
+            self.ended = True
+            return b""
+        if mode == "slowlog" and self.sent:
+            self.drained = getattr(self, "drained", 0) + 1
+            if self.drained == 1:
+                return b"linha lenta\n"
+            self.ended = True
+            return b""
+        if mode == "outside" and self.sent:
+            REAL_SLEEP(3)
+            self.ended = True
+            return b""
+        if getattr(self, "external", False) and self.sent:
+            REAL_SLEEP(3)
+            self.ended = True
+            return b""
+        if getattr(self, "release", None) is not None and self.sent:
+            self.release.wait(10)
+            self.ended = True
+            return b""
+        if not self.sent:
+            self.sent = True
+            return b"ok" if Proc.NO_NL else b"ok\n"
+        if self.block:
+            self.killed.wait(3)
+        self.ended = True
+        return b""
+
+    def poll(self):
+        if self.held and self.sent:
+            return 0          # the program itself already exited with 0; a holder keeps the output open
+        return 1 if self.killed.is_set() else (0 if self.ended else None)
+
+    CODE = 0
+
+    def wait(self):
+        while self.poll() is None:
+            REAL_SLEEP(0.01)
+        r = self.poll()
+        return Proc.CODE if (r == 0 and not self.killed.is_set()) else r
+
+    def kill(self):
+        self.killed.set()
+
+
+def lcase(fala=b"10: concordo", decisao="CONCORDA", packages=True, stop_read="same", pid_alive=False, pid_unreadable=False,
+          back_path=EXE, task_fails=False, task_stuck=False, task_unreadable=False, manifest_ok=True, rev_manifest="ok",
+          on_at_start=True, pre_rows="default", marker_path=None, watch="none", respawn_path=EXE, kill_fails=False,
+          stall=False, script_timeout=False, win32_fails=False, task_unknown=False, job_create_fails=False, job_assign_fails=False,
+          terminate_fails=False, terminate_raises=False, linger_after_end=False, restore_raises=False, raise_after_rc=False,
+          record_fails=False, trailer_fails=False, held=False, grace_now=False, stdout_vanishes=False, lock_taken=False,
+          marker_fails=False, page_frozen_wrong=False, parecer="ok", probe="ok", cmdline_null=False, listen_fail_once=False,
+          terminate_fail_count=0, old_stdout=False, no_newline=False, slow_restop=False, count_none_once=False, nvsmi_rc=0,
+          same_mtime=False, no_seal_pin=False, host_reads=0, stop_unconfirmed=False, prog_code=0, external_holder=False,
+          raise_count_once=False, pid_reused=False, stop_raises=False, mode=None, ceiling_s=None, homonym=False):
+    d = tempfile.mkdtemp(prefix="lanc11_", dir=HERE)
+    run = os.path.join(d, "run")
+    os.makedirs(os.path.join(run, "cache"))
+    os.makedirs(os.path.join(d, "o_que_fica_claro_v414"))
+    L = types.ModuleType("lanc11")
+    L.__file__ = os.path.join(d, "rodada_v414.py")
+    exec(compile(SRC, "lancador", "exec"), L.__dict__)
+    L.DETACH = False                  # the detached relaunch is tested for real, not in the doubles
+    if packages:
+        for n, rev in REVS.items():
+            g = os.path.join(run, "tgl_kernel", ".lake", "packages", n, ".git")
+            os.makedirs(g)
+            open(os.path.join(g, "HEAD"), "w").write(rev if packages != "wrong" else "0" * 40)
+        lib = os.path.join(run, "tgl_kernel", ".lake", "packages", "mathlib", ".lake", "build", "lib", "lean")
+        os.makedirs(os.path.join(lib, "Mathlib"))
+        open(os.path.join(lib, "Mathlib.olean"), "wb").write(b"x" * (70 * 1024))
+        for i in range(1000 if packages != "few_oleans" else 10):
+            open(os.path.join(lib, "Mathlib", "m%d.olean" % i), "wb").write(b"o")
+    for name, b in (("c", b"x"), ("run/side", b"x"), ("fala.txt", fala), ("o_que_fica_claro_v414/O_QUE_FICA_CLARO_v414_R10.md", b"pt"),
+                    ("o_que_fica_claro_v414/O_QUE_FICA_CLARO_v414_R10_en.md", b"en"), ("rodada_v414.py", SRC.encode("utf-8")),
+                    ("conferir_pos_rodada_v414.py", b"# conferidor\n")):
+        with open(os.path.join(d, *name.split("/")), "wb") as f:
+            f.write(b)
+    json.dump({"sha256": sh(b"x"), "base_sha256": "b" * 64, "lake_manifest_sha256": MANIFEST_SHA if manifest_ok else "0" * 64},
+              open(os.path.join(d, "CANDIDATO_v414.json"), "w"))
+    json.dump({"pronto": True, "arquivos": [], "ao_lado": [{"rel": "side", "bytes": 1, "sha256": sh(b"x")}]},
+              open(os.path.join(d, "MANIFESTO_DADO_DA_RODADA_v414.json"), "w"))
+    json.dump({"pergunta": 10, "decisao": decisao, "candidato_sha256": sh(b"x"), "pagina_sha256": [sh(b"pt"), sh(b"en")],
+               "fala": os.path.join(d, "fala.txt"), "fala_sha256": sh(fala)}, open(os.path.join(d, "recibo.json"), "w"))
+    os.makedirs(os.path.join(d, "REVX"))
+    mrev = os.path.join(d, "REVX", "MANIFESTO_REVX.json")
+    pages = {"o_que_fica_claro_v414\\O_QUE_FICA_CLARO_v414_R10.md": sh(b"pt" if not page_frozen_wrong else b"outra"),
+             "o_que_fica_claro_v414\\O_QUE_FICA_CLARO_v414_R10_en.md": sh(b"en")}
+    json.dump(dict({"candidato_sha256": sh(b"x"), "arquivos": dict({n: shf(os.path.join(d, n)) for n in L.CHAIN}, **pages)},
+                   **({} if no_seal_pin else {"selo_v413_sha256": "a" * 64})), open(mrev, "w"))
+    if rev_manifest == "chain_changed":
+        open(os.path.join(d, "conferir_pos_rodada_v414.py"), "ab").write(b"# depois da revisao\n")
+    par_p = os.path.join(d, "PARECER_CODEX_REVX.md" if parecer != "wrong_name" else "PARECER_CODEX_OUTRA.md")
+    first = {"ok": "VEREDITO: APROVADO", "ressalvas": "VEREDITO: APROVADO_COM_RESSALVAS", "reprovado": "VEREDITO: REPROVADO"}.get(parecer, "VEREDITO: APROVADO")
+    cand_line = "CANDIDATO: %s" % (sh(b"x") if parecer != "other_candidate" else "0" * 64)
+    if parecer != "absent":
+        open(par_p, "w", encoding="utf-8").write(first + "  \n" + cand_line + "\n\ntexto\n")
+        mt = os.path.getmtime(mrev)
+        os.utime(par_p, (mt if same_mtime else mt + 1, mt if same_mtime else mt + 1))
+    rev = {"aprovado": True, "candidato_sha256": sh(b"x"), "manifesto_rev": mrev, "manifesto_rev_sha256": shf(mrev),
+           "parecer": par_p, "parecer_sha256": shf(par_p) if os.path.exists(par_p) else None,
+           "palavra_do_autor": {"recibo": os.path.join(d, "recibo.json"), "recibo_sha256": shf(os.path.join(d, "recibo.json"))}}
+    if rev_manifest == "absent":
+        rev.pop("manifesto_rev")
+    json.dump(rev, open(os.path.join(d, "rev.json"), "w"))
+    if marker_path:
+        json.dump({"restaurar": True, "executavel": marker_path}, open(L.MARK, "w"))
+    s = {"on": on_at_start, "phase": "pre", "script": 0, "taskkill": 0, "task_stopped": False, "respawn_stopped": False, "proc": None}
+    pre = ([("100", "llama-server", EXE)] if on_at_start else []) if pre_rows == "default" else pre_rows
+
+    def owners(*a, **k):
+        ph = s["phase"]
+        if ph == "pre":
+            return pre
+        if ph == "stop":
+            s["phase"] = "after"
+            return {"same": [("100", "llama-server", EXE)], "other_pid": [("777", "llama-server", EXE)], "none": None, "free": []}[stop_read]
+        if ph == "after":
+            return [] if not pid_alive else [("100", "llama-server", EXE)]
+        if ph == "run":
+            return [] if s["respawn_stopped"] else [("300", "llama-server", respawn_path)]
+        return [("200", "llama-server", back_path)]
+
+    def listening(*a, **k):
+        ph = s["phase"]
+        if ph == "run":
+            if watch == "inconclusive":
+                return None
+            if watch == "exception":
+                raise RuntimeError("simulado")
+            if watch == "came_back":
+                return not s["respawn_stopped"]
+            return False
+        return s["on"] and ph in ("pre", "start")
+
+    def ps(c, timeout=120):
+        if "Stop-ScheduledTask" in c:
+            if task_fails:
+                return 1, ""
+            if s["phase"] != "run":
+                s["phase"] = "stop"
+            s["task_stopped"] = True
+            return 0, ""
+        if "Get-ScheduledTask" in c:
+            if s["task_stopped"]:
+                if task_unreadable:
+                    return 1, "ERRO"
+                if task_unknown:
+                    return 0, "#Unknown"
+                return 0, "#Running" if task_stuck else "#Ready"
+            return 0, "#Running" if on_at_start else "#Ready"
+        if "$_.Id -eq" in c:
+            if pid_unreadable:
+                return 1, "ERRO"
+            if pid_reused and s["phase"] == "after":
+                return 0, "#lean*C:\\x\\lean.exe"     # the PID now belongs to another program: the server is gone
+            return 0, ("#llama-server*" + EXE) if (pid_alive and s["phase"] != "run") else "#"
+        if "Start-ScheduledTask" in c:
+            s["phase"] = "start"
+            s["events"].append("restart")
+            return 0, ""
+        if "Win32_Process" in c:
+            return (1, "ERRO") if win32_fails else (0, "#0/1" if cmdline_null else "#0/0")
+        return 1, "ERRO"
+
+    def run_(cmd, **k):
+        if isinstance(cmd, list) and any(str(x).endswith("stop_iald_llama.ps1") for x in cmd):
+            s["script"] += 1
+            if script_timeout:
+                raise subprocess.TimeoutExpired(cmd, 180)
+            if s["phase"] == "run":
+                s["respawn_stopped"] = True
+            elif not pid_alive:
+                s["on"] = False
+        if isinstance(cmd, list) and cmd and os.path.basename(str(cmd[0])).lower() == "nvidia-smi.exe":
+            return types.SimpleNamespace(returncode=nvsmi_rc, stdout=b"30000\n")
+        return types.SimpleNamespace(returncode=0, stdout=b"30000\n")
+
+    def popen(*a, **k):
+        s["phase"] = "run"
+        s["proc"] = Proc(block=watch != "none" or stall or held or external_holder, held=held or external_holder)
+        return s["proc"]
+
+    s["events"] = []
+
+    def stop_script():
+        if stop_raises:
+            s["script"] += 1
+            raise KeyboardInterrupt("simulado depois da liberacao")
+        r = stop_script_rc()
+        return (None, False) if stop_unconfirmed else ((None, True) if r is None else (r, True))
+
+    def stop_script_rc():
+        s["script"] += 1
+        if slow_restop and s["phase"] == "run":
+            s["events"].append("restop_started")
+            s["proc"].release.set()       # the program ends while the restop is in progress
+            REAL_SLEEP(2)
+            s["events"].append("restop_ended")
+        if script_timeout:
+            return None
+        if s["phase"] == "run":
+            s["respawn_stopped"] = True
+        elif not pid_alive:
+            s["on"] = False
+        return 0
+
+    s["listen_failed"] = False
+
+    def listening2(*a, **k):
+        if listen_fail_once and s["phase"] == "run" and not s["listen_failed"]:
+            s["listen_failed"] = True
+            return None
+        return listening()
+
+    L.run_stop_script = stop_script
+    L.run_in_job = lambda cmd, cwd, timeout: (0, True)
+    L.inputs_probe = lambda: {"ok": (941, []), "differs": (941, ["casa:x"]), "none": None, "few": (0, [])}[probe]
+    Proc.NO_NL = no_newline
+    Proc.CODE = prog_code
+    if old_stdout:
+        open(os.path.join(run, "rodada_v414_stdout.txt"), "wb").write(b"antigo\n")
+    L.owners, L.ps, L.healthy, L.listening = owners, ps, (lambda: True), listening2
+    L.servers = lambda *a, **k: 1 if (s["on"] and s["phase"] in ("pre", "start")) else 0
+    L.CAND, L.RUN = os.path.join(d, "c"), run
+    L.tex_works, L.article_compiles = (lambda: True), (lambda: True)
+    L.subprocess = types.SimpleNamespace(PIPE=None, STDOUT=None, Popen=popen, run=run_, TimeoutExpired=subprocess.TimeoutExpired)
+    L.shutil = types.SimpleNamespace(which=lambda x: x, copyfile=__import__("shutil").copyfile)
+    L.time = types.SimpleNamespace(sleep=lambda x: None, time=time.time, monotonic=time.monotonic)
+    L.threading = types.SimpleNamespace(Event=Ev, Thread=threading.Thread, Lock=threading.Lock)
+    s["linger"] = False
+
+    s["none_once"] = count_none_once
+    s["host_reads"] = host_reads
+    s["raise_once"] = raise_count_once
+
+    def j_active(job):
+        pr = s["proc"]
+        if pr is None:
+            return 0
+        if s["none_once"] and pr.poll() is not None:
+            s["none_once"] = False
+            return None
+        if s["raise_once"] and pr.poll() is not None and not pr.held:
+            s["raise_once"] = False
+            raise RuntimeError("simulado antes do RITO_RC")
+        if s["host_reads"] > 0 and pr.poll() is not None and not pr.held:
+            s["host_reads"] -= 1
+            return 1
+        if s["linger"]:
+            return 1
+        if getattr(pr, "mode", None):
+            return 0                     # nothing of the job is alive
+        if pr.held:
+            return 0 if pr.killed.is_set() else 1
+        return 0 if pr.poll() is not None else 1
+
+    s["term_fails_left"] = terminate_fail_count
+
+    def j_terminate(job):
+        if terminate_raises:
+            raise OSError("simulado")
+        if s["term_fails_left"] > 0:
+            s["term_fails_left"] -= 1
+            s["linger"] = True
+            return False
+        if terminate_fails:
+            s["linger"] = True
+            return False
+        s["linger"] = False
+        if s["proc"] is not None and (s["proc"].poll() is None or s["proc"].held):   # the job ends every process in it, holders included
+            s["proc"].killed.set()
+        return True
+
+    def wait_then_linger():
+        r = Proc.wait(s["proc"])
+        if linger_after_end and not s.get("lingered"):
+            s["lingered"], s["linger"] = True, True
+        return r
+
+    def popen2(*a, **k):
+        p = popen(*a, **k)
+        p.wait = wait_then_linger
+        if slow_restop:
+            p.release, p.block = threading.Event(), False
+        if external_holder:
+            p.external = True
+        if mode:
+            p.mode, p.held, p.block = mode, True, False
+        return p
+
+    L.subprocess.Popen = popen2
+    L.job_create = lambda: None if job_create_fails else "JOB"
+    L.job_assign = lambda job, proc: not job_assign_fails
+    L.job_active, L.job_terminate, L.job_close = j_active, j_terminate, (lambda job: True)
+    if restore_raises:
+        def boom():
+            raise OSError("simulado")
+        L.start_server = boom
+    if raise_after_rc:
+        real_log = L.log
+
+        def log2(msg):
+            if msg.startswith("run ended"):
+                raise RuntimeError("simulado depois do rc")
+            real_log(msg)
+        L.log = log2
+    sp_ = os.path.join(run, "rodada_v414_stdout.txt")
+    real_w = L.write_json_atomic
+
+    def w2(p, obj):
+        if marker_fails and p == L.MARK:
+            raise OSError("simulado")
+        if record_fails and os.path.basename(p).startswith("RODADA_v414_"):
+            raise OSError("simulado")
+        real_w(p, obj)
+    L.write_json_atomic = w2
+    if trailer_fails or stdout_vanishes:
+        real_log2 = L.log
+
+        def log3(msg):
+            if msg.startswith("closing run") and os.path.exists(sp_):
+                if trailer_fails:
+                    os.chmod(sp_, 0o444)
+                else:
+                    os.remove(sp_)
+            real_log2(msg)
+        L.log = log3
+    if grace_now:
+        L.PARENT_GRACE_S = -1
+        L.HELD_AFTER_END_S = -1
+        L.HELD_OUTSIDE_QUIET_S = 1
+    if ceiling_s is not None:
+        L.CEILING_S = ceiling_s
+    if homonym:
+        open(os.path.join(run, "pdflatex.exe"), "wb").write(b"MZ")
+    if mode == "slowlog":              # writing the slow line to the run's stdout takes 3 s (the reader is not on the pipe)
+        real_open = open
+        class _SlowOut:
+            def __init__(self, f):
+                self.f = f
+            def write(self, b):
+                if b == b"linha lenta\n":
+                    REAL_SLEEP(3)
+                return self.f.write(b)
+            def __getattr__(self, k):
+                return getattr(self.f, k)
+        def open2(p, *a, **k):
+            f = real_open(p, *a, **k)
+            return _SlowOut(f) if str(p).endswith("rodada_v414_stdout.txt") and (a[:1] == ("wb",) or k.get("mode") == "wb") else f
+        L.open = open2
+    if lock_taken:
+        L.take_lock = lambda: False
+    if stall:
+        L.STALL_S = -1
+    argv, sys.argv = sys.argv, ["x", "--revisao", os.path.join(d, "rev.json")]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = L.main()
+    except SystemExit as e:
+        rc = e.code
+    finally:
+        sys.argv = argv
+    sp = os.path.join(run, "rodada_v414_stdout.txt")
+    recs = sorted(n for n in os.listdir(d) if n.startswith("RODADA_v414_") and n.endswith(".json"))
+    rr = json.load(open(os.path.join(d, recs[-1]), encoding="utf-8")) if recs else {}
+    rcf = rr.get("rc_final_do_lancador") if recs else None
+    tail, bound = None, None
+    if os.path.exists(sp):
+        os.chmod(sp, 0o666)
+        b = open(sp, "rb").read()
+        lines = b.decode("utf-8").rstrip("\n").splitlines()
+        tail = [re.sub(r" RODADA_ID=[0-9a-f]{32}$", "", x) for x in lines[-2:]]
+        m = re.search(r"LANCADOR_RC=\d+ RODADA_ID=([0-9a-f]{32})\n$", b.decode("utf-8"))
+        if m:
+            body = b[:b.rstrip(b"\n").rfind(b"\n") + 1]
+            bound = (rr.get("rodada_id") == m.group(1) and recs[-1] == "RODADA_v414_%s.json" % m.group(1)
+                     and rr.get("stdout_sha256_sem_linha_do_lancador") == sh(body))
+    LAST.update({"d": d, "run": run, "rec": rr, "events": s["events"], "mark": os.path.exists(L.MARK)})
+    return rc, s["script"], tail, rcf, bound
+
+
+OK0 = ["RITO_RC=0", "LANCADOR_RC=0"]
+LAST = {}
+CASES = [
+    ("caminho_bom", dict(), (0, 1, OK0, 0, True)),
+    ("pid_trocou_na_observacao_da_parada", dict(stop_read="other_pid"), (15, 0, None, 15, None)),
+    ("leitura_inconclusiva_na_parada", dict(stop_read="none"), (15, 0, None, 15, None)),
+    ("porta_ja_livre_dispensa_o_script", dict(stop_read="free"), (0, 0, OK0, 0, True)),
+    ("pid_sobrevive_a_parada", dict(pid_alive=True), (15, 1, None, 15, None)),
+    ("pid_ilegivel_depois_do_script_nao_conta_como_saiu", dict(pid_unreadable=True), (15, 1, None, 15, None)),
+    ("script_de_parada_excede_o_prazo", dict(script_timeout=True), (15, 1, None, 15, None)),
+    ("religou_outro_executavel", dict(back_path=OTHER), (18, 1, ["RITO_RC=0", "LANCADOR_RC=18"], 18, True)),
+    ("fala_discorda", dict(fala="10: não concordo".encode()), (6, 0, None, None, None)),
+    ("concorda_com_o_titulo_rejeita_a_pagina", dict(fala="10: concordo com o título, rejeito esta página".encode()), (6, 0, None, None, None)),
+    ("forma_com_tabulacao", dict(fala=b" \t10: concordo\t\n"), (6, 0, None, None, None)),
+    ("forma_exata_com_quebra_de_linha", dict(fala=b"10: concordo\r\n"), (0, 1, OK0, 0, True)),
+    ("recibo_diz_discorda", dict(decisao="DISCORDA"), (6, 0, None, None, None)),
+    ("pacotes_ausentes", dict(packages=False), (7, 0, None, None, None)),
+    ("pacotes_em_outra_revisao", dict(packages="wrong"), (7, 0, None, None, None)),
+    ("mathlib_incompleta", dict(packages="few_oleans"), (7, 0, None, None, None)),
+    ("manifesto_lean_trocado", dict(manifest_ok=False), (7, 0, None, None, None)),
+    ("consulta_de_outra_rodada_falha_nao_e_zero", dict(win32_fails=True), (10, 0, None, None, None)),
+    ("tarefa_nao_para", dict(task_fails=True), (15, 0, None, 15, None)),
+    ("tarefa_segue_running", dict(task_stuck=True), (15, 0, None, 15, None)),
+    ("estado_da_tarefa_ilegivel", dict(task_unreadable=True), (15, 0, None, 15, None)),
+    ("Z09_manifesto_da_revisao_ausente", dict(rev_manifest="absent"), (6, 0, None, None, None)),
+    ("Z09_cadeia_mudou_depois_da_revisao", dict(rev_manifest="chain_changed"), (6, 0, None, None, None)),
+    ("Z14_marcador_nao_autoriza_parada_na_vigilancia", dict(on_at_start=False, marker_path=EXE, watch="came_back"),
+     (19, 0, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z14_servidor_ligado_sem_identidade_observada", dict(pre_rows=[], marker_path=EXE), (14, 0, None, None, None)),
+    ("Z14_marcador_so_religa", dict(on_at_start=False, marker_path=EXE), (0, 0, OK0, 0, True)),
+    ("vigilancia_religou_mesmo_executavel", dict(watch="came_back"), (0, 2, OK0, 0, True)),
+    ("vigilancia_religou_outro_executavel", dict(watch="came_back", respawn_path=OTHER), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z15_vigilancia_leitura_inconclusiva", dict(watch="inconclusive"), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z15_vigilancia_excecao", dict(watch="exception"), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z15_estagnacao_e_falha_terminal", dict(stall=True), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z17_estagnacao_com_terminate_falho_e_terminal", dict(stall=True, terminate_fails=True), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z17_terminate_falho_na_vigilancia", dict(watch="inconclusive", terminate_fails=True), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z17_excecao_no_terminate", dict(watch="came_back", respawn_path=OTHER, terminate_raises=True), (19, 1, ["RITO_RC=0", "LANCADOR_RC=19"], 19, True)),
+    ("Z17_neto_sobra_depois_do_programa_e_falha_23", dict(linger_after_end=True), (23, 1, ["RITO_RC=0", "LANCADOR_RC=23"], 23, True)),
+    ("Z17_neto_sobra_e_nao_se_confirma", dict(linger_after_end=True, terminate_fails=True), (19, 1, ["RITO_RC=0", "LANCADOR_RC=19"], 19, True)),
+    ("Z18_restauracao_lanca_excecao", dict(restore_raises=True), (18, 1, ["RITO_RC=0", "LANCADOR_RC=18"], 18, True)),
+    ("Z18_excecao_depois_do_rc_zero", dict(raise_after_rc=True), (21, 1, ["RITO_RC=0", "LANCADOR_RC=21"], 21, True)),
+    ("Z23_registro_nao_grava_ultima_linha_corrige_para_22", dict(record_fails=True), (22, 1, ["LANCADOR_RC=0", "LANCADOR_RC=22"], None, False)),
+    ("Z23_linha_do_lancador_nao_grava", dict(trailer_fails=True), (22, 1, ["ok", "RITO_RC=0"], 22, None)),
+    ("Z23_log_some_antes_do_fim", dict(stdout_vanishes=True), (22, 1, None, 22, None)),
+    ("Z22_pai_sai_e_neto_segura_a_saida", dict(held=True, grace_now=True), (23, 1, ["RITO_RC=0", "LANCADOR_RC=23"], 23, True)),
+    ("Z22_pai_sai_neto_segura_e_job_nao_encerra", dict(held=True, grace_now=True, terminate_fails=True), (19, 1, ["RITO_RC=0", "LANCADOR_RC=19"], 19, True)),
+    ("Z24_pasta_da_rodada_travada_por_outro_lancador", dict(lock_taken=True), (24, 0, None, None, None)),
+    ("Z25_marcador_nao_grava_nada_e_tocado", dict(marker_fails=True), (25, 0, None, None, None)),
+    ("Z26_pagina_diferente_da_congelada_na_revisao", dict(page_frozen_wrong=True), (6, 0, None, None, None)),
+    ("F13_parecer_ausente", dict(parecer="absent"), (6, 0, None, None, None)),
+    ("F13_parecer_reprovado", dict(parecer="reprovado"), (6, 0, None, None, None)),
+    ("F13_parecer_de_outro_candidato", dict(parecer="other_candidate"), (6, 0, None, None, None)),
+    ("F13_parecer_de_outra_revisao", dict(parecer="wrong_name"), (6, 0, None, None, None)),
+    ("F13_parecer_aprovado_com_ressalvas_aceito", dict(parecer="ressalvas"), (0, 1, OK0, 0, True)),
+    ("F5_sonda_das_entradas_acusa_diferenca", dict(probe="differs"), (9, 0, None, None, None)),
+    ("F5_sonda_das_entradas_ilegivel", dict(probe="none"), (9, 0, None, None, None)),
+    ("F5_sonda_conta_menos_que_o_manifesto", dict(probe="few"), (9, 0, None, None, None)),
+    ("F10_linha_de_comando_de_python_ilegivel", dict(cmdline_null=True), (10, 0, None, None, None)),
+    ("F2_uma_leitura_falha_na_vigilancia_e_lida_de_novo", dict(listen_fail_once=True, watch="none"), (0, 1, OK0, 0, True)),
+    ("F3_fim_confirmado_na_segunda_tentativa", dict(watch="inconclusive", terminate_fail_count=1), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("F3_fim_confirmado_so_no_ciclo_seguinte_da_vigilancia", dict(watch="inconclusive", terminate_fail_count=2), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("F8_saida_anterior_posta_de_lado", dict(old_stdout=True), (0, 1, OK0, 0, True)),
+    ("F11_ultima_saida_sem_quebra_de_linha", dict(no_newline=True), (0, 1, OK0, 0, True)),
+    ("Z27_fechamento_espera_a_vigilancia_antes_de_religar", dict(watch="came_back", slow_restop=True), (0, 2, OK0, 0, True)),
+    ("Z29_excecao_na_vigilancia_tenta_de_novo_ate_confirmar", dict(watch="exception", terminate_fail_count=2), (19, 1, ["RITO_RC=1", "LANCADOR_RC=19"], 19, True)),
+    ("Z32_contagem_ilegivel_uma_vez_e_relida", dict(count_none_once=True), (0, 1, OK0, 0, True)),
+    ("Z33_nvidia_smi_com_retorno_de_erro", dict(nvsmi_rc=1), (16, 1, None, 16, None)),
+    ("Z31_parecer_com_a_mesma_hora_do_manifesto", dict(same_mtime=True), (6, 0, None, None, None)),
+    ("Z34_manifesto_sem_o_selo_v413", dict(no_seal_pin=True), (6, 0, None, None, None)),
+    ("F2b_hospedeiro_de_console_no_job_logo_depois_do_fim_nao_e_forcado", dict(host_reads=2), (0, 1, OK0, 0, True)),
+    ("Z36_auxiliar_da_parada_sem_fim_confirmado_nao_religa", dict(stop_unconfirmed=True), (19, 1, None, 19, None)),
+    ("F2_pid_reaproveitado_por_outro_programa_conta_como_saido", dict(pid_reused=True), (0, 1, OK0, 0, True)),
+    ("Z43_script_de_parada_interrompido_fica_pendente_e_nao_religa", dict(stop_raises=True), (19, 1, None, 19, None)),
+    ("Z50_leitor_ainda_drenando_depois_do_programa_nao_e_saida_presa", dict(mode="drain", grace_now=True), (0, 1, OK0, 0, True)),
+    ("Z50_saida_presa_fora_do_job_e_19_depois_do_intervalo_quieto", dict(mode="outside", grace_now=True), (19, 1, ["RITO_RC=0", "LANCADOR_RC=19"], 19, True)),
+    ("Z50b_leitor_gravando_o_log_nao_e_saida_presa", dict(mode="slowlog", grace_now=True), (0, 1, OK0, 0, True)),
+    ("Z55_homonimo_do_pdflatex_na_pasta_da_rodada_recusa_11", dict(homonym=True), (11, 0, None, None, None)),
+    ("Z53_teto_vale_durante_a_drenagem", dict(mode="drain", grace_now=True, ceiling_s=1), (19, 1, ["RITO_RC=0", "LANCADOR_RC=19"], 19, True)),
+    ("Z37_codigo_do_windows_fora_da_faixa_vira_26", dict(prog_code=3221225477), (26, 1, ["RITO_RC=3221225477", "LANCADOR_RC=26"], 26, True)),
+    ("Z38_saida_presa_por_fora_depois_do_fim_confirmado", dict(external_holder=True, grace_now=True), (19, 1, ["RITO_RC=0", "LANCADOR_RC=19"], 19, True)),
+    ("Z40_linha_parcial_fechada_antes_da_linha_do_lancador", dict(no_newline=True, raise_count_once=True), (21, 1, ["ok", "LANCADOR_RC=21"], 21, True)),
+    ("Z21_estado_unknown_da_tarefa_recusa", dict(task_unknown=True), (15, 0, None, 15, None)),
+    ("job_nao_criado_recusa_antes_do_programa", dict(job_create_fails=True), (20, 1, None, 20, None)),
+    ("programa_fora_do_job_e_encerrado_antes_do_um", dict(job_assign_fails=True), (20, 1, ["LANCADOR_RC=20"], 20, True)),
+]
+bad = 0
+for name, kw, want in CASES:
+    got = lcase(**kw)
+    ok = got == want
+    extra = ""
+    if ok and name == "F8_saida_anterior_posta_de_lado":
+        aside = [f for f in os.listdir(LAST["run"]) if f.startswith("rodada_v414_stdout.txt.anterior_")]
+        ok = len(aside) == 1 and open(os.path.join(LAST["run"], aside[0]), "rb").read() == b"antigo\n"
+        extra = aside
+    if ok and name == "F11_ultima_saida_sem_quebra_de_linha":
+        b = open(os.path.join(LAST["run"], "rodada_v414_stdout.txt"), "rb").read()
+        ok = b.startswith(b"ok\nRITO_RC=0\n")
+        extra = b[:20]
+    if ok and name.startswith("Z27_"):
+        ev = LAST["events"]
+        ok = "restop_ended" in ev and "restart" in ev and ev.index("restop_ended") < ev.index("restart")
+        extra = ev
+    if ok and name.startswith("Z29_"):
+        extra = LAST["rec"].get("encerramentos_forcados")
+        ok = len(extra) >= 2 and extra[0].get("confirmado") is False and extra[-1].get("confirmado") is True
+    if ok and name.startswith("Z43_"):
+        extra = (LAST["rec"].get("servidor_religado"), LAST["mark"], LAST["events"], LAST["rec"].get("falha_terminal"))
+        ok = extra[0] is False and extra[1] is True and "restart" not in extra[2]
+    if ok and name.startswith("Z36_"):
+        extra = (LAST["rec"].get("servidor_religado"), LAST["mark"], LAST["events"])
+        ok = extra[0] is False and extra[1] is True and "restart" not in extra[2]
+    if ok and name.startswith("Z37_"):
+        extra = LAST["rec"].get("rc")
+        ok = extra == 3221225477
+    if ok and name.startswith("F2b_"):
+        extra = (LAST["rec"].get("encerramentos_forcados"), LAST["rec"].get("processos_vivos_no_job_ao_fim_do_programa"))
+        ok = extra == ([], 0)
+    if ok and name.startswith("Z32_"):
+        extra = (LAST["rec"].get("encerramentos_forcados"), LAST["rec"].get("processos_vivos_no_job_ao_fim_do_programa"))
+        ok = extra == ([], 0)
+    if ok and name.startswith("F3_"):
+        extra = LAST["rec"].get("encerramentos_forcados")
+        ok = bool(extra) and extra[-1].get("confirmado") is True
+    if ok and name == "caminho_bom":
+        ok = LAST["rec"].get("encerramentos_forcados") == [] and LAST["rec"].get("processos_vivos_no_job_ao_fim_do_programa") == 0
+    bad += not ok
+    print("OK   " if ok else "FALHA", "lancador", name, (got, extra) if ok else (got, "esperado", want, extra))
+
+
+def mod(name):
+    L = types.ModuleType(name)
+    L.__file__ = os.path.join(HERE, name + ".py")
+    exec(compile(SRC, "lancador", "exec"), L.__dict__)
+    return L
+
+
+def unit(name, ok, detail=""):
+    global bad
+    bad += not ok
+    print("OK   " if ok else "FALHA", "lancador", name, detail)
+
+
+# Z14 directly: neither a marker path nor an identity without its PID authorizes a stop
+L = mod("z14a")
+called = []
+L.ps = lambda c, timeout=120: called.append(c) or (0, "#Ready")
+L.owners = lambda: [("300", "llama-server", EXE)]
+L.subprocess = types.SimpleNamespace(run=lambda *a, **k: called.append(a) or types.SimpleNamespace(returncode=0), TimeoutExpired=subprocess.TimeoutExpired)
+L.RESTORE["path"] = EXE
+with contextlib.redirect_stdout(io.StringIO()):
+    r = L.stop_server(require_pid=False)
+unit("Z14_caminho_do_marcador_nao_para", r is False and not called, (r, len(called)))
+L = mod("z14b")
+called = []
+L.ps, L.owners = (lambda c, timeout=120: called.append(c) or (0, "#Ready")), (lambda: [("100", "llama-server", EXE)])
+L.subprocess = types.SimpleNamespace(run=lambda *a, **k: called.append(a) or types.SimpleNamespace(returncode=0), TimeoutExpired=subprocess.TimeoutExpired)
+L.EXPECTED["path"] = EXE
+with contextlib.redirect_stdout(io.StringIO()):
+    r = L.stop_server(require_pid=True)
+unit("Z14_parada_inicial_sem_pid_observado", r is False and not called, (r, len(called)))
+# Z26: the TeX probe takes only bytes the v413 seal pins
+import tempfile as _tf
+L = mod("z26")
+dz = _tf.mkdtemp(prefix="z26_", dir=HERE)
+json.dump({"um_version": "v413", "sha256": {"um.py": "b" * 64, "um_absoluto_pt.tex": sh(b"A")}}, open(os.path.join(dz, "um_absoluto_selo.json"), "w"))
+L.SEAL.update({"sha256": shf(os.path.join(dz, "um_absoluto_selo.json")), "base": "b" * 64})
+open(os.path.join(dz, "um_absoluto_pt.tex"), "wb").write(b"B")
+L.TEX = os.path.join(dz, "um_absoluto_pt.tex")
+unit("Z26_tex_diferente_do_pino_recusado", L.pinned_bytes("um_absoluto_pt.tex") is None and L.tex_works() is False and L.article_compiles() is False)
+open(os.path.join(dz, "um_absoluto_pt.tex"), "wb").write(b"A")
+unit("Z26_tex_igual_ao_pino_aceito", L.pinned_bytes("um_absoluto_pt.tex") == b"A")
+L.SEAL["sha256"] = "0" * 64
+unit("Z34_selo_diferente_do_pinado_recusado", L.pinned_bytes("um_absoluto_pt.tex") is None)
+json.dump({"um_version": "v412", "sha256": {"um.py": "b" * 64, "um_absoluto_pt.tex": sh(b"A")}}, open(os.path.join(dz, "um_absoluto_selo.json"), "w"))
+L.SEAL["sha256"] = shf(os.path.join(dz, "um_absoluto_selo.json"))
+unit("Z34_selo_de_outra_versao_recusado", L.pinned_bytes("um_absoluto_pt.tex") is None)
+json.dump({"um_version": "v413", "sha256": {"um.py": "c" * 64, "um_absoluto_pt.tex": sh(b"A")}}, open(os.path.join(dz, "um_absoluto_selo.json"), "w"))
+L.SEAL["sha256"] = shf(os.path.join(dz, "um_absoluto_selo.json"))
+unit("Z34_selo_de_outra_base_recusado", L.pinned_bytes("um_absoluto_pt.tex") is None)
+json.dump({"um_version": "v413", "sha256": {"um.py": "b" * 64, "um_absoluto_pt.tex": sh(b"A")}}, open(os.path.join(dz, "um_absoluto_selo.json"), "w"))
+L.SEAL["sha256"] = shf(os.path.join(dz, "um_absoluto_selo.json"))
+unit("Z26_figura_nao_pinada_recusa_o_artigo", L.article_compiles() is False)
+# Z24 for real: a helper process of this test holds the lock; this process is refused, then accepted after the helper ends
+import subprocess as _sp
+dl = _tf.mkdtemp(prefix="z24_", dir=HERE)
+runp = os.path.join(dl, "rodada")
+hp = os.path.join(dl, "segura_trava.py")
+open(hp, "w", encoding="utf-8").write("import msvcrt, sys, time\nfh = open(sys.argv[1] + '.lancador_v414.lock', 'a+b')\nfh.seek(0)\n"
+                                       "msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)\nprint('travado', flush=True)\ntime.sleep(60)\n")
+hold = _sp.Popen([sys.executable, hp, runp], stdout=_sp.PIPE)
+first = hold.stdout.readline()
+L = mod("z24a")
+L.RUN = runp
+unit("Z24_segundo_lancador_recusado_enquanto_o_primeiro_segura", first.strip() == b"travado" and L.take_lock() is False)
+hold.kill()
+hold.wait()
+L = mod("z24b")
+L.RUN = runp
+unit("Z24_trava_liberada_quando_o_primeiro_sai", L.take_lock() is True)
+# Z41: the stop budget refuses before the house script when its time is short
+L = mod("z41")
+called = []
+L.ps = lambda c, timeout=120: (0, "#Ready") if "Get-ScheduledTask" in c else (0, "")
+L.owners = lambda *a, **k: [("100", "llama-server", EXE)]
+L.run_stop_script = lambda: called.append(1) or (0, True)
+L.EXPECTED.update({"path": EXE, "pid": "100"})
+with contextlib.redirect_stdout(io.StringIO()):
+    r = L.stop_server(require_pid=True, budget=100)
+unit("Z41_orcamento_curto_recusa_antes_do_script", r is False and not called, (r, len(called)))
+with contextlib.redirect_stdout(io.StringIO()):
+    r = L.stop_server(require_pid=True, budget=900)
+unit("Z41_orcamento_suficiente_roda_o_script", len(called) == 1, (r, len(called)))
+# F9: a null job handle is refused before any call (it would read the caller's own job)
+L = mod("f9")
+unit("F9_job_nulo_le_None", L.job_active(None) is None and L.job_active(0) is None and L.job_terminate(0) is False and L.job_close(None) is False)
+# F2: ps() turns a timeout or an OS error into a failed reading
+L = mod("f2")
+def _raise_timeout(*a, **k):
+    raise __import__("subprocess").TimeoutExpired("powershell", 120)
+L.subprocess = types.SimpleNamespace(run=_raise_timeout, TimeoutExpired=__import__("subprocess").TimeoutExpired)
+unit("F2_ps_com_prazo_estourado_e_leitura_falha", L.ps("x") == (1, "ERRO") and L.listening() is None and L.owners() is None)
+# Z21 and Z20 directly
+L = mod("z21")
+L.ps = lambda c, timeout=120: (0, "#Unknown")
+unit("Z21_task_state_unknown_e_None", L.task_state() is None, L.task_state())
+SRC_MAIN = SRC[SRC.index("def main():"):]
+unit("Z20_main_sem_json_load_de_arquivo_aberto", "json.load(open(" not in SRC_MAIN, SRC_MAIN.count("json.load(open("))
+unit("Z17_sem_taskkill_no_lancador", "taskkill" not in SRC.replace("no taskkill", ""), SRC.count("taskkill"))
+# Z07: every query reads a failure as None, and an empty answer is not a failure
+L = mod("z07")
+for out, want in (((1, "ERRO"), None), ((0, ""), None), ((0, "#0"), False), ((0, "#2"), True)):
+    L.ps = lambda c, timeout=120, out=out: out
+    unit("Z07_listening %r" % (out,), L.listening() is want, L.listening())
+for out, want in (((1, "ERRO"), None), ((0, "#0"), 0), ((0, "#1"), 1), ((0, "1"), None)):
+    L.ps = lambda c, timeout=120, out=out: out
+    unit("Z07_servers %r" % (out,), L.servers() == want if want is not None else L.servers() is None, L.servers())
+for out, want in (((1, "ERRO"), None), ((0, "#"), False), ((0, "#llama-server*C:\\x\\llama-server.exe"), True), ((0, "saiu"), None)):
+    L.ps = lambda c, timeout=120, out=out: out
+    unit("Z07_pid_alive %r" % (out,), L.pid_alive(5) is want, L.pid_alive(5))
+for out, want in (((0, "#llama-server*C:\\x\\llama-server.exe"), True), ((0, "#llama-server*"), True), ((0, "#lean*C:\\x\\lean.exe"), False),
+                  ((0, "#llama-server*C:\\z\\llama-server.exe"), False), ((0, "#"), False), ((1, "ERRO"), None)):
+    L.ps = lambda c, timeout=120, out=out: out
+    got = L.pid_alive(5, 120, "llama-server", "C:\\x\\llama-server.exe")
+    unit("F2_pid_alive_com_nome_e_executavel %r" % (out,), got is want, got)
+L = mod("z45")
+L.ps = lambda c, timeout=120: (0, "#Ready") if "Get-ScheduledTask" in c else (0, "")
+def late_free(*a, **k):
+    REAL_SLEEP(2.5)
+    return []
+L.owners = late_free
+L.EXPECTED.update({"path": EXE, "pid": "100"})
+with contextlib.redirect_stdout(io.StringIO()):
+    r = L.stop_server(require_pid=True, budget=2)
+unit("Z45_porta_livre_lida_depois_do_orcamento_e_recusa", r is False, r)
+# Z47 + Z48: the relaunch, with a double for Popen: the caller's directory, an absolute request path, and no console write
+L = mod("z47")
+seen = {}
+L.subprocess = types.SimpleNamespace(Popen=lambda args, **k: seen.update(args=args, cwd=k.get("cwd")) or types.SimpleNamespace(pid=999),
+                                     DEVNULL=None, STDOUT=None)
+class _NoWrite:
+    wrote = []
+    def write(self, s):
+        _NoWrite.wrote.append(s)
+        raise OSError("console bloqueado (simulado)")
+    def flush(self):
+        _NoWrite.wrote.append("flush")
+        raise OSError("console bloqueado (simulado)")
+argv0, out0 = sys.argv, sys.stdout
+sys.argv, sys.stdout = ["rodada_v414.py", "--revisao", "pedido_relativo.json"], _NoWrite()
+try:
+    r = L.relaunch_detached()
+finally:
+    sys.argv, sys.stdout = argv0, out0
+req = seen.get("args", [])
+unit("Z47_Z55_relancamento_com_o_pedido_absoluto_e_na_pasta_do_proprio_lancador",
+     seen.get("cwd") == L.HERE and req[-2:] == ["--revisao", os.path.abspath("pedido_relativo.json")], (seen.get("cwd"), req[-2:]))
+unit("Z55_powershell_por_caminho_absoluto_do_sistema", os.path.isabs(L.POWERSHELL) and os.path.isfile(L.POWERSHELL)
+     and L.POWERSHELL.lower().endswith(r"system32\windowspowershell\v1.0\powershell.exe"), L.POWERSHELL)
+# Z54: importing the launcher and relaunching it with no console at all
+out_s = sys.stdout
+sys.stdout = None
+try:
+    try:
+        L54 = types.ModuleType("z54")
+        L54.__file__ = os.path.join(HERE, "z54.py")
+        exec(compile(SRC, "lancador", "exec"), L54.__dict__)
+        L54.subprocess = types.SimpleNamespace(Popen=lambda args, **k: types.SimpleNamespace(pid=998), DEVNULL=None, STDOUT=None)
+        argv1 = sys.argv
+        sys.argv = ["rodada_v414.py", "--revisao", "p.json"]
+        env0 = os.environ.pop("RODADA_V414_DESPRENDIDA", None)
+        try:
+            r54 = L54.main()
+        finally:
+            sys.argv = argv1
+            if env0 is not None:
+                os.environ["RODADA_V414_DESPRENDIDA"] = env0
+        ok54 = r54 == 30
+    except Exception as e54:
+        ok54 = repr(e54)
+finally:
+    sys.stdout = out_s
+unit("Z54_importar_e_relancar_sem_console_nenhum", ok54 is True, ok54)
+# Z55: the helpers come only from absolute PATH directories, never the current, the launcher's or the run folder
+z55 = tempfile.mkdtemp(prefix="z55_", dir=HERE)
+for sub_ in ("cwd", "here", "run", "boa"):
+    os.makedirs(os.path.join(z55, sub_))
+    open(os.path.join(z55, sub_, "pdflatex.exe"), "wb").write(b"MZ")
+L55 = types.ModuleType("z55")
+L55.__file__ = os.path.join(z55, "here", "rodada_v414.py")
+exec(compile(SRC, "lancador", "exec"), L55.__dict__)
+L55.RUN = os.path.join(z55, "run")
+path0, cwd0 = os.environ.get("PATH", ""), os.getcwd()
+os.environ["PATH"] = os.pathsep.join(["cwd", os.path.join(z55, "cwd"), os.path.join(z55, "here"), os.path.join(z55, "run"), "",
+                                      os.path.join(z55, "boa")])
+os.chdir(os.path.join(z55, "cwd"))
+try:
+    got55 = L55.trusted_exe("pdflatex")
+    none55 = L55.trusted_exe("nao_existe_no_path")
+finally:
+    os.chdir(cwd0)
+    os.environ["PATH"] = path0
+unit("Z55_auxiliar_so_de_diretorio_absoluto_do_PATH", got55 == os.path.join(z55, "boa", "pdflatex.exe") and none55 is None, (got55, none55))
+unit("Z55_homonimo_na_pasta_da_rodada_e_apontado", L55.helper_homonyms() == [os.path.join(z55, "run", "pdflatex.exe")], L55.helper_homonyms())
+unit("Z48_o_chamador_nao_escreve_no_console_herdado", r == 30 and _NoWrite.wrote == [], (r, _NoWrite.wrote))
+# F3: a passing sharing violation on the final rename is retried; a lasting one still fails
+import tempfile as _tf3
+L = mod("f3")
+d3 = _tf3.mkdtemp(prefix="f3_", dir=HERE)
+real_replace, calls = os.replace, []
+def flaky(a, b):
+    calls.append(1)
+    if len(calls) <= 3:
+        raise PermissionError(32, "simulado")
+    return real_replace(a, b)
+L.time = types.SimpleNamespace(sleep=lambda x: None, time=time.time, monotonic=time.monotonic)
+os.replace = flaky
+try:
+    L.write_json_atomic(os.path.join(d3, "r.json"), {"a": 1})
+    ok3 = json.load(open(os.path.join(d3, "r.json"))) == {"a": 1} and len(calls) == 4
+finally:
+    os.replace = real_replace
+unit("F3_violacao_de_compartilhamento_passageira_e_repetida", ok3, len(calls))
+def always(a, b):
+    raise PermissionError(32, "simulado")
+os.replace = always
+try:
+    try:
+        L.write_json_atomic(os.path.join(d3, "s.json"), {"a": 1})
+        ok3 = False
+    except PermissionError:
+        ok3 = True
+finally:
+    os.replace = real_replace
+unit("F3_violacao_que_persiste_ainda_falha", ok3)
+for out, want in (((1, "ERRO"), None), ((0, "#Ready"), "Ready"), ((0, "#ABSENT"), "ABSENT"), ((0, "Running"), None), ((0, "#Unknown"), None)):
+    L.ps = lambda c, timeout=120, out=out: out
+    unit("Z07_task_state %r" % (out,), L.task_state() == want, L.task_state())
+for out, want in (((1, "ERRO"), None), ((0, "#"), []), ((0, ""), None)):
+    L.ps = lambda c, timeout=120, out=out: out
+    unit("Z07_owners %r" % (out,), L.owners() == want, L.owners())
+# the read-only probe of the real machine
+L = mod("probe11")
+o = L.owners()
+print("leitura real (so leitura): dono valido =", L.native_identity(o), "| porta ouvindo:", L.listening(), "| processos nativos:", L.servers(),
+      "| tarefa:", L.task_state(), "| saudavel:", L.healthy(), "| opcoes do TeX:", L.tex_options())
+print("falhas:", bad)

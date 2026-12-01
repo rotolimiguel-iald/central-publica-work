@@ -1,0 +1,182 @@
+--- REV3
++++ R4
+@@ -93,7 +93,7 @@
+ 
+ # ---- constantes seladas (a unica medida e' alpha; c,G de definicao/CODATA) ----
+ SEALED_CODATA_ALPHA = 7.2973525693e-3      # CODATA 2018 fine-structure constant
+-<long line 2477 chars sha16 70df03ec9f5ea8c5>
++<long line 2490 chars sha16 132285bfd8d35654>
+ C_LIGHT = 2.99792458e8                     # m/s
+ G_NEWTON = 6.674e-11                       # m^3 kg^-1 s^-2
+ H_PLANCK_EXACT = 6.62607015e-34            # J s, exato no SI pos-2019 (v19)
+@@ -220965,6 +220965,7 @@
+         deps = [c for c in _BENCH_LEAN_CONTROLS if c[5]]
+         for k, c in enumerate(deps):
+             results.append(run_one((900 + k, c)))
++            print("   [bancada Lean] controle sequencial %d de %d" % (k + 1, len(deps)), flush=True)   # v414
+         rest = [c for c in _BENCH_LEAN_CONTROLS if not c[5]]
+         workers = max(1, min(24, (os.cpu_count() or 2) // 2))
+         with _cf.ThreadPoolExecutor(max_workers=workers) as ex:
+@@ -234023,6 +234024,14 @@
+         except OSError:
+             got, state = None, "absent"
+         rows.append({"rel": rel, "sha256": got, "expected": pin, "state": state, "role": role})
++    for key in sorted(_QP_PREREG):   # the pillar's pre-registration, read when the pillar closes
++        f = _QP_PREREG[key]
++        try:
++            got = _v414_sha_path(f["path"])
++            state = "same" if got == f["sha256"] else "different"
++        except OSError:
++            got, state = None, "absent"
++        rows.append({"rel": "preregistro_pilar:%s" % key, "sha256": got, "expected": f["sha256"], "state": state, "role": "preregistro"})
+     for table, role in ((_V392_FONTES, "fonte"), (_V392_VERBATINS2, "verbatim")):
+         for key in sorted(table):
+             f = table[key]
+@@ -234095,6 +234104,10 @@
+ 
+ # -------- the seal: closed in provisional names, shown only after the selftest and both witnesses, by the run's own bytes
+ _V414_SEAL_OBJECTS = ("um_absoluto_selo.json", "um_absoluto.json", "um_absoluto_selo_acom.json")
++_V414_SEAL_REQUIRED = ("um.py", "um_absoluto_manifest.md", "um_absoluto.json", "um_absoluto_forma_canonica.md", "um_absoluto_pt.tex",
++                       "um_absoluto_en.tex", "um_absoluto_pt.pdf", "um_absoluto_en.pdf", "fig_escada_qg.pdf", "fig_banda_beta.pdf",
++                       "fig_piso_vazios.pdf", "fig_cadeia_inscricao.pdf", "tgl_kernel_proof_manifest.json", "um_absoluto_pilar_quantico.json")
++_V414_T0 = None   # set when the run starts; artifacts older than it are not of this run
+ 
+ 
+ def _v414_at(obj, *path):
+@@ -234122,7 +234135,7 @@
+     return bad
+ 
+ 
+-def _v414_verify_local(self_bytes, objs, folder, embedded, verify_witness, version):
++def _v414_verify_local(self_bytes, objs, folder, embedded, verify_witness, version, t0=None):
+     """The run checks its own fresh objects, on this disk, before showing the seal. Nothing is fetched."""
+     reasons = []
+     try:
+@@ -234138,6 +234151,8 @@
+         reasons.append("KEY_IS_NOT_THIS_PROGRAM")
+     if formal != _v414_embedded_formal_hash(embedded):
+         reasons.append("FORMAL_HASH_IS_NOT_THE_EMBEDDED_ONE")
++    if set(pins) != set(_V414_SEAL_REQUIRED):
++        reasons.append("ARTIFACT_SET_IS_NOT_THE_CONTRACTS")
+     for name, pin in sorted(pins.items()):
+         if name == "um.py":
+             continue
+@@ -234150,6 +234165,8 @@
+             same = False
+         if not same:
+             reasons.append("ARTIFACT_IS_NOT_THE_PINNED_ONE:" + name)
++        elif t0 is not None and os.path.getmtime(os.path.join(folder, name)) < t0 - 2:
++            reasons.append("ARTIFACT_NOT_PRODUCED_THIS_RUN:" + name)
+     if not reasons:
+         try:
+             reasons += _v414_cross_check(seal, json.loads(objs["um_absoluto.json"]), formal, version)
+@@ -234183,6 +234200,7 @@
+ def _v414_clear_provisional():
+     """Before anything changes: a provisional object of an earlier run is dropped, and the seal shown by an earlier run is
+     moved aside (never deleted), so it cannot stand beside outputs that this run is about to rewrite."""
++    globals()["_V414_T0"] = time.time()
+     for p in (_v414_seal_tmp(), _v414_sidecar_tmp()):
+         if os.path.exists(p):
+             os.remove(p)
+@@ -234207,7 +234225,7 @@
+                     objs[name] = fh.read()
+             with open(os.path.abspath(__file__), "rb") as fh:
+                 me = fh.read()
+-            reasons = _v414_verify_local(me, objs, OUT, _EMBEDDED_KERNEL_FILES, verificar, UM_VERSION)
++            reasons = _v414_verify_local(me, objs, OUT, _EMBEDDED_KERNEL_FILES, verificar, UM_VERSION, _V414_T0)
+         except Exception as e:   # noqa: BLE001
+             reasons = ["OBJECTS:%s" % type(e).__name__]
+     if reasons:
+@@ -234223,10 +234241,10 @@
+         '\\addcontentsline{toc}{section}{O que fica claro na v414}',
+         '\\subsection*{1. Um arquivo, uma chave}',
+         'O programa é um arquivo único. O código e o kernel saem dele, e o hash formal conta só o que ele embute: um fonte Lean, arquivo de projeto ou '
+-        'manifesto alheio na pasta é listado e não conta.',
+-        'O dado externo não está dentro do programa. As entradas que a rodada lê, levantadas pelo próprio caminho do programa, são conferidas por sha256 antes '
+-        'do cálculo, e o selo diz, de cada uma, se era a mesma e se é dado, resultado relido ou saída. O selo só aparece depois do autoteste e das duas '
+-        'testemunhas, conferidas nos bytes da própria rodada.',
++        'manifesto alheio na árvore formal, fora da pasta de compilação, é listado e não conta.',
++        'O dado externo não está dentro do programa. As entradas que o rastreio do caminho principal achou, com o Lean e a GPU dublados, são conferidas por '
++        'sha256 antes do cálculo, e o selo diz, de cada uma, se era a mesma e se é dado, resultado relido ou saída. O selo só aparece com o autoteste '
++        'aprovado, cada artefato do contrato produzido nesta rodada e as duas testemunhas conferidas nos bytes da própria rodada.',
+         'O programa não lê chave publicada. Para quem não roda o programa, quem lê a chave custodiada é a interface do Um.',
+         '\\subsection*{2. Nove pedras no kernel (escada 18.498 $\\rightarrow$ 18.742)}',
+         '\\begin{itemize}',
+@@ -234238,9 +234256,9 @@
+         'quadrado da norma do resíduo da queda do estado uniforme é no máximo $\\beta$ vezes a partição normalizada em 2t [REAL; INPUT o leitor do fundo].',
+         '\\item \\textbf{IdentidadeVerbalPisoDeHilbert:} em qualquer espaço com produto interno, se a leitura é projeção ortogonal e a norma é a mesma, há '
+         'identidade. Não generaliza o limite no tempo [REAL].',
+-        '\\item \\textbf{CunhasCovariantes:} as cunhas da rede da luz se levam umas nas outras pelo grupo de Poincaré gerado (Lorentz gerado e translações), e '
+-        'a condição térmica do vácuo de Fock se transporta para o fluxo da cunha transformada. A habitação do posto isotrópico é formal. Não é a lei de área '
+-        'em toda tela [REAL].',
++        '\\item \\textbf{CunhasCovariantes:} as cunhas da rede da luz se levam umas nas outras pelas transformações de Poincaré do tipo (Lorentz gerado e '
++        'translações), e a condição térmica do vácuo de Fock se transporta para o fluxo da cunha transformada. O posto isotrópico é habitado, formalmente, '
++        'para os referenciais da rede. Não é a lei de área em toda tela [REAL].',
+         '\\item \\textbf{EquacaoDeCampoDaQuedaNaOndaPlana:} no ansatz da onda plana, com $\\eta$ $\\neq$ 0, s$_0$ $\\neq$ 0 e custo não constante, existe uma '
+         'onda curva em que a queda satisfaz juntas as hipóteses do teorema de área e a equação de campo. Para $\\eta$ < 0 é só formal. O perfil é escolhido: é '
+         'não-vacuidade, e não derivação da geometria. $\\Lambda$ = 0 é propriedade do exemplo [REAL].',
+@@ -234289,10 +234307,10 @@
+         '\\addcontentsline{toc}{section}{What becomes clear in v414}',
+         '\\subsection*{1. One file, one key}',
+         'The program is a single file. The code and the kernel come out of it, and the formal hash counts only what it embeds: a foreign Lean source, project '
+-        'file or manifest in the folder is listed and does not count.',
+-        "External data is not inside the program. The inputs the run reads, surveyed along the program's own path, are checked by sha256 before the "
+-        'computation, and the seal says, of each one, whether it was the same and whether it is data, re-read result or output. The seal appears only after '
+-        "the selftest and the two witnesses, checked on the run's own bytes.",
++        'file or manifest in the formal tree, outside the build folder, is listed and does not count.',
++        'External data is not inside the program. The inputs found by tracing the main path, with Lean and the GPU doubled, are checked by sha256 before the '
++        'computation, and the seal says, of each one, whether it was the same and whether it is data, re-read result or output. The seal appears only with the '
++        "selftest passed, every artifact of the contract produced in this run, and the two witnesses checked on the run's own bytes.",
+         'The program does not read any published key. For whoever does not run the program, the one that reads the custodied key is the interface of the One.',
+         '\\subsection*{2. Nine stones in the kernel (ladder 18,498 $\\rightarrow$ 18,742)}',
+         '\\begin{itemize}',
+@@ -234305,9 +234323,9 @@
+         'the ground reader].',
+         '\\item \\textbf{IdentidadeVerbalPisoDeHilbert:} in any inner product space, if the reading is an orthogonal projection and the norm is the same, '
+         'there is identity. It does not generalize the bound in time [REAL].',
+-        '\\item \\textbf{CunhasCovariantes:} the wedges of the light net carry into one another by the generated Poincaré group (generated Lorentz and '
+-        'translations), and the thermal condition of the Fock vacuum is transported to the flow of the transformed wedge. The habitation of the isotropic post '
+-        'is formal. It is not the area law on every screen [REAL].',
++        '\\item \\textbf{CunhasCovariantes:} the wedges of the light net carry into one another by the Poincaré transformations of the type (generated Lorentz '
++        'and translations), and the thermal condition of the Fock vacuum is transported to the flow of the transformed wedge. The isotropic post is inhabited, '
++        'formally, for the frames of the net. It is not the area law on every screen [REAL].',
+         '\\item \\textbf{EquacaoDeCampoDaQuedaNaOndaPlana:} in the plane wave ansatz, with $\\eta$ $\\neq$ 0, s$_0$ $\\neq$ 0 and non-constant cost, there is '
+         'a curved wave in which the fall satisfies together the hypotheses of the area theorem and the field equation. For $\\eta$ < 0 it is only formal. The '
+         'profile is chosen: it is non-vacuity, not a derivation of geometry. $\\Lambda$ = 0 is a property of the example [REAL].',
+@@ -234913,9 +234931,9 @@
+           'norma do resíduo da queda do estado uniforme é no máximo β vezes a partição normalizada em 2t [REAL; INPUT o leitor do fundo].',
+           '[REAL] IdentidadeVerbalPisoDeHilbert: em qualquer espaço com produto interno, se a leitura é projeção ortogonal e a norma é a mesma, há identidade. '
+           'Não generaliza o limite no tempo [REAL].',
+-          '[REAL] CunhasCovariantes: as cunhas da rede da luz se levam umas nas outras pelo grupo de Poincaré gerado (Lorentz gerado e translações), e a '
+-          'condição térmica do vácuo de Fock se transporta para o fluxo da cunha transformada. A habitação do posto isotrópico é formal. Não é a lei de área '
+-          'em toda tela [REAL].',
++          '[REAL] CunhasCovariantes: as cunhas da rede da luz se levam umas nas outras pelas transformações de Poincaré do tipo (Lorentz gerado e '
++          'translações), e a condição térmica do vácuo de Fock se transporta para o fluxo da cunha transformada. O posto isotrópico é habitado, formalmente, '
++          'para os referenciais da rede. Não é a lei de área em toda tela [REAL].',
+           '[REAL] EquacaoDeCampoDaQuedaNaOndaPlana: no ansatz da onda plana, com η ≠ 0, s₀ ≠ 0 e custo não constante, existe uma onda curva em que a queda '
+           'satisfaz juntas as hipóteses do teorema de área e a equação de campo. Para η < 0 é só formal. O perfil é escolhido: é não-vacuidade, e não '
+           'derivação da geometria. Λ = 0 é propriedade do exemplo [REAL].',
+@@ -235153,10 +235171,10 @@
+               '[REAL] a segunda testemunha não acrescenta sigilo nem resistência independente do SHA-256',
+               '[REAL] a conferência antes do cálculo e a lista depois dele não provam que cada entrada foi consumida'],
+   'diz': ['[REAL] O programa é um arquivo único. O código e o kernel saem dele, e o hash formal conta só o que ele embute: um fonte Lean, arquivo de projeto '
+-          'ou manifesto alheio na pasta é listado e não conta.',
+-          '[REAL] O dado externo não está dentro do programa. As entradas que a rodada lê, levantadas pelo próprio caminho do programa, são conferidas por '
+-          'sha256 antes do cálculo, e o selo diz, de cada uma, se era a mesma e se é dado, resultado relido ou saída. O selo só aparece depois do autoteste e '
+-          'das duas testemunhas, conferidas nos bytes da própria rodada.',
++          'ou manifesto alheio na árvore formal, fora da pasta de compilação, é listado e não conta.',
++          '[REAL] O dado externo não está dentro do programa. As entradas que o rastreio do caminho principal achou, com o Lean e a GPU dublados, são '
++          'conferidas por sha256 antes do cálculo, e o selo diz, de cada uma, se era a mesma e se é dado, resultado relido ou saída. O selo só aparece com o '
++          'autoteste aprovado, cada artefato do contrato produzido nesta rodada e as duas testemunhas conferidas nos bytes da própria rodada.',
+           '[REAL] O programa não lê chave publicada. Para quem não roda o programa, quem lê a chave custodiada é a interface do Um.'],
+   'nao_diz': ['que um terceiro consiga adquirir todo o dado externo',
+               'que a gravidade quântica esteja creditada (a validade é do kernel; a creditação é de quem observa de fora)',
+@@ -304986,7 +305004,7 @@
+ # ---------------------------------------------------------------------------------------------------------------------------------------------------
+ def selo_acom_sidecar_v399():
+     """Fecha o rito: a segunda testemunha do um.py, do core e do selo FINAIS, em `um_absoluto_selo_acom.json`, com o SHA-256 ao lado. O selo nao pode conter o proprio selo ACOM
+-    (circular): por isso o sidecar fica AO LADO e carrega o sha256 do selo final. Recusa e' escrita no sidecar e impressa; nao derruba o rito (o gate nao se move)."""
++    (circular): por isso o sidecar fica AO LADO e carrega o sha256 do selo final. Recusa e' escrita no sidecar e impressa; desde a v414 o selo so' e' exposto se as duas testemunhas conferem (o gate nao se move)."""
+     objs_ = []
+     for f_ in ("um.py", "um_absoluto.json", "um_absoluto_selo.json"):
+         p_ = os.path.abspath(__file__) if f_ == "um.py" else _v414_seal_tmp() if f_ == "um_absoluto_selo.json" else os.path.join(OUT, f_)

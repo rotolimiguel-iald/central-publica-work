@@ -1,0 +1,111 @@
+{
+  "status": "REVISAR_ANTES_DO_FREEZE",
+  "estatuto": "REAL — revisão independente em CPU do harness inicial",
+  "escopo": "F9.BANCADA_GPU_EXPAND_V413 / ampliar. O parecer se aplica aos bytes examinados. Não foi executado freeze, run ou analyze de produção, CUDA, NVML, HTTP ou benchmark físico. Freeze e analyze foram exercitados apenas em memória com I/O substituído.",
+  "metodo": [
+    "A expansão avalia 24 células C completo contra C em sublotes de 64, mais 6 células B contra C. O lote 64 participa como comparador. O desenho inicial tem 600 pares e 462000 resultados previstos antes das recusas. Há 10 AB e 10 BA em cada célula. Os 132 IDs cronometráveis são 22 por n. As repetições no mesmo pedido não são amostras independentes.",
+    "Critério escalar examinado em experiment.py:125-146. Ganho mediano por par 1−T_candidato/T_base, bootstrap percentil bilateral de 10000 reamostragens de 20 pares, piso de 10% para mediana e limite inferior de 95%, ao menos 19 positivos e p95 candidato ≤1,05 vezes o p95 do comparador. Por célula, sem cobertura simultânea alegada. A inferência é para pedidos quentes das famílias e geometrias cronometradas.",
+    "O pedido é normalizado uma vez por braço. Para BC, ambos pagam a geometria C. O relógio cobre normalização, packing, validação nativa, sincronização, guardas físicas e comparação com o vetor esperado. Exclui criação da lista de pedidos do corpus, HTTP, seleção e materialização completa da resposta pública. Atribuir o ganho à comparação dentro desse caminho. Regra auto somente com célula empírica correspondente, inclusive n, lote efetivo e geometria. Recusa B não prova ganho de C sobre B. O comparador C64 ainda pode medir ganho de lote nesses n."
+  ],
+  "achados": [
+    {
+      "id": "B_VISITAS",
+      "severidade": "ALTA",
+      "linhas": "experiment.py:28-40,48-55,84-88; cuda/batch_reader.cu:347-355",
+      "medida": "Com o corpus agendado, 100 dos 120 pares BC excedem 2^32 visitas. Os 20 de n24 cabem. Colunas abaixo são n, tamanho da microbateria, recusas/20, menor e maior custo agregado.",
+      "tabela": [
+        [
+          24,
+          8,
+          0,
+          2885681152,
+          4009754624
+        ],
+        [
+          25,
+          8,
+          20,
+          5939134464,
+          8355053568
+        ],
+        [
+          26,
+          8,
+          20,
+          12415139840,
+          17381195776
+        ],
+        [
+          28,
+          4,
+          20,
+          21206401024,
+          44560285696
+        ],
+        [
+          30,
+          1,
+          20,
+          16106127360,
+          75161927680
+        ],
+        [
+          31,
+          1,
+          20,
+          34359738368,
+          152471339008
+        ]
+      ],
+      "acao": "Fixar a admissão para cada pedido inteiro, inclusive aquecimento e correção, usando 2^n × repetições × soma de max(1,m_i). Pré-fixar tamanhos menores onde há 20 pares admissíveis ou registrar SKIPPED_WORK no plano e seguir com C/C64. Em n30 e n31 os 22 casos timed excedem o teto até individualmente. Um controle curto admissível testa exatidão em estrato distinto."
+    },
+    {
+      "id": "GEOMETRIA_TRIVIAL",
+      "severidade": "ALTA",
+      "linhas": "experiment.py:84-100; sat_exact._normalize, Native.evaluate; cuda/frontier_fast.cu:115-125",
+      "medida": "16 dos 376 casos contêm cláusula vazia. Com [[]], a linha normalizada vem com trivial=0, largura/domínio/termos=0; a fonte C conta uma transição. O envio direto ao Reader dispara a comparação de geometria. A primeira fase precede qualquer par.",
+      "acao": "Restituir 4*trivial no índice original pelo caminho contratual, identificando a via no recibo, ou calcular a geometria real dos controles destinados a teste da ABI. Acrescentar n=0 com [] e [[]] e registrar um controle B admissível de alto bit, como [[25]]. Todo controle que usar atalho CPU deve ter essa via explícita."
+    },
+    {
+      "id": "SEGURANCA_POR_DESPACHO",
+      "severidade": "ALTA",
+      "linhas": "experiment.py:86-94,98-118",
+      "medida": "O intervalo 'kernel' mede a sequência CUDA do despacho. O limiar só é consultado após dois braços inteiros; os controles ignoram o limiar, e até 16 sublotes podem ser enviados antes de examinar um evento de C64.",
+      "acao": "Aplicar o guarda imediatamente após cada retorno nativo, antes do próximo sublote/braço, incluindo controles. Registrar braço, índice, tempo e motivo como SKIPPED_SAFETY/ABORTED. Um limiar pós-retorno não interrompe o despacho que já começou. Impor custo finito antes dele. Reter os controles/pedidos já realizados e o estado incompleto."
+    },
+    {
+      "id": "VINCULO_DO_LOG",
+      "severidade": "MATERIAL_PARA_ANALISE",
+      "linhas": "experiment.py:95-100,125-147",
+      "medida": "Controle negativo isolado: analyze recebeu em memória 20 pares com agenda válida, plan_sha256 de início diferente e j_sha256 dos braços discordantes; devolveu MEASURED_EXACT/GAIN, mesmo sem registros de correção ou warmup.",
+      "acao": "Conferir o hash inicial do freeze, pinos do corpus e códigos, IDs/ordem, tamanho dos vetores, j_sha256 vs esperado por IDs, input_sha256 dos dois braços e runs completos ou recusas explícitas. Exigir início/fim e controles. O revisor final pode conferir esses vínculos independentemente; uma divergência impede promover o resultado."
+    },
+    {
+      "id": "MEMORIA_E_RETENCAO",
+      "severidade": "AJUSTE_JA_IDENTIFICADO_PELO_COORDENADOR",
+      "linhas": "experiment.py:47-56,86-94",
+      "medida": "O primeiro par não limita por construção todos os pares. No dry run dos 600 pares, com _request_bound e máximos conservadores dos leitores residentes, limite superior calculado de 84179248 bytes para estes tamanhos; a amostra corrente cabe.",
+      "acao": "Manifestar máximos de todas as sequências e recursos efetivamente retidos pelos dois leitores. Incluir o custo do pedido e o máximo shared dos lançamentos não sobrepostos. Comparar o observado com o previsto por chamada. Registrar os valores físicos observados se forem resumidos na entrega."
+    }
+  ],
+  "corpus": {
+    "contagens_verificadas": 376,
+    "cronometraveis": 132,
+    "procedimento": "Recalculei K de cada fórmula por DPLL de Lagrange e por uma implementação independente em CPU: tabela esparsa de atribuições vivas em ordem original, atribuição direta de literais novos, soma nas variáveis retiradas e fator dos bits livres. K e 4K conferiram em todos os IDs. Nenhuma carga de GPU."
+  },
+  "disposicao": "Bloqueios no harness, independentes da aritmética nativa. Liberar coleta após delta de admissões B, tratamento dos triviais e guarda por despacho. Condicionar promoção à verificação do vínculo entre freeze, log e oráculo.",
+  "actor": "codex-01a1f41a-1d0d-7fd1-a3b1-3d2ca0767dcb",
+  "referencia": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\SESSION_REFERENCE.json",
+  "pinos": {
+    "SESSION_REFERENCE.json": "2ab9489bfe589e4a8dc8436643b532056626cf765a27e00963336f85f99ab866",
+    "corpus/CASES.json": "29d7838d64c21e87b26f93c3bff5572abc6f0b2aa0f92422a010f9408a3393a8",
+    "corpus/oracle.py": "fa39bd8470c159efdb666d97ccd5ed6090579938bc15d53634b4f1067d313f03",
+    "corpus/CPU_VERIFICATION.json": "590f95317057d29ea2558ea063e2b36775b7d2b424e7e1cf2340577f7f6cd23a",
+    "review/METHOD_REVIEW_INITIAL.json": "cde160dd5d91ff646419bfef17450264fc17cf7b88a777e7f6f66175918939ec"
+  },
+  "harness_revisado": "5438e75233af49cab3dee2d0a31b5009941973804aeb45b79446c6bd74908f11",
+  "runtime_durante_probes": [
+    "f2dcf164bf7aa0cd9ba0842653182cd207772fbf27138b534788d1eda22dc2f8",
+    "0be71ef64e7203120c5cc5f9b7072ad614365f47df9c26b3e20e6d231148844c"
+  ]
+}

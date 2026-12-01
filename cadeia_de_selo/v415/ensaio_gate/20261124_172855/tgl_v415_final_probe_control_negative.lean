@@ -1,0 +1,6 @@
+import TGLExt.AAlvoDoFechamentoComputacional
+import TGLExt.AAlvoDoFechamentoComputacional
+
+theorem tgl_v415_final_probe_control_negative : TGLExt.AAlvoDoFechamentoComputacional.AlvoDaMaquinaComLeitor := TGLExt.SimTM2.verificacao_tm2_polinomial
+
+#print axioms tgl_v415_final_probe_control_negative

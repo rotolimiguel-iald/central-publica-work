@@ -1,0 +1,22 @@
+-- ORDEM-009, revisão 1: oito alvos; infraestrutura de identidade, sem SAT em P.
+
+def mergeIALD {n : ℕ} (s : Summary n) : CNF n
+
+def eliminateIALD {n : ℕ} (f : CNF (n+1)) : CNF n
+
+def solveIALD : (n : ℕ) → CNF n → Bool
+
+theorem mergeIALD_spec {n : ℕ} (s : Summary n) (x : Fin n → Bool) :
+    passes (mergeIALD s) x = Bool.or (passes s.1 x) (passes s.2 x)
+
+theorem eliminateIALD_spec {n : ℕ} (f : CNF (n+1)) :
+    SAT (eliminateIALD f) ↔ SAT f
+
+theorem solveIALD_spec (n : ℕ) (f : CNF n) :
+    solveIALD n f = true ↔ SAT f
+
+theorem solveIALD_eq_solve (n : ℕ) (f : CNF n) :
+    solveIALD n f = solve n f
+
+theorem mergeIALD_identico {n : ℕ} (s : Summary n) :
+    s.1 = s.2 → mergeIALD s = s.1

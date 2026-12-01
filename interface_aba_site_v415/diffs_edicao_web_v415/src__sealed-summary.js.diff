@@ -1,0 +1,16 @@
+--- ar/src/sealed-summary.js
++++ nova/src/sealed-summary.js
+@@ -9,5 +9,12 @@
+ 
++export function sealedVerdicts(seal) {
++  const gate = seal?.qg_closure_verdict;
++  const fourDegrees = seal?.qg_closure_verdict_four_degrees;
++  return [gate, fourDegrees].every(value => typeof value === 'string' && value.trim())
++    ? { gate, fourDegrees } : null;
++}
++
+ export function moduleSummary(core, seal, id) {
+   const source = (key) => `um_absoluto.json#core.${key}`;
+-  if (id === 'data') return { verdict: seal.identity, status: seal.qg_closure_verdict, timestamp: seal.timestamp, source: 'um_absoluto_selo.json' };
++  if (id === 'data') return { verdict: seal.identity, ...sealedVerdicts(seal), timestamp: seal.timestamp, source: 'um_absoluto_selo.json' };
+   if (id === 'coma') {

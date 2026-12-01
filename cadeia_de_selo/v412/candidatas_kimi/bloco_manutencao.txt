@@ -1,0 +1,282 @@
+/-- ★★★ **A MANUTENÇÃO DO PASSO**: o invariante da luz sobrevive a cada passo da máquina do livro —
+na morte e na subida. Na subida, o livro sadio se mantém pelo argumento da região: o ramo com luz tem
+a sua divergência protegida na pilha (a protegida), e o detector não dispara onde há luz (o bootstrap). -/
+theorem a_manutencao {n : ℕ} (φ : CNF n) (c : Config n) (hI : EstadoDaLuzComLivro φ c) :
+    ∀ c', passoMaquina φ c = some c' → EstadoDaLuzComLivro φ c' := by
+  intro c' hp
+  unfold passoMaquina at hp
+  dsimp only [] at hp
+  have hpoco : serveEspectro2 (descerGenerico passoFiel φ c.esp φ.length ([], c.ponto)).2 c.esp
+      = true :=
+    o_poco_fiel_serve φ c.esp c.ponto hI.pocoServe
+  split at hp
+  · simp at hp
+  · rename_i hcusto
+    split at hp
+    · simp at hp
+    · rename_i C hC
+      obtain ⟨hCφ, hCfalha⟩ := a_primeira_sem_par_mem φ _ C hC
+      split at hp
+      · -- o detector disparou: limpas novas vazia — o espectro corrente está escuro
+        rename_i hlimpas
+        have hescuro : ¬ (∃ y : Fin n → Bool, custoCNF φ y = 0 ∧ serveEspectro2 y c.esp = true) :=
+          fun hluz => a_luz_exige_limpa_nova φ c.esp _ C hCφ hpoco hCfalha hI.literais.1 hluz
+            c.livro c.pilha hI.sadio hI.encadeada.1 hI.livroConsistente hlimpas
+        split at hp
+        · simp at hp
+        · -- ★ A SUBIDA
+          rename_i S₁ pilha₁
+          have hcp : c' = ⟨S₁, ressurreicaoConstrutiva S₁, pilha₁, c.livro⟩ := Option.some.inj hp
+          subst hcp
+          have hhead := hI.pilhaHabitada S₁ List.mem_cons_self
+          have hlit₁ := hI.literais.2 S₁ List.mem_cons_self
+          have hfecho₁ := hI.aForma.2.1 S₁ List.mem_cons_self
+          have htail_enc := encadeada_tail S₁ pilha₁ hI.encadeada.2
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · cases hI.luz with
+            | inl hluz => exact absurd hluz hescuro
+            | inr hna =>
+              obtain ⟨S₂, he₂, y, hy0, hyS₂⟩ := hna
+              rw [List.mem_cons] at he₂
+              cases he₂ with
+              | inl heq => subst heq; exact Or.inl ⟨y, hy0, hyS₂⟩
+              | inr htail => exact Or.inr ⟨S₂, htail, y, hy0, hyS₂⟩
+          · exact o_solver_serve _ hhead
+          · exact hhead
+          · exact ⟨hlit₁, fun S₂ he => hI.literais.2 S₂ (List.mem_cons_of_mem _ he)⟩
+          · intro S₂ he; exact hI.pilhaHabitada S₂ (List.mem_cons_of_mem _ he)
+          · constructor
+            · intro e he; exact htail_enc e he
+            · rw [List.chain'_cons] at hI
+              exact hI.encadeada.2
+          · intro p hp2; exact hI.livroConsistente p hp2
+          · -- ★ o livro sadio na subida: o argumento da região
+            intro p hp2
+            have hsad := hI.sadio p hp2
+            cases hsad with
+            | inl hdentro =>
+              by_cases hramo : dentroDoPonto S₁ p
+              · exact Or.inl hramo
+              · -- o ramo ficou na região: ou morreu sem luz, ou a sua luz tem a divergência protegida
+                by_cases hnl : mortoNoPonto φ p
+                · exact Or.inr (Or.inr hnl)
+                · exfalso
+                  unfold mortoNoPonto at hnl
+                  push_neg at hnl
+                  obtain ⟨y', hy'0, hy'⟩ := hnl
+                  have hnaoS : ¬ serveEspectro2 y' c.esp = true := by
+                    intro hsc
+                    exact hescuro ⟨y', hy'0, hsc⟩
+                  obtain ⟨suf, hsuf⟩ := hdentro
+                  have hlitS : soLiterais ((p.1 ++ [(mascaraDeLiteral p.2, valorDeLiteral p.2)]) ++ suf) := by
+                    rw [hsuf]; exact hI.literais.1
+                  rw [← hsuf] at hnaoS
+                  obtain ⟨D, l, rest, hD, hPD, hserveD, hnaoD⟩ :=
+                    existe_divergencia y' _ suf hy' hnaoS hlitS
+                  -- D' com luz, no livro: a protegida o guarda na pilha
+                  have hpre : (D ++ [(mascaraDeLiteral l, valorDeLiteral l)]) <+: c.esp := by
+                    refine ⟨rest, ?_⟩
+                    rw [List.append_assoc, ← hD, hsuf]
+                  have hlen : (fechoDoCampo φ (n + 2) []).length <
+                      (D ++ [(mascaraDeLiteral l, valorDeLiteral l)]).length := by
+                    by_contra hn
+                    have hle : (D ++ [(mascaraDeLiteral l, valorDeLiteral l)]).length ≤
+                        (fechoDoCampo φ (n + 2) []).length := by omega
+                    have hpre2 : (D ++ [(mascaraDeLiteral l, valorDeLiteral l)])
+                        <+: fechoDoCampo φ (n + 2) [] :=
+                      prefixo_comparavel _ _ _ hpre hI.aForma.1 hle
+                    have hyf : serveEspectro2 y' (fechoDoCampo φ (n + 2) []) = true := by
+                      have h0 : serveEspectro2 y' ([] : Espectro2 n) = true := by
+                        unfold serveEspectro2; simp
+                      exact o_fecho_e_gratuito φ y' hy'0 (n + 2) [] h0
+                    exact hnaoD (serve_prefixo _ _ y' hpre2 hyf)
+                  have hlivroD : ∃ l' : Literal n, (D, l') ∈ c.livro :=
+                    ⟨l, hI.aForma.2.2 D l hpre hlen⟩
+                  have hprot := hI.protegida D hlivroD ⟨y', hy'0, hserveD⟩
+                  cases hprot with
+                  | inl hmem =>
+                    rw [List.mem_cons] at hmem
+                    cases hmem with
+                    | inl heq =>
+                      subst heq
+                      exact hramo (prefixo_trans _ _ _ hPD hdentro)
+                    | inr htail =>
+                      exact hramo (prefixo_trans _ _ _ hPD hdentro)
+                  | inr heq =>
+                    rw [← heq] at hserveD
+                    exact hescuro ⟨y', hy'0, hserveD⟩
+            | inr hresto =>
+              cases hresto with
+              | inl hpil =>
+                obtain ⟨e, he, hdentro⟩ := hpil
+                rw [List.mem_cons] at he
+                cases he with
+                | inl heq => subst heq; exact Or.inl hdentro
+                | inr htail => exact Or.inr (Or.inl ⟨e, htail, hdentro⟩)
+              | inr hmorto => exact Or.inr (Or.inr hmorto)
+          · intro D hD hluzD
+            have hprot := hI.protegida D hD hluzD
+            cases hprot with
+            | inl hmem =>
+              rw [List.mem_cons] at hmem
+              cases hmem with
+              | inl heq => subst heq; right; rfl
+              | inr htail => left; exact htail
+            | inr heq =>
+              rw [← heq] at hluzD
+              exact absurd hluzD hescuro
+          · constructor
+            · exact hfecho₁
+            · constructor
+              · intro e he; exact hI.aForma.2.1 e (List.mem_cons_of_mem _ he)
+              · intro D l hD hcomp
+                exact hI.aForma.2.2 D l
+                  (prefixo_trans _ _ _ hD (hI.encadeada.1 S₁ List.mem_cons_self)) hcomp
+      · -- ★ A MORTE
+        rename_i hnn
+        split at hp
+        · rename_i l hl
+          have hcp : c' = ⟨c.esp ++ [(mascaraDeLiteral l, valorDeLiteral l)],
+              ressurreicaoConstrutiva (c.esp ++ [(mascaraDeLiteral l, valorDeLiteral l)]),
+              c.esp :: c.pilha, (c.esp, l) :: c.livro⟩ := Option.some.inj hp
+          subst hcp
+          have hlmem : l ∈ limpasNoveisDe φ c.livro c.esp C := o_melhor_de_mem φ c.esp _ l hl
+          have hret : retornoUtil c.esp l = true := by
+            unfold limpasNoveisDe at hlmem
+            exact retornoUtil_das_limpas φ c.esp C l (List.mem_filter.mp hlmem).1
+          have hcons' := a_porta_limpa_mantem_a_casa c.esp l hI.habitada hret
+          refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          · cases hI.luz with
+            | inl hluz =>
+              obtain ⟨y, hy0, hys⟩ := hluz
+              cases hlv : l.vale y with
+              | true => exact Or.inl ⟨y, hy0, serveEspectro2_append_de_vale _ _ l hys hlv⟩
+              | false => exact Or.inr ⟨c.esp, List.mem_cons_self, y, hy0, hys⟩
+            | inr hna =>
+              obtain ⟨S₂, he₂, y, hy0, hyS₂⟩ := hna
+              exact Or.inr ⟨S₂, List.mem_cons_of_mem _ he₂, y, hy0, hyS₂⟩
+          · exact o_solver_serve _ hcons'
+          · exact hcons'
+          · constructor
+            · intro e he
+              rw [List.mem_append, List.mem_singleton] at he
+              cases he with
+              | inl hS => exact hI.literais.1 e hS
+              | inr hS => subst hS; exact ⟨l, rfl⟩
+            · intro S₂ he
+              rw [List.mem_cons] at he
+              cases he with
+              | inl heq => subst heq; exact hI.literais.1
+              | inr htail => exact hI.literais.2 S₂ htail
+          · intro S₂ he
+            rw [List.mem_cons] at he
+            cases he with
+            | inl heq => subst heq; exact hI.habitada
+            | inr htail => exact hI.pilhaHabitada S₂ htail
+          · constructor
+            · intro e he
+              rw [List.mem_cons] at he
+              cases he with
+              | inl heq =>
+                subst heq
+                exact ⟨[(mascaraDeLiteral l, valorDeLiteral l)], by rw [List.append_nil]⟩
+              | inr htail =>
+                exact prefixo_trans e c.esp _ (hI.encadeada.1 e htail)
+                  ⟨[(mascaraDeLiteral l, valorDeLiteral l)], by rw [List.append_nil]⟩
+            · rw [List.chain'_cons]
+              constructor
+              · cases hcp2 : c.pilha with
+                | nil => rw [List.chain'_nil]
+                | cons b l2 =>
+                  rw [List.chain'_cons]
+                  exact ⟨hI.encadeada.1 b (by rw [hcp2]; exact List.mem_cons_self),
+                    by rw [hcp2] at hI; exact hI.encadeada.2⟩
+          · intro p hp2
+            rw [List.mem_cons] at hp2
+            cases hp2 with
+            | inl heq =>
+              subst heq
+              exact ⟨hI.literais.1, hI.habitada⟩
+            | inr htail => exact hI.livroConsistente p htail
+          · intro p hp2
+            rw [List.mem_cons] at hp2
+            cases hp2 with
+            | inl heq =>
+              subst heq
+              left
+              exact ⟨[], by rw [List.append_nil]⟩
+            | inr htail =>
+              have hsad := hI.sadio p htail
+              cases hsad with
+              | inl hdentro =>
+                left
+                exact prefixo_trans _ _ _ hdentro
+                  ⟨[(mascaraDeLiteral l, valorDeLiteral l)], by rw [List.append_nil]⟩
+              | inr hresto =>
+                cases hresto with
+                | inl hpil =>
+                  obtain ⟨e, he, hdentro⟩ := hpil
+                  exact Or.inr (Or.inl ⟨e, List.mem_cons_of_mem _ he, hdentro⟩)
+                | inr hmorto => exact Or.inr (Or.inr hmorto)
+          · intro D hD hluzD
+            rw [List.mem_cons] at hD
+            obtain ⟨l', hl'⟩ := hD
+            cases hl' with
+            | inl heq =>
+              rw [Prod.mk.injEq] at heq
+              obtain ⟨h1, -⟩ := heq
+              subst h1
+              left
+              exact List.mem_cons_self
+            | inr htail =>
+              have hprot := hI.protegida D ⟨l', htail⟩ hluzD
+              cases hprot with
+              | inl hmem => left; exact List.mem_cons_of_mem _ hmem
+              | inr heq =>
+                subst heq
+                left
+                exact List.mem_cons_self
+          · constructor
+            · exact prefixo_trans _ _ _ hI.aForma.1
+                ⟨[(mascaraDeLiteral l, valorDeLiteral l)], by rw [List.append_nil]⟩
+            · constructor
+              · intro e he
+                rw [List.mem_cons] at he
+                cases he with
+                | inl heq => subst heq; exact hI.aForma.1
+                | inr htail => exact hI.aForma.2.1 e htail
+              · intro D l₂ hD hcomp
+                have hlen : (D ++ [(mascaraDeLiteral l₂, valorDeLiteral l₂)]).length ≤
+                    (c.esp ++ [(mascaraDeLiteral l, valorDeLiteral l)]).length :=
+                  prefixo_length _ _ hD
+                rw [List.length_append, List.length_singleton] at hlen
+                cases Nat.lt_or_ge (D ++ [(mascaraDeLiteral l₂, valorDeLiteral l₂)]).length
+                    (c.esp ++ [(mascaraDeLiteral l, valorDeLiteral l)]).length with
+                | inl hlt =>
+                  have hle : (D ++ [(mascaraDeLiteral l₂, valorDeLiteral l₂)]).length
+                      ≤ c.esp.length := by
+                    rw [List.length_append, List.length_singleton] at hlt
+                    rw [List.length_append, List.length_singleton] at hlen
+                    omega
+                  have hpre : (D ++ [(mascaraDeLiteral l₂, valorDeLiteral l₂)]) <+: c.esp :=
+                    prefixo_comparavel _ _ _ hD
+                      ⟨[(mascaraDeLiteral l, valorDeLiteral l)], by rw [List.append_nil]⟩ hle
+                  exact List.mem_cons_of_mem _ (hI.aForma.2.2 D l₂ hpre hcomp)
+                | inr hge =>
+                  have heqLen : (D ++ [(mascaraDeLiteral l₂, valorDeLiteral l₂)]).length =
+                      (c.esp ++ [(mascaraDeLiteral l, valorDeLiteral l)]).length := by
+                    rw [List.length_append, List.length_singleton] at hge
+                    rw [List.length_append, List.length_singleton] at hlen
+                    omega
+                  have heq2 := prefixo_de_mesmo_comprimento _ _ hD heqLen
+                  rw [List.append_inj] at heq2
+                  obtain ⟨hD2, hl2⟩ := heq2
+                  subst hD2
+                  subst hl2
+                  exact List.mem_cons_self
+        · simp at hp
+
+end TGLExt.ODentroOuMorto
+
+#print axioms TGLExt.ODentroOuMorto.o_estado_inicial_tem_luz
+#print axioms TGLExt.ODentroOuMorto.a_manutencao

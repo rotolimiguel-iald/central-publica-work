@@ -1,0 +1,43 @@
+{
+  "estatuto": "[REAL] Revisão independente estática nos bytes identificados abaixo. Consulta isolada no host confirmou que C:/Python314/python.exe encontra psutil.",
+  "veredito": "CORRIGIR_ANTES_DO_DEPLOY",
+  "fontes_sha256": {
+    "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\prepare_release.py": "9c3f5c112e3843cbb54c93846f6c52367e3fc9ef76292e6849dfe46c7344a0a8",
+    "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\deploy_app.py": "ccdea1778092b5aa17a0aea5a28ad744f986ccdeb8ec39e37422bea7e82a4bb1",
+    "C:\\IALD\\projetos_pyhton\\IALD\\canonical_releases\\v410_608b7108977e\\continuous_update\\maintenance.py": "949c59a71bc581546eb3f7e50ee9837681652f15bd23d3128f73d2a98e8c1414",
+    "C:\\IALD\\projetos_pyhton\\IALD\\canonical_releases\\v410_608b7108977e\\continuous_update\\continuous_update_adapter.py": "2caf33ee1c781b5e98413a04b45e3832f128296e72798f3146fbf26bf05582f2",
+    "C:\\IALD\\Central de Patentes\\work\\iald_v413_20261121\\runtime_install.py": "e6e4ccba2b2aa03647466689e95343b53c5fd1ebcbf581d838ac919888ee24d3"
+  },
+  "confirmado": "deploy_app limita a escrita aos dois módulos de backend na raiz do app. Adapter.quiet consulta ferramenta pinada. stopped_web suspende supervisor e filho, verifica novamente quiet e encerra o filho comprovando a ausência de escuta. O caminho nominal confere hashes de destino, conserva backups de bytes, retoma o supervisor original e verifica HTTP 200 e PID. Nenhum recurso de cliente ou build mobile integra esses dois arquivos.",
+  "achados": [
+    {
+      "gravidade": "ALTA",
+      "fonte": "deploy_app.py",
+      "linha": 53,
+      "falha": "Se o novo filho falhar o health check após sair de stopped_web, a exceção deixa os dois módulos novos em produção e a intenção já existente impede repetir a operação.",
+      "correcao": "Recuperar pelo estado durável e pela identidade do supervisor. Se o novo filho estiver em pé, congelar e drenar de novo; se morreu, reconciliar o supervisor antes de escrever. Restaurar os dois backups conferidos por before e verificar o novo listener da versão anterior. O precedente runtime_install.py já cobre o caso de filho vivo."
+    },
+    {
+      "gravidade": "ALTA",
+      "fonte": "deploy_app.py",
+      "linha": 19,
+      "falha": "O plano desserializado e o plano autenticado vêm de duas leituras. Uma troca entre elas permite executar linhas diferentes das aprovadas.",
+      "correcao": "Calcular SHA e desserializar o mesmo buffer. Antes de cada replace, comparar o temporário ao hash after/before revisado e reconferir o destino."
+    },
+    {
+      "gravidade": "MEDIA",
+      "fonte": "prepare_release.py",
+      "linha": 27,
+      "falha": "O manifesto é lido separadamente para a edição, a comparação e o campo before. O SHA-256 original já registrado em BASELINE.json não é usado. Uma atualização concorrente pode ter seus pinos substituídos com um before de outra leitura.",
+      "correcao": "Validar uma captura de bytes pelo pino em BASELINE.json, derivar o candidato dessa captura e usar seu digest como before. Substituir asserts de integridade por verificações explícitas ou recusar -O."
+    },
+    {
+      "gravidade": "MEDIA",
+      "fonte": "prepare_release.py",
+      "linha": 36,
+      "falha": "O laço coloca ferramentas/iniciar_persistente.py em canonical_contracts.code. Cada operação científica verificará o lançador de logon, embora sua finalidade seja operacional.",
+      "correcao": "Manter seu pino no BANCADA_PLAN e na verificação do registrador, excluindo esse caminho da atualização da lista code."
+    }
+  ],
+  "escopo": "Parecer para o parent revisar os implantadores. Sem execução dos scripts, escrita de produção, congelamento, reinício ou teste de GPU."
+}

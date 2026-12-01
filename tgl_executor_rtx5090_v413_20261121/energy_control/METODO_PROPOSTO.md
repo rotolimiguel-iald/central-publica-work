@@ -1,0 +1,12 @@
+# R5 — comparação da RTX 5090 no desktop compartilhado
+
+1. O R5 mede o tempo de oito chamadas de contagem no ambiente em uso. O R4 conserva seu critério de concorrência e seus recibos próprios.
+2. Duas células usam lotes de 1.024 fórmulas distintas, n=25 e n=31. As fórmulas vêm dos pools exatos do R4. Cada trio recebe uma permutação nova, idêntica nos três braços.
+3. A0 e A1 são processos independentes do GPU2. B usa o candidato do R4. Todo braço recompõe K e j na GPU a cada chamada e confere o oráculo por posição, inclusive no preparo frio e no piloto.
+4. Cada célula tem 20 trios. As seis ordens entram três vezes. Em n=25 entram também A0–B–A1 e B–A1–A0; em n=31 entram suas inversas. A semente 413509025 sorteia a sequência. Cada braço ocupa cada posição 6 ou 7 vezes; A0 precede A1 em 10 trios.
+5. H8 soma o tempo de `count` da primeira chamada com preparo frio ao das sete quentes seguintes, inclusive falhas de reaproveitamento. A inicialização do leitor nativo antecede o controle frio. Publicar latência fria em ms, tempos quentes, H8 e dados por réplica.
+6. O comparador de B é √(A0 × A1) dentro do trio. O bootstrap percentil usa 50.000 reamostragens de trios completos para o IC95% da mediana das razões. A elegibilidade exige limite superior B/A de H8 ≤0,90 e razão p95 quente ≤1,05. O p95 usa as primeiras sete chamadas quentes dos 20 trios, 140 observações por réplica.
+7. O controle de ordem usa H8 do A executado mais tarde dividido pelo H8 do A anterior em cada trio. Seu IC95% deve estar inteiro em [1/1,05; 1,05]. Reportar também a dispersão das razões.
+8. A energia é o delta bruto da placa na janela quente validada de pelo menos 3 s, com alvo de 4 s. Publicar J/tarefa e J/fórmula. A elegibilidade exige os 20 trios válidos e IC95% superior da razão de J/tarefa B/A ≤1,00. A energia de preparação fria, da CPU e a atribuição exclusiva ao processo ficam fora do alcance.
+9. Atividade da GUI, modelos residentes, amostras ausentes e memória indisponível por PID ficam no registro. Todos os trios entram. Falhas de exatidão ou segurança interrompem a coleta e preservam o registro parcial. Guardas de temperatura, VRAM, memória, tempo e limite fixo de 575 W são as do R4.
+10. O resultado vale por célula, por oito usos e para este desktop. O custo frio pode superar o ganho das sete reutilizações ou o controle A/A pode revelar deriva. Qualquer critério não satisfeito impede recomendar ativação naquele estrato.

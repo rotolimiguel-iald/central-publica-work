@@ -301,7 +301,7 @@ Matriz desta entrega (somente servidor):
 |---|---|
 | web | servidor reiniciado e leitura autenticada HTTP 200; contexto corrigido |
 | iOS interno | mesmo backend demo.iald.ia.br; última verificação de distribuição hoje: 4.1 (17), IALD Equipe Em testes; sem nova compilação necessária |
-| iOS externo | mesmo backend; última verificação hoje: 4.1 (17), IALD Piloto Em testes; convite https://testflight.apple.com/join/A5XEdy1H preservado |
+| iOS externo | mesmo backend; última verificação hoje: 4.1 (17), IALD Piloto Em testes; convite [convite do TestFlight removido] preservado |
 | Android | recursos verificados apontam ao mesmo backend; último binário conhecido build16; Google Play ainda depende de cadastro/DUNS; esta mudança não exige binário novo |
 | aparelhos físicos | instalação/resposta não verificadas nesta correção |
 
@@ -334,7 +334,7 @@ Matriz desta entrega de servidor:
 | web | contexto corrigido instalado; servidor reiniciado e leitura autenticada HTTP 200 |
 | iOS interno/externo | recursos apontam ao backend comum demo.iald.ia.br; última verificação de distribuição em 21/09: 4.1 (17) Em testes nos dois grupos; sem nova compilação necessária |
 | Android | recursos apontam ao mesmo backend; último binário conhecido build16; Google Play permanece pendente de cadastro/DUNS; sem nova compilação necessária para esta correção |
-| convites | link TestFlight https://testflight.apple.com/join/A5XEdy1H preservado; nenhum convite novo enviado |
+| convites | link TestFlight [convite do TestFlight removido] preservado; nenhum convite novo enviado |
 | aparelhos físicos | não testados nesta alteração |
 
 Evidências: work/iald_operational_identity_20260921/prepared.json, validation.json, installed.json e runtime_live.json. A regra “atualizar um, atualizar todos” foi atendida no backend compartilhado; não houve publicação adicional de binário.
@@ -473,7 +473,7 @@ Seções movidas (44, de §26 a §69 da ordem original) · leia sob demanda; nad
     "status": "Em testes",
     "automatic_notifications": true,
     "family_invitations": "Alana e Liana: Convidado",
-    "link": "https://testflight.apple.com/join/A5XEdy1H"
+    "link": "[convite do TestFlight removido]"
   },
   "android": {
     "version": "4.1 (19)",
@@ -600,7 +600,7 @@ Seções movidas (18, de §91 a §108 da ordem original) · leia sob demanda; na
 
 [OPEN — autorização financeira específica] A configuração efetiva ainda não contém IALD_HAIKU_PUBLICO_USD_DIA nem IALD_HAIKU_GRUPO_USD_DIA. Assim Haiku público permanece indisponível e MiMo/DeepSeek públicos recusam antes do gasto, apesar da nova permissão de acesso. O operador havia escolhido usar o orçamento público do Haiku, mas os valores nunca haviam sido salvos. Preparado configure_public_budget.py, que apenas acrescenta US$1/pessoa/dia e US$5/grupo/dia, com backups protegidos; teto geral Anthropic e conta luiz intactos. MiMo e DeepSeek compartilham um grupo; Haiku tem grupo separado. A revisão automática recusou por ausência de aceite explícito dos valores exatos; pergunta enviada, ainda sem resposta neste registro. NÃO executar esse script ou remover a guarda enquanto aguarda. Depois de autorização, aplicar, validar orçamento/contexto real, reiniciar somente web ocioso e conferir Haiku nas opções/avisos de privacidade. Não anunciar todos os modelos operantes para público antes disso.
 
-[DISPONIBILIDADE] Web ativo. iOS4.1(29), build Apple3ce92114-47fe-41c8-8ebc-1563b49f165a: IALD Equipe(interno1tester) e IALD Piloto(externo6testers) ambos Em testes, observado no App Store Connect; notificações automáticas habilitadas no envio. Convite existente https://testflight.apple.com/join/A5XEdy1H. Apple mostra90dias relativos; vencimento absoluto não conferido, não inferir. Android4.1(26) APK assinado publicado em https://demo.iald.ia.br/downloads/IALD-4.1-26.apk (requer login da IALD); AAB local auditado. GooglePlay continua pendente de cadastroDUNS, sem envio à loja nesta entrega. Instalação física não certificada; nenhum prazo operacional inserido na conversa pública. Commit móvel f13127d20f0c1d701d6a97a7ea78067584d2e421 enviado à branch privada codex/mobile-release. Handoff local atualizado após o commit, sem novo push que dispare build repetida.
+[DISPONIBILIDADE] Web ativo. iOS4.1(29), build Apple3ce92114-47fe-41c8-8ebc-1563b49f165a: IALD Equipe(interno1tester) e IALD Piloto(externo6testers) ambos Em testes, observado no App Store Connect; notificações automáticas habilitadas no envio. Convite existente [convite do TestFlight removido]. Apple mostra90dias relativos; vencimento absoluto não conferido, não inferir. Android4.1(26) APK assinado publicado em https://demo.iald.ia.br/downloads/IALD-4.1-26.apk (requer login da IALD); AAB local auditado. GooglePlay continua pendente de cadastroDUNS, sem envio à loja nesta entrega. Instalação física não certificada; nenhum prazo operacional inserido na conversa pública. Commit móvel f13127d20f0c1d701d6a97a7ea78067584d2e421 enviado à branch privada codex/mobile-release. Handoff local atualizado após o commit, sem novo push que dispare build repetida.
 
 [ESCOPO E INTEGRIDADE] Release científico v378 preservado, inclusive manifesto, kernelv5 e pacote medidoHaiku; nenhum original um.py executado/editado, peso ou gate alterado. Arquivos de usuários/senhas não regravados. A fila científica e sua memória própria não foram atualizadas. Evidências: work/iald_auto_only_20261001/checks.json, review_closed.txt, deployment.json, restart.json, live_verification.json, mobile_audit.json, android_verified.json e android_release.json. A primeira publicação APK foi recusada por leitura equivocada de versionCode25; aapt confirmou26 e nova revisão autorizou o mesmo script correto. A sondagem remotaJS foi segregada como não verificada, sem falsa auditoria de hash. Orçamento público é a única ação ainda bloqueada por revisão automática.
 

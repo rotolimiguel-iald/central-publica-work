@@ -1,0 +1,35 @@
+--- REV11
++++ R12
+@@ -32,15 +32,24 @@
+ 
+ 
+ man = json.loads(rd(os.path.join(HERE, "CANDIDATO_v414.json")))
+-out = rd(os.path.join(RUN, "rodada_v414_stdout.txt")).decode("utf-8", "replace")
+-tail = out.rstrip("\r\n").splitlines()[-2:]
++out_b = rd(os.path.join(RUN, "rodada_v414_stdout.txt"))
++out = out_b.decode("utf-8", "replace")
++# the launcher's line is the last one; the record is selected by the run id it carries, and pins the stdout without that line
++cut = out_b.rstrip(b"\r\n").rfind(b"\n") + 1
++body_b, last_b = out_b[:cut], out_b[cut:].strip(b"\r\n")
++m_l = re.fullmatch(rb"LANCADOR_RC=(\d+) RODADA_ID=([0-9a-f]{32})", last_b)
++prev = body_b.rstrip(b"\r\n").split(b"\n")[-1].strip(b"\r") if body_b else b""
+ check("RITO_RC=0 e LANCADOR_RC=0 nas duas ultimas linhas (o codigo efetivo, depois da vigilancia e da restauracao)",
+-      tail == ["RITO_RC=0", "LANCADOR_RC=0"], tail)
+-recs = sorted(n for n in os.listdir(HERE) if re.fullmatch(r"RODADA_v414_\d{8}_\d{6}\.json", n))
+-last_rec = json.loads(rd(os.path.join(HERE, recs[-1]))) if recs else {}
+-check("registro da rodada: este candidato, codigo final 0, sem falha terminal",
+-      last_rec.get("candidato_sha256") == man["sha256"] and last_rec.get("rc_final_do_lancador") == 0 and last_rec.get("falha_terminal") == [],
+-      {"registro": recs[-1] if recs else None, "rc_final": last_rec.get("rc_final_do_lancador")})
++      prev == b"RITO_RC=0" and bool(m_l) and m_l.group(1) == b"0",
++      [prev[:40].decode("utf-8", "replace"), last_b[:80].decode("utf-8", "replace")])
++run_id = m_l.group(2).decode() if m_l else None
++rp_ = os.path.join(HERE, "RODADA_v414_%s.json" % run_id) if run_id else None
++rr = json.loads(rd(rp_)) if rp_ and os.path.isfile(rp_) else {}
++check("registro desta rodada (pelo ID do log): este candidato, codigo final inteiro 0, sem falha, e o hash do log sem a linha do lancador",
++      rr.get("rodada_id") == run_id and rr.get("candidato_sha256") == man["sha256"] and type(rr.get("rc_final_do_lancador")) is int
++      and rr.get("rc_final_do_lancador") == 0 and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []
++      and rr.get("stdout_sha256_sem_linha_do_lancador") == sha(body_b),
++      {"registro": os.path.basename(rp_) if rp_ else None, "rc_final": rr.get("rc_final_do_lancador")})
+ check("nenhum registro ou bloco caiu em AVISO de execucao", not re.search(r"AVISO: .{0,90}(nao rodaram|nao rodou|RUNTIME)", out),
+       re.findall(r"AVISO: .{0,160}", out)[:8])
+ sp = os.path.join(RUN, "um_absoluto_selo.json")

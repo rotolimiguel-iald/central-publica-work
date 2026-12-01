@@ -1,0 +1,369 @@
+--- REV27
++++ R28
+@@ -8,8 +8,8 @@
+ no PID; the window between the observation and the script is declared). The marker of an earlier run only says what to restore; it never authorizes
+ a stop. No sweep by name. Every query distinguishes a failed reading from an empty one. The run's whole process tree lives in a
+ Windows job object (placed before the One; ended and counted as a whole; killed on close). Called from a session, the launcher first
+-relaunches itself detached from it (own hidden console, own process group, out of the session's job) and the caller exits at once
+-with 30: the run does not depend on the session. The server is restored at the end whenever the launcher reaches its closing; a
++relaunches itself detached from it (no window, own process group, out of the session's job, its console output to a file)
++and the caller exits with 30: the run does not depend on the session. The server is restored at the end whenever the launcher reaches its closing; a
+ launcher killed from outside does not close (the marker keeps what to restore). The closing guards every step and decides the effective code once; the launcher's line is written first, last in the run's
+ stdout (LANCADOR_RC=<code> RODADA_ID=<id>), flushed and confirmed by reading it back, and only then the run record
+ (RODADA_v414_<id>.json). The process exits with that code (os._exit), whatever the console does.
+@@ -163,12 +163,12 @@
+             if console:
+                 try:
+                     print(line, flush=True)
+-                except Exception:
++                except BaseException:
+                     pass
+             if to_file:
+                 with open(LOG, "a", encoding="utf-8") as f:
+                     f.write(line + "\n")
+-        except Exception as e:
++        except BaseException as e:      # the writer survives any error of one line
+             LOG_FAILED.append(repr(e))
+         finally:
+             with _LOGQ["cond"]:
+@@ -177,16 +177,37 @@
+ 
+ 
+ def log(msg, console=True, to_file=True):
+-    """Queue a line of the launcher's log (and console); the writer thread writes it. The caller never waits for the write."""
+-    line = "%s %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
+-    with _LOGQ["cond"]:
+-        if _LOGQ["thread"] is None:
+-            th = threading.Thread(target=_log_writer, daemon=True)
+-            th.start()
+-            _LOGQ["thread"] = th
+-        _LOGQ["items"].append((line, console, to_file))
+-        _LOGQ["pending"] += 1
+-        _LOGQ["cond"].notify_all()
++    """Queue a line of the launcher's log (and console); the writer thread writes it. The caller never waits for the write,
++    and never gets an error from it: a line that cannot even be queued (the writer thread cannot start, an interruption) is
++    counted as a failure of the log. A writer thread that died is started again."""
++    try:
++        line = "%s %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
++        with _LOGQ["cond"]:
++            th = _LOGQ["thread"]
++            if th is None or not th.is_alive():
++                th = threading.Thread(target=_log_writer, daemon=True)
++                th.start()
++                _LOGQ["thread"] = th
++            _LOGQ["items"].append((line, console, to_file))
++            _LOGQ["pending"] += 1
++            _LOGQ["cond"].notify_all()
++    except BaseException as e:
++        try:
++            LOG_FAILED.append("a line of the log could not be queued: %r" % (e,))
++        except BaseException:
++            pass
++
++
++def log_safe(msg, **k):
++    """log() for the closing and for after the pair: whatever happens to the line (even an error of the log function itself),
++    the caller goes on; the failure is counted."""
++    try:
++        log(msg, **k)
++    except BaseException as e:
++        try:
++            LOG_FAILED.append("a line of the log could not be queued: %r" % (e,))
++        except BaseException:
++            pass
+ 
+ 
+ def log_flush(timeout, count=True):
+@@ -520,6 +541,11 @@
+     return rows
+ 
+ 
++# Another run: um.py as a whole file name in a python command line, after the start, a slash, a backslash, a quote or any
++# white space (a tab too), and before a quote, white space or the end. A command line that is null, empty or blank is unreadable.
++OTHER_UM_RX = r'(^|[\\/\s"])u[m]\.py("|\s|$)'
++OTHER_UM_PRED = "$_.CommandLine -match '%s'" % OTHER_UM_RX
++UNREADABLE_PRED = "[string]::IsNullOrWhiteSpace($_.CommandLine)"
+ EXPECTED = {}   # the identity observed by THIS execution at the port: the only thing that authorizes a stop
+ RESTORE = {}    # what to restart at the end: the observed executable, or the one an earlier run's marker names (restoration only)
+ 
+@@ -712,11 +738,11 @@
+ 
+ 
+ def relaunch_detached():
+-    """Relaunch this launcher, with the same arguments, out of the calling session: its own hidden console (no window), its
+-    own process group, broken away from the caller's job, stdin from nothing and its console output to a file next to the
+-    log. The caller exits at once with 30 (not the run's code: that one is the detached launcher's, in its record and in the
+-    run's stdout); a session that ends, or a background task that is stopped, no longer reaches the run. If the relaunch
+-    cannot be made, nothing was started: 27."""
++    """Relaunch this launcher, with the same arguments, out of the calling session: no window (CREATE_NO_WINDOW), its own
++    process group, broken away from the caller's job, stdin from nothing and its console output to a file next to the log.
++    The caller exits with 30 once Popen returned the detached launcher (not the run's code: that one is the detached
++    launcher's, in its record and in the run's stdout); a session that ends, or a background task that is stopped, no longer
++    reaches the run. Before the creation, a failure starts nothing (27); a Popen that does not return the process is 27."""
+     out = os.path.join(HERE, "rodada_v414_lancador_console_%s.txt" % datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
+     flags = 0x08000000 | 0x00000200 | 0x01000000       # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+     env = dict(os.environ)
+@@ -773,12 +799,14 @@
+     if DETACH and os.environ.get(DETACH_ENV) != "1":
+         return relaunch_detached()
+     console_utf8()
++    log_safe("launcher started: pid %d (%s)" % (os.getpid(), "detached from the calling session" if os.environ.get(DETACH_ENV) == "1"
++                                              else "called directly"))    # its first line, before the gates
+     try:
+         return _main()
+     except SystemExit:
+         raise
+     except BaseException as e:
+-        log("launcher failed before the run record: %r" % (e,))
++        log_safe("launcher failed before the run record: %r" % (e,))
+         return 21
+     finally:
+         try:
+@@ -916,8 +944,8 @@
+                 refuse(9, "external input changed: " + r["rel"])
+     # python.exe and pythonw.exe; a process whose command line cannot be read (null, empty or blank) counts as a failed reading
+     rc, n = ps("$ErrorActionPreference = 'Stop'; try { $p = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('python.exe', 'pythonw.exe') }); "
+-               "'#' + @($p | Where-Object { $_.CommandLine -match '(^|[\\\\/ \"])u[m]\\.py(\"| |$)' }).Count + '/' + "
+-               "@($p | Where-Object { [string]::IsNullOrWhiteSpace($_.CommandLine) }).Count } catch { 'ERRO'; exit 1 }")
++               "'#' + @($p | Where-Object { %s }).Count + '/' + @($p | Where-Object { %s }).Count } catch { 'ERRO'; exit 1 }"
++               % (OTHER_UM_PRED, UNREADABLE_PRED))
+     if rc != 0 or n != "#0/0":
+         refuse(10, "another um.py may be running, or a python command line cannot be read (%r)" % n)
+     # the program's own check of all its pinned inputs, on the copy in the run folder, before anything is touched
+@@ -1090,6 +1118,7 @@
+             def over():
+                 return done.is_set() or state["eof"] or ctrl["end_req"] is not None or state["closing"]
+             while not done.wait(60):
++                in_stop = False             # True once a stop of the server was admitted in this cycle: its result is kept
+                 try:
+                     if over():
+                         continue            # the run is being ended, its output is over, or the closing began
+@@ -1132,13 +1161,24 @@
+                             log("the server came back during the run: stopping it again (same executable, new pid)" if admit else
+                                 "the server came back, but no stop is admitted: an end was asked, the output is over, or the ceiling passed")
+                             if admit:
++                                in_stop = True
+                                 stopped = stop_server(require_pid=False, budget=600)   # without the observed identity: a refusal
+                         if not stopped:     # the result of an admitted stop is kept
+                             terminal("restop refused")
+                             request_end("restop refused")
+-                except BaseException as e:
+-                    terminal("watch failed: %r" % (e,))
+-                    request_end("watch failed")
++                except BaseException as e:      # revalidated like a failed query, unless a stop had been admitted
++                    counts = True
++                    try:
++                        with adm:
++                            counts = in_stop or not (state["eof"] or ctrl["end_req"] is not None or state["closing"])
++                            if counts:
++                                terminal("watch failed: %r" % (e,))
++                                if ctrl["end_req"] is None:
++                                    ctrl["end_req"] = "watch failed"
++                    except BaseException as e2:
++                        terminal("watch failed: %r ; and its revalidation: %r" % (e, e2))
++                    if not counts:
++                        log_safe("an error of the watch (%r) came after the output ended, an end was asked or the closing began: not counted" % (e,))
+ 
+         def serve_end():
+             """The controller is the only one that ends the job: an end that was asked is carried out; one that is not
+@@ -1179,7 +1219,13 @@
+                     if not broken:
+                         request_end("the %d s ceiling was reached" % CEILING_S)
+                 if avail:
+-                    data = pipe_read(proc.stdout, min(avail, 1 << 16))
++                    try:
++                        data = pipe_read(proc.stdout, min(avail, 1 << 16))
++                    except OSError as e:        # bytes a poll showed could not be read: as an unreadable pipe
++                        data, avail = b"", 0
++                        terminal("the program's output pipe could not be read (%r)" % (e,))
++                        request_end("the program's output pipe could not be read")
++                        abandoned = True
+                     if empty_bytes is not None:
+                         empty_bytes += len(data)
+                     parts = (pend + data).split(b"\n")
+@@ -1271,78 +1317,95 @@
+             internal.append("refusal without an integer code: %r" % (e.code,))
+     except BaseException as e:
+         internal.append("launcher body: %r" % (e,))
+-        log("launcher body failed: %r" % (e,))
++        log_safe("launcher body failed: %r" % (e,))
+ 
+     # closing: every step guarded; the effective code is decided once, after all of them, and success is written last
+-    with adm:                      # under the lock where a restop is admitted: from here none is (nothing written under it)
++    try:
++        with adm:                  # under the lock where a restop is admitted: from here none is (nothing written under it)
++            state["closing"] = True
++            ctrl["order"].append(["fechamento marcado", round(time.monotonic() - ceil["t0"], 3) if ceil["t0"] is not None else None])
++    except BaseException as e:
+         state["closing"] = True
+-        ctrl["order"].append(["fechamento marcado", round(time.monotonic() - ceil["t0"], 3) if ceil["t0"] is not None else None])
+-    done.set()                     # signalled to the watch before any write to the log
+-    got_ctl = False
+-    try:
+-        got_ctl = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
+-        if got_ctl:
+-            ctl.release()
+-        else:
+-            terminal("the watch still held the control of the server 1200 s after the run's end")
+-    except BaseException as e:       # without the control, as with its timeout: terminal, and the server is not restarted
+-        terminal("the control of the server could not be acquired: %r" % (e,))
+-    log("closing: no stop of the server is admitted any more; the server control was %s" % ("obtained" if got_ctl else "not obtained"))
+-    watch_alive = False
+-    try:
+-        if watcher is not None:
+-            watcher.join(900)   # every step of the watch is time-bounded
+-            watch_alive = watcher.is_alive()
+-            if watch_alive:
+-                terminal("the watch did not end within 900 s of the run's end")
++        internal.append("closing mark: %r" % (e,))
++    try:
++        done.set()                 # signalled to the watch before any write to the log
+     except BaseException as e:
+-        internal.append("watch join: %r" % (e,))
+-    tree_unconfirmed = False
+-    try:
+-        if proc is not None and (proc.poll() is None or job_active(job) != 0):
+-            end_run("the run is being closed")
+-        tree_unconfirmed = proc is not None and (proc.poll() is None or job_active(job) != 0)
++        internal.append("closing signal: %r" % (e,))
++    got_ctl, watch_alive, tree_unconfirmed = False, False, True
++    try:                           # one safety net: nothing between the body and the decision leaves without the pair
++        try:
++            got_ctl = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
++            if got_ctl:
++                ctl.release()
++            else:
++                terminal("the watch still held the control of the server 1200 s after the run's end")
++        except BaseException as e:       # without the control, as with its timeout: terminal, and the server is not restarted
++            terminal("the control of the server could not be acquired: %r" % (e,))
++        log_safe("closing: no stop of the server is admitted any more; the server control was %s" % ("obtained" if got_ctl else "not obtained"))
++        watch_alive = False
++        try:
++            if watcher is not None:
++                watcher.join(900)   # every step of the watch is time-bounded
++                watch_alive = watcher.is_alive()
++                if watch_alive:
++                    terminal("the watch did not end within 900 s of the run's end")
++        except BaseException as e:
++            internal.append("watch join: %r" % (e,))
++        tree_unconfirmed = False
++        try:
++            if proc is not None and (proc.poll() is None or job_active(job) != 0):
++                end_run("the run is being closed")
++            tree_unconfirmed = proc is not None and (proc.poll() is None or job_active(job) != 0)
++        except BaseException as e:
++            tree_unconfirmed = True
++            terminal("closing the run tree failed: %r" % (e,))
++        if tree_unconfirmed:            # what is left is ended by Windows when this launcher closes the job (KILL_ON_JOB_CLOSE)
++            terminal("the run's tree could not be confirmed ended at the closing: the native server is not restarted")
++        rec["arvore_confirmada_no_fechamento"] = not tree_unconfirmed
++        for fh in (out, times):
++            try:
++                if fh is not None and not fh.closed:
++                    fh.close()
++            except BaseException as e:
++                internal.append("closing a file: %r" % (e,))
++        try:
++            if job is not None and watch_alive:
++                internal.append("the job handle was kept open: the watch is still alive (it closes when this launcher exits)")
++            elif job is not None and not job_close(job):
++                internal.append("the job handle could not be closed")
++        except BaseException as e:
++            internal.append("job close: %r" % (e,))
++        if UNCONFIRMED_HELPERS:
++            terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
++        if was_on:
++            if not got_ctl or UNCONFIRMED_HELPERS or tree_unconfirmed:   # something could still stop or contend: not restarted
++                ok = False
++                log_safe("restore not attempted: the watch or a stop helper could still stop the server, or the run's tree was not confirmed ended")
++            else:
++                try:
++                    ok = start_server()
++                except BaseException as e:
++                    ok = False
++                    log_safe("restore failed: %r" % (e,))
++            restore_failed = not ok
++            rec["servidor_religado"] = ok
++            log_safe("server restarted: %s" % ok)
++        try:
++            if os.path.exists(MARK) and not restore_failed:
++                os.remove(MARK)
++        except BaseException as e:
++            internal.append("marker: %r" % (e,))
+     except BaseException as e:
+-        tree_unconfirmed = True
+-        terminal("closing the run tree failed: %r" % (e,))
+-    if tree_unconfirmed:            # what is left is ended by Windows when this launcher closes the job (KILL_ON_JOB_CLOSE)
+-        terminal("the run's tree could not be confirmed ended at the closing: the native server is not restarted")
+-    rec["arvore_confirmada_no_fechamento"] = not tree_unconfirmed
+-    for fh in (out, times):
+-        try:
+-            if fh is not None and not fh.closed:
+-                fh.close()
+-        except BaseException as e:
+-            internal.append("closing a file: %r" % (e,))
+-    try:
+-        if job is not None and watch_alive:
+-            internal.append("the job handle was kept open: the watch is still alive (it closes when this launcher exits)")
+-        elif job is not None and not job_close(job):
+-            internal.append("the job handle could not be closed")
++        internal.append("closing: %r" % (e,))
++        rec.setdefault("arvore_confirmada_no_fechamento", False)
++        if was_on and "servidor_religado" not in rec:     # the restoration was not reached: not restarted, and the marker stays
++            restore_failed = True
++            rec["servidor_religado"] = False
++    log_safe("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
++    try:
++        log_flush(LOG_FLUSH_S)      # the queued lines written, or counted as failed, before the code is decided
+     except BaseException as e:
+-        internal.append("job close: %r" % (e,))
+-    if UNCONFIRMED_HELPERS:
+-        terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
+-    if was_on:
+-        if not got_ctl or UNCONFIRMED_HELPERS or tree_unconfirmed:   # something could still stop or contend: not restarted
+-            ok = False
+-            log("restore not attempted: the watch or a stop helper could still stop the server, or the run's tree was not confirmed ended")
+-        else:
+-            try:
+-                ok = start_server()
+-            except BaseException as e:
+-                ok = False
+-                log("restore failed: %r" % (e,))
+-        restore_failed = not ok
+-        rec["servidor_religado"] = ok
+-        log("server restarted: %s" % ok)
+-    try:
+-        if os.path.exists(MARK) and not restore_failed:
+-            os.remove(MARK)
+-    except BaseException as e:
+-        internal.append("marker: %r" % (e,))
+-    log("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
+-    log_flush(LOG_FLUSH_S)          # the queued lines written, or counted as failed, before the code is decided
++        LOG_FAILED.append("the wait for the log queue failed: %r" % (e,))
+     if LOG_FAILED:
+         internal.append("log lines not written: %d failure(s): %s%s" % (len(LOG_FAILED), "; ".join(LOG_FAILED[:10]),
+                                                                        " (the complete list in falhas_do_log)" if len(LOG_FAILED) > 10 else ""))
+@@ -1398,7 +1461,7 @@
+             rec["stdout_sha256_sem_linha_do_lancador"] = h_.hexdigest()
+             return True
+         except BaseException as e:
+-            log("the launcher line could not be written and confirmed: %r" % (e,))
++            log_safe("the launcher line could not be written and confirmed: %r" % (e,))
+             return False
+ 
+     # the log first, confirmed; the record that lets the checker accept a success only after it
+@@ -1411,12 +1474,12 @@
+     try:
+         write_json_atomic(rec_p, rec)
+     except BaseException as e:
+-        log("the run record could not be written: %r" % (e,))
++        log_safe("the run record could not be written: %r" % (e,))
+         if final == 0:
+             final = 22
+             if started:
+                 append_line(final)  # the record is absent and the last line now says 22 (if the file still takes a line)
+-    log("launcher exit code %d (run %s)" % (final, run_id), to_file=False)   # console only, through the queue
++    log_safe("launcher exit code %d (run %s)" % (final, run_id), to_file=False)   # console only, through the queue
+     return final
+ 
+ 

@@ -1,0 +1,70 @@
+VEREDITO: REPROVADO  
+CANDIDATO: d148a3cccea3173c7af01326104545d83f55486db2c571a1c819c67adaef1c11
+
+A reprovação é da cadeia de lançamento. Uma falha de `taskkill` pode deixar a rodada em execução ou acabar registrada como sucesso. Também reproduzi um caminho em que o lançador grava `LANCADOR_RC=0` e o registro final com 0, mas termina por exceção.
+
+O SHA-256 do candidato coincide com os manifestos REV10 e REV11 e com a cópia do rastreio. Comparei os arquivos PT e EN da página R10 **byte a byte** entre as duas revisões. Ambos são idênticos e conferem com os respectivos pinos. A página permanece proposta, à espera da palavra do autor.
+
+### R01–R12 e N01–N08
+
+As referências a `um.py` apontam para o candidato congelado.
+
+| ID | Estado | Verificação |
+|---|---|---|
+| R01 | FECHADO_COM_LIMITE | Cruzei os 314 pinos explícitos com o manifesto por caminho, tamanho e SHA-256. O selo do rastreio registra 941 pré-checagens iguais. A medida vale para os bytes lidos na pré-checagem. `um.py:234010–234054` |
+| R02 | FECHADO_COM_LIMITE | A forma canônica e a previsão de Coma constam como entrada seguida de saída. Conferi o inventário por hash e os avisos de escrita nos dois ramos de Coma. Uma regravação de bytes idênticos pode aparecer como releitura. `um.py:234057–234089, 335353–335358, 335657–335662` |
+| R03 | FECHADO | A análise sintática encontrou um ponto de entrada efetivo. O diff confirma a retirada da releitura de chave publicada, das seis etapas e do plano. A conferência local dos próprios objetos segue no fechamento. `um.py:234253–234275, 335752–335770, 340723–340795` |
+| R04 | FECHADO_COM_LIMITE | O programa desabilita o reaproveitamento e confere hash, veredito recalculado, β, código e ID da rodada. O rastreio simula `COMPUTE` e copia o resultado anterior. `um.py:321222, 322132–322155`, `rastrear_entradas_v414_R2.py:129–149` |
+| R05 | FECHADO | `OUT = BASE`. A conferência local lê o programa e os três objetos nessa pasta. O conferidor condiciona a importação aos pinos do candidato e da base. `um.py:64–90, 234253–234266`, `conferir_pos_rodada_v414.py:52–57, 123–137` |
+| R06 | FECHADO_COM_LIMITE | Conferi a ordem de arquivamento do selo, do sidecar e das saídas antes da remoção dos três provisórios. A forma canônica fica para leitura e reemissão. A verificação de falhas de renomeação é a da REV10, sobre os mesmos bytes. `um.py:234226–234250, 335752–335765` |
+| R07 | FECHADO_COM_LIMITE | Recalculei os 14 pinos do selo do rastreio. O código confere os três objetos, os campos de κ e o campo publicado da reconstrução por `is True`. A reconstrução integral ficou fora desta revisão. `um.py:234161–234215, 304759–304779` |
+| R08 | FECHADO_COM_LIMITE | Recalculei o hash formal das 1.949 entradas. Todas conferem com o sandbox e com a árvore do rastreio. Permanecem os 1.940 caminhos da v413, com nove adições e dois arquivos alterados. A cobertura vem do Audit registrado. `um.py:233996–234006, 234093–234108` |
+| R09 | ABERTO | As comparações científicas mantêm as regras da REV10. A nova checagem de encerramento pode selecionar o recibo de outra rodada, como reproduzido em Z19. `conferir_pos_rodada_v414.py:34–43, 97–121` |
+| R10 | ABERTO | A falha comum na vigilância agora aciona 19. Restam falhas no encerramento da árvore e no registro do código efetivo. `rodada_v414.py:355–373, 405–489` |
+| R11 | FECHADO_COM_LIMITE | Conferi os limites de 6 h por build, 9 h sem linha e 48 h totais. O preflight pede dois passes do artigo PT selado e a emissão pede dois por idioma. O progresso é informativo. `um.py:148185–148186, 327416–327451`, `rodada_v414.py:33–34, 127–142` |
+| R12 | FECHADO_COM_LIMITE | As duas páginas conservam a formulação da REV10. Conferi a isometria agindo sobre o próprio posto e a hipótese temporal do Tetelestai. Na Torção, a escala é única sob as hipóteses do balanço. A atuação da interface segue como decisão do autor. `IdentidadeVerbalNoTetelestai.lean:73–85, 148–154`, `TorcaoNaOndaPlana.lean:403–410` |
+| N01 | FECHADO_COM_LIMITE | Recontei 936 caminhos e 3.349 aberturas reportadas. Cruzei os externos por caminho e SHA-256. São 695 de 696, com a exceção do cache de fontes. O gancho começa depois da importação e o relatório aplica filtros. `rastrear_entradas_v414_R2.py:101–109, 153–159, 169–221` |
+| N02 | FECHADO | Executei só `_locate_probe_url` isolada. Cada uma das duas chaves offline devolveu `(False, None)` antes de importar o cliente HTTP. `um.py:173199–173210, 173230` |
+| N03 | FECHADO_COM_LIMITE | Li a conferência das cópias, o uso de hardlinks no R2 e o ramo FITS que pode gravar no cache. Os artefatos examinados não demonstram gravação sobre hardlink. `preparar_rodada_v414.py:55–61`, `rastrear_entradas_v414_R2.py:43–50`, `um.py:172400–172416` |
+| N04 | FECHADO | O conjunto de 14 pinos confere com a v413. O predicado exige 13 saídas com hash correto e `mtime` igual ou posterior ao início, além das quatro figuras em `figures.emitted`. `um.py:234130–234132, 234173–234198` |
+| N05 | FECHADO_COM_LIMITE | O fechamento do filho prevê 3 por autoteste reprovado e 5 sem promoção nos demais casos. O argumento indevido e a inscrição diferente de `1` saem antes da abertura do rito. O código do lançador tem a falha Z18. `um.py:350–351, 335752–335763, 340786–340795` |
+| N06 | FECHADO | O diff e o fluxo principal confirmam a retirada das etapas e o vínculo do resultado do pilar à rodada integral. `um.py:322132–322155, 335767–335770` |
+| N07 | FECHADO_COM_LIMITE | Há progresso por controle sequencial e por resultado paralelo entregue. `Executor.map` entrega na ordem de submissão e pode adiar a exibição dos resultados posteriores. `um.py:220969–220980` |
+| N08 | FECHADO | Reapliquei as comparações de presença, tipo e valor de `all_verified`, de tipo de `verdict` e as normalizações congeladas. Inteiro e real de nível superior pertencem ao tipo JSON `number`. `conferir_pos_rodada_v414.py:97–121` |
+
+### Achados ainda vivos da REV10
+
+| ID | Estado | Verificação na REV11 |
+|---|---|---|
+| R10 | ABERTO | A separação entre observação e marcador foi corrigida. O encerramento e o código efetivo ainda têm os caminhos Z17 e Z18. `rodada_v414.py:328–373, 439–489` |
+| Z07 | ABERTO | Os erros de consulta e a ausência agora se distinguem nos casos gravados. A tarefa ainda pode passar com estado `Unknown`. Reproduzi a aceitação em memória. `rodada_v414.py:69–108, 182–197` |
+| Z08 | ABERTO | A nova parada exige o executável observado. A recusa arma 19. Se a invocação de `taskkill` falhar, o filho pode continuar vivo apesar dessa recusa. `rodada_v414.py:200–219, 355–373, 418–438` |
+| Z09 | FECHADO_COM_LIMITE | Extraí o manifesto Lean do literal do candidato. O SHA-256 confere com o sandbox e o pino, com nove revisões. A cadeia confere os quatro arquivos da revisão. O código mede as cabeças Git e o limiar de `.olean`. As leituras separadas do hash e do JSON têm a lacuna Z20. `rodada_v414.py:256–267, 278–303` |
+| Z11 | FECHADO | O §1.2 agora enumera as extensões e os nomes efetivamente reconhecidos. `ExtrairDeps.lean` sai por nome, e as varreduras lexicais restringem os alvos aos caminhos embutidos. `um.py:147973–147997, 148058–148084, 233635–233654` |
+| Z14 | FECHADO | `MARKED` só alimenta `RESTORE`. A parada usa `EXPECTED` e a inicial exige o PID observado. Conferi o fluxo e os casos gravados de marcador antigo, PID ausente e PID trocado. A janela do script é o resíduo (a). `rodada_v414.py:200–222, 328–343` |
+| Z15 | ABERTO | Leitura inconclusiva e exceção da consulta passaram a armar falha terminal. A exceção no próprio encerramento e o caso de pai já encerrado continuam abertos. `rodada_v414.py:355–373, 405–441` |
+| Z16 | ABERTO | Os retornos normais 18 e 19 agora aparecem no trailer e são recusados pelo conferidor. Exceções podem suprimir o trailer ou deixar 0 registrado com saída efetiva diferente. `rodada_v414.py:454–489`, `conferir_pos_rodada_v414.py:34–43` |
+
+### Achados novos
+
+As reproduções abaixo executaram trechos isolados em memória, com dublês.
+
+| ID · gravidade | Arquivo e linha | Reprodução e conserto mínimo | MUDA AFIRMAÇÃO da página |
+|---|---|---|---|
+| Z17 · ALTA | `rodada_v414.py:355–373, 418–441` | Com o filho vivo, forcei `OSError` na invocação de `taskkill`. Na estagnação, a exceção saiu da thread sem armar 19 ou chamar `proc.kill()`. Na recusa por porta ilegível, armou 19, mas a segunda tentativa falhou e o filho continuou vivo. Com o pai já em 0 e o pipe ainda aberto, `taskkill=1` também foi aceito como encerramento. Dar prazo a `taskkill`, tratar exceção como falha terminal, acionar o handle do filho ainda vivo e preservar 19 quando a árvore ficar sem confirmação. | não |
+| Z18 · ALTA | `rodada_v414.py:454–489` | Com filho em 0, fiz `start_server()` lançar `OSError`. O final saiu antes do trailer e do recibo. Em outro controle, uma exceção depois de gravar `rec["rc"]=0` propagou mesmo após o `finally` gravar `LANCADOR_RC=0` e recibo 0. Capturar a falha do corpo e a da restauração antes de fixar o código, preservando a precedência de 19, e só declarar sucesso após concluir a gravação final. | não |
+| Z19 · MÉDIA | `conferir_pos_rodada_v414.py:34–43`, `rodada_v414.py:481–488` | Com trailer válido e dois recibos do mesmo candidato, um recibo antigo com nome de horário posterior e código 19 reprovou o fim correto. Um recibo antigo com 0 satisfez a checagem sozinho. Vincular recibo, log e rodada por ID e hash do log, selecionar esse recibo diretamente e exigir código inteiro. | não |
+| Z20 · MÉDIA | `rodada_v414.py:256–267, 304–312` | O lançador carrega `man` e `data` antes de calcular seus hashes. No manifesto da revisão, calcula o hash e depois reabre para interpretar. Simulei conteúdo distinto nas duas leituras. A validação passou e reteve o `data` anterior. Ler cada JSON uma vez e calcular o SHA-256 dos mesmos bytes entregues a `json.loads`. | não |
+| Z21 · MÉDIA | `rodada_v414.py:87–92, 182–197` | Com `Stop-ScheduledTask` em 0 e consulta `#Unknown`, `stop_task()` devolveu `True`. Tratar estado desconhecido ou resposta fora dos estados reconhecidos como inconclusiva antes de autorizar o script. | não |
+
+### Fim da rodada, contrato e ensaios
+
+- **Fim da rodada.** Reapliquei 44 checagens da R11 à v413 e aos artefatos do rastreio, até o ponto anterior à importação do candidato. Passaram 40. Duas falhas são a ausência do trailer e do recibo do lançador no rastreio. As outras duas são as comparações agregadas de veredito e `all_verified`, ambas limitadas a `the_iald_index` e `cunhagens_v394`. O índice registra exatamente 339 nomes novos sem a proveniência herdada pelo dublê. O código real consulta o Audit da própria rodada. Não apareceu outra diferença de veredito no material comparado. A exigência nova que pode reprovar uma rodada correta é a seleção do recibo de Z19.
+- **§1.2.** As frases conferem no alcance descrito. O filtro do inventário e das varreduras, os insumos H0DN embutidos, a inclusão por caminho e o prazo de 6 h batem com o código. A cobertura por nome e o tempo a frio são medidas registradas. `COMPUTE` é a configuração do candidato e foi simulado no rastreio.
+- **§1.9.** A identidade e o marcador têm os papéis declarados. A frase «toda consulta lista o conjunto inteiro» é literalmente mais forte que o código. `owners()` lista os ouvintes e depois chama `Get-Process -Id` para cada dono na mesma chamada PowerShell. A parada inicial segue os controles de PID, porta e prazo, com a exceção de estado inconclusivo em Z21. As promessas de encerramento conferido e código efetivo falham em Z17 e Z18. Recusas anteriores à criação do filho, por exemplo, podem ter recibo e nenhum `LANCADOR_RC`.
+- **Resíduo (a) — RESIDUO_DECLARADO, suficiente para a janela descrita.** A última observação antecede a chamada ao script com `-Port 8081`, sem PID. O efeito interno do script permaneceu fora do perímetro. A janela descrita é real.
+- **Resíduo (b) — RESIDUO_DECLARADO, insuficiente na consequência prometida.** Um descendente com o pipe aberto pode bloquear `readline()`. A promessa de falha registrada e saída 19, quando vier, é falsa para o caso reproduzido de pai já em 0 e `taskkill` falho. Corrigir essa consequência preserva o resíduo do pipe.
+- **§4.3.** O código exige a forma literal `10: concordo` e o recibo com decisão, pinos das duas páginas e do candidato. Confere as nove cabeças Git, aplica o mesmo limiar de Mathlib, identifica o TeX pelo mesmo critério do programa e exige identidade observada mais HTTP 200 na restauração normal. O preflight compila em dois passes o artigo **PT** selado. «Sem rede» descreve o modo solicitado ao candidato pelas duas variáveis. A linha não estabelece isolamento de rede do host. A conferência do manifesto tem o limite de Z20.
+- **Ensaios gravados.** Contei 53 resultados do lançador, 11 do conferidor R11 e dois controles de tipo do R5. A thread da vigilância é real no ensaio, com subprocessos e relógio de espera dublados. Os casos cobrem recusa simples, saída não zero de `taskkill` com pai vivo e os trailers 18/19. Faltam os caminhos Z17–Z21. O «caminho bom» do conferidor afirma checagens selecionadas numa fixture, sem exigir `TUDO_BATE` integral. Os scripts apontam para fontes fora da pasta congelada, usam escrita de fixtures e, no ensaio do lançador, há uma sondagem HTTP local. Usei as saídas gravadas e os controles próprios em memória.
+
+**Examinei** as revisões e os diffs autorizados, os 50 pinos documentais permitidos da REV11, o candidato, os três arquivos da v413, as fontes embutidas e suas cópias no sandbox e no rastreio, os artefatos do rastreio e os ensaios gravados. **Ficaram fora** a guarda privada e seus marcadores, `.lake`, `cache`, os insumos externos em disco, a interface, o script da casa e a inspeção visual dos PDFs. A revisão foi somente leitura e sem rede. Nenhum processo foi parado. A rodada integral, Lean, GPU, o autoteste real e a reconstrução integral da segunda testemunha ficaram sem execução nesta revisão. A memória comum e o Atlas ficaram fora do perímetro, sem recibo desta sessão.

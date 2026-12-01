@@ -1,0 +1,1321 @@
+# -*- coding: utf-8 -*-
+"""rodada_v414.py -- the single complete run of v414 (contract R1, section 4.2).
+
+usage: python -X utf8 rodada_v414.py --revisao REVISAO_APROVADA_v414.json
+Refuses without the third-party approval pinned to the candidate's sha256 and to the frozen review manifest, and without the author's word on the
+page. Stops the native model server the house way: the scheduled task (its state must read stopped), then one observation of the port owner (PID,
+name, executable) validated against the identity observed by THIS execution, then the house stop script, which ends the owner of the port (it takes
+no PID; the window between the observation and the script is declared). The marker of an earlier run only says what to restore; it never authorizes
+a stop. No sweep by name. Every query distinguishes a failed reading from an empty one. The run's whole process tree lives in a
+Windows job object (placed before the One; ended and counted as a whole; killed on close). Called from a session, the launcher first
+relaunches itself detached from it (own hidden console, own process group, out of the session's job) and the caller exits at once
+with 30: the run does not depend on the session. The server is restored at the end whenever the launcher reaches its closing; a
+launcher killed from outside does not close (the marker keeps what to restore). The closing guards every step and decides the effective code once; the launcher's line is written first, last in the run's
+stdout (LANCADOR_RC=<code> RODADA_ID=<id>), flushed and confirmed by reading it back, and only then the run record
+(RODADA_v414_<id>.json). The process exits with that code (os._exit), whatever the console does.
+"""
+import argparse
+import ctypes
+import re
+import datetime
+import hashlib
+import json
+import msvcrt
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import uuid
+from ctypes import wintypes
+
+
+
+def console_utf8():
+    """Only in the detached launcher (its console is a file) or in a direct call: the caller's inherited console is never touched."""
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUN = r"C:\t\k414c\rodada"
+CAND = r"C:\t\k414c\candidato_r10\um.py"      # R11 changed only the launch chain; the program is the R10 bytes
+STOP = r"C:\IALD\projetos_pyhton\IALD\stop_iald_llama.ps1"
+TASK = "IALD Llama Server"
+MARK = os.path.join(HERE, "SERVIDOR_PARADO_PELA_RODADA_v414.json")
+LOG = os.path.join(HERE, "rodada_v414_lancador.log")
+STALL_S = 9 * 3600             # no new line for longer than the longest silent phase (the build: up to 6 h); the Lean bench now prints per control
+CEILING_S = 48 * 3600          # above the summed code budgets (3 x 8 h of kernel, 13 h of Lean bench); only against a hang
+PAGE = [os.path.join(HERE, "o_que_fica_claro_v414", n) for n in ("O_QUE_FICA_CLARO_v414_R10.md", "O_QUE_FICA_CLARO_v414_R10_en.md")]
+CHAIN = ["CANDIDATO_v414.json", "MANIFESTO_DADO_DA_RODADA_v414.json", "rodada_v414.py", "conferir_pos_rodada_v414.py"]   # revalidated against the frozen review manifest
+LAKE_MANIFEST = r"C:\t\k414c\final\lake-manifest.json"   # the sandbox kernel, byte-equal to what the candidate embeds
+NATIVE = "llama-server"
+MARKED = {}
+TEX = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós\um_absoluto_pt.tex"   # read only: the preamble for the probe
+MIN_FREE_VRAM_MIB = 27000
+_SYSROOT = os.environ.get("SystemRoot") or ""
+POWERSHELL = (os.path.join(_SYSROOT, "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+              if os.path.isabs(_SYSROOT) else None)   # never resolved by name; no absolute SystemRoot: no PowerShell, every reading fails
+
+
+def trusted_exe(name):
+    """The absolute path of a helper, found only in the absolute PATH directories: never the current folder, the launcher's
+    folder, the run folder or a relative PATH entry. The folders are compared by their resolved real paths, so a link or a
+    junction that leads to one of them is excluded too, and so is a helper whose resolved file lies in one of them. None
+    when absent."""
+    def real(p_):
+        return os.path.normcase(os.path.realpath(p_))
+    skip = {real(p_) for p_ in (os.getcwd(), HERE, RUN)}
+    for d in os.environ.get("PATH", "").split(os.pathsep):
+        d = d.strip().strip('"')
+        if not d or not os.path.isabs(d) or real(d) in skip:
+            continue
+        p = os.path.join(d, name + ".exe")
+        if os.path.isfile(p) and os.path.dirname(real(p)) not in skip:
+            return os.path.abspath(p)
+    return None
+
+
+def run_env():
+    """The program's environment in the run: the same for the run itself and for the probe of its own pdflatex lookup."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("TGL_")}
+    env.update({"TGL_NO_NETWORK": "1", "TGL_VOID_NO_NETWORK": "1"})   # the run reads what the trace read, offline
+    env.update({"PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"})
+    return env
+
+
+def candidate_tex_exe():
+    """The pdflatex the program will pick: its own lookup (shutil.which, in its own process), run by this Python in the run
+    folder with the run's environment (isolated from the folder's modules). The absolute path, or None when unreadable."""
+    code = ("import os, shutil, sys\ne = shutil.which('pdflatex')\n"
+            "sys.stdout.buffer.write((os.path.abspath(e) if e else '').encode('utf-8'))\n")   # -I ignores PYTHONIOENCODING
+    try:
+        r = subprocess.run([sys.executable, "-I", "-c", code], cwd=RUN, env=run_env(), capture_output=True, timeout=30)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    got = r.stdout.decode("utf-8", "replace").strip()
+    return got if r.returncode == 0 and got and os.path.isabs(got) else None
+PARENT_GRACE_S = 30            # the program exited and its output is still held: after this, the holders are ended (code 23)
+HELD_OUTSIDE_QUIET_S = 120     # the program gone, its job empty, the pipe drained and its write end still open this long: held outside (19)
+HELD_OUTSIDE_BYTES = 4 * 1024 * 1024   # or this many bytes arriving after its job was empty (a closed pipe holds far less): held outside (19)
+POLL_S = 0.05                  # the controller's pause when the program's pipe has nothing to read
+END_RETRY_S = 60               # an end of the job that is not confirmed is tried again after this
+_LOCK_FH = []                  # the run-folder lock, held until this process exits
+
+
+def take_lock():
+    """Exclusive lock per run folder (a byte-range lock on a sibling file), taken before the preflight and released by the
+    OS when this launcher exits; a second launcher on the same folder is refused (code 24)."""
+    try:
+        fh = open(RUN + ".lancador_v414.lock", "a+b")
+        fh.seek(0)
+        msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        _LOCK_FH.append(fh)
+        return True
+    except OSError:
+        return False
+
+
+SEAL = {}   # the v413 seal as the frozen review manifest pins it ("sha256"), and the base program it must pin ("base")
+
+
+def pinned_bytes(name):
+    """The bytes of a file the v413 seal pins (next to TEX), read once and checked against the pin; None if they differ. The
+    seal itself is read once and must be the one the frozen review manifest pins, a v413 seal that pins the reviewed base."""
+    try:
+        folder = os.path.dirname(TEX)
+        sb = rd(os.path.join(folder, "um_absoluto_selo.json"))
+        if not SEAL.get("sha256") or hashlib.sha256(sb).hexdigest() != SEAL["sha256"]:
+            return None
+        seal = json.loads(sb.decode("utf-8"))
+        if seal.get("um_version") != "v413" or (seal.get("sha256") or {}).get("um.py") != SEAL.get("base"):
+            return None
+        pin = seal["sha256"].get(name)
+        b = rd(os.path.join(folder, name))
+        return b if pin and hashlib.sha256(b).hexdigest() == pin else None
+    except Exception:
+        return None
+
+
+FIGS = ("fig_banda_beta.pdf", "fig_cadeia_inscricao.pdf", "fig_escada_qg.pdf", "fig_piso_vazios.pdf")   # the four the PT article includes
+
+
+LOG_FAILED = []    # a log line that could not be written makes the launcher's exit nonzero (internal failure), never a crash
+LOG_LOCK = threading.Lock()   # every line of the launcher's log is written whole: two threads never interleave their appends
+
+
+def log(msg, console=True):
+    line = "%s %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
+    if console:
+        try:
+            print(line, flush=True)
+        except Exception:
+            pass
+    try:
+        with LOG_LOCK:
+            with open(LOG, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+    except Exception as e:
+        LOG_FAILED.append(repr(e))
+
+
+def rd(p):
+    with open(p, "rb") as f:
+        return f.read()
+
+
+def load_json(p):
+    """Read once: the hash and the parsed object come from the very same bytes."""
+    b = rd(p)
+    return hashlib.sha256(b).hexdigest(), json.loads(b.decode("utf-8"))
+
+
+def write_json_atomic(p, obj):
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    for i in range(40):              # a passing sharing violation (a backup or an antivirus reading the file): up to 10 s
+        try:
+            os.replace(p + ".tmp", p)
+            return
+        except PermissionError:
+            if i == 39:
+                raise
+            time.sleep(0.25)
+
+
+def sha(p):
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for ch in iter(lambda: f.read(1 << 22), b""):
+            h.update(ch)
+    return h.hexdigest()
+
+
+def ps(cmd, timeout=120):
+    """One PowerShell call; a timeout or an OS error is a failed reading (rc 1, 'ERRO'), never an exception for the caller."""
+    if not (POWERSHELL and os.path.isfile(POWERSHELL)):
+        return 1, "ERRO"
+    try:
+        r = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-Command", cmd], capture_output=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, OSError):
+        return 1, "ERRO"
+    return r.returncode, r.stdout.decode("utf-8", "replace").strip()
+
+
+# The run's whole process tree lives in a Windows job object: the program is placed in it before it receives the One (it
+# reads the One before it creates any process), every descendant inherits it, TerminateJobObject ends all of them (even a
+# grandchild whose parent already exited), and the job counts the live ones. KILL_ON_JOB_CLOSE: nothing of the run outlives
+# the launcher. No sweep by name; no taskkill.
+class _IoCounters(ctypes.Structure):
+    _fields_ = [(n, ctypes.c_ulonglong) for n in ("ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+                                                    "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+
+class _BasicLimit(ctypes.Structure):
+    _fields_ = [("PerProcessUserTimeLimit", ctypes.c_longlong), ("PerJobUserTimeLimit", ctypes.c_longlong), ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t), ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD), ("SchedulingClass", wintypes.DWORD)]
+
+
+class _ExtendedLimit(ctypes.Structure):
+    _fields_ = [("BasicLimitInformation", _BasicLimit), ("IoInfo", _IoCounters), ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t), ("PeakJobMemoryUsed", ctypes.c_size_t)]
+
+
+class _Accounting(ctypes.Structure):
+    _fields_ = [("TotalUserTime", ctypes.c_longlong), ("TotalKernelTime", ctypes.c_longlong), ("ThisPeriodTotalUserTime", ctypes.c_longlong),
+                ("ThisPeriodTotalKernelTime", ctypes.c_longlong), ("TotalPageFaultCount", wintypes.DWORD), ("TotalProcesses", wintypes.DWORD),
+                ("ActiveProcesses", wintypes.DWORD), ("TotalTerminatedProcesses", wintypes.DWORD)]
+
+
+def _k32():
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype, k.CreateJobObjectW.argtypes = wintypes.HANDLE, [ctypes.c_void_p, ctypes.c_wchar_p]
+    k.SetInformationJobObject.restype = wintypes.BOOL
+    k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+    k.AssignProcessToJobObject.restype, k.AssignProcessToJobObject.argtypes = wintypes.BOOL, [wintypes.HANDLE, wintypes.HANDLE]
+    k.TerminateJobObject.restype, k.TerminateJobObject.argtypes = wintypes.BOOL, [wintypes.HANDLE, wintypes.UINT]
+    k.QueryInformationJobObject.restype = wintypes.BOOL
+    k.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
+    k.CloseHandle.restype, k.CloseHandle.argtypes = wintypes.BOOL, [wintypes.HANDLE]
+    return k
+
+
+def job_create():
+    """A job object for the run's tree, with KILL_ON_JOB_CLOSE; None on any failure (the launcher then refuses, code 20)."""
+    try:
+        k = _k32()
+        h = k.CreateJobObjectW(None, None)
+        if not h:
+            return None
+        info = _ExtendedLimit()
+        info.BasicLimitInformation.LimitFlags = 0x2000          # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if not k.SetInformationJobObject(h, 9, ctypes.byref(info), ctypes.sizeof(info)):   # JobObjectExtendedLimitInformation
+            k.CloseHandle(h)
+            return None
+        return h
+    except Exception:
+        return None
+
+
+def job_assign(job, proc):
+    if not job:
+        return False
+    try:
+        return bool(_k32().AssignProcessToJobObject(job, int(proc._handle)))
+    except Exception:
+        return False
+
+
+def job_active(job):
+    """Live processes in the job; None when it cannot be read (never zero on error). A null handle would query the caller's
+    own job, so it is refused before the call."""
+    if not job:
+        return None
+    try:
+        info = _Accounting()
+        if not _k32().QueryInformationJobObject(job, 1, ctypes.byref(info), ctypes.sizeof(info), None):   # JobObjectBasicAccountingInformation
+            return None
+        return int(info.ActiveProcesses)
+    except Exception:
+        return None
+
+
+def job_terminate(job):
+    if not job:
+        return False
+    try:
+        return bool(_k32().TerminateJobObject(job, 1))
+    except Exception:
+        return False
+
+
+def pipe_handle(stream):
+    """The OS handle of the read end of the program's output pipe."""
+    return msvcrt.get_osfhandle(stream.fileno())
+
+
+def pipe_peek(handle):
+    """(bytes available, write end closed) for the program's anonymous pipe, or None when it cannot be read. Closed means
+    drained with every write handle closed (PeekNamedPipe fails with ERROR_BROKEN_PIPE). Never blocks."""
+    try:
+        k = _k32()
+        k.PeekNamedPipe.restype = wintypes.BOOL
+        k.PeekNamedPipe.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p,
+                                    ctypes.POINTER(wintypes.DWORD), ctypes.c_void_p]
+        avail = wintypes.DWORD(0)
+        if k.PeekNamedPipe(handle, None, 0, None, ctypes.byref(avail), None):
+            return int(avail.value), False
+        return (0, True) if ctypes.get_last_error() == 109 else None
+    except Exception:
+        return None
+
+
+def pipe_read(stream, n):
+    """Up to n bytes that a poll showed already in the pipe (so it does not block)."""
+    return os.read(stream.fileno(), n)
+
+
+def job_close(job):
+    if not job:
+        return False
+    try:
+        return bool(_k32().CloseHandle(job))
+    except Exception:
+        return False
+
+
+_IN_JOB_WRAPPER = ("import subprocess, sys\n"
+                   "if sys.stdin.readline() != 'go\\n':\n"      # only the literal release, sent after the job holds it; EOF is not a release
+                   "    sys.exit(97)\n"
+                   "r = subprocess.run(sys.argv[2:], cwd=sys.argv[1], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+                   "sys.exit(r.returncode)\n")
+
+
+def run_in_job(cmd, cwd, timeout):
+    """Run cmd inside a job with the run's limits (no breakaway), entered before the command starts: a small wrapper is
+    placed in the job and only then given the literal release; without it (EOF included) the wrapper exits and the command
+    never starts. No pipes to the command. The exit code when the command ended in time, nothing of it was left behind (the
+    job empties within 10 s of its end) and the job handle closed; None on a timeout (the whole job is ended), on something
+    left behind (the whole job is ended), or on any failure. Returns (rc, ended): ended is True only when nothing of the job
+    is confirmed alive and its handle closed (or nothing was started); rc is never set without ended. The preflight probes
+    (TeX, GPU) and the house stop script run this way."""
+    job = job_create()
+    if job is None:
+        return None, True        # nothing was started
+    result, ended, p, assigned = None, False, None, False
+    try:
+        w = os.path.join(tempfile.mkdtemp(prefix="emjob_v414_"), "w.py")
+        with open(w, "w", encoding="utf-8") as f:
+            f.write(_IN_JOB_WRAPPER)
+        p = subprocess.Popen([sys.executable, w, cwd] + list(cmd), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        assigned = job_assign(job, p)
+        if not assigned:
+            p.kill()             # outside the job: it never received the release, so the command never started
+            p.wait(timeout=30)
+            ended = p.poll() is not None
+        else:
+            p.stdin.write(b"go\n")
+            p.stdin.close()
+            try:
+                rc, clean = p.wait(timeout=timeout), True
+            except subprocess.TimeoutExpired:
+                rc, clean = None, False
+                job_terminate(job)
+            for i in range(40):
+                if job_active(job) == 0 and p.poll() is not None:
+                    break
+                if i == 10 and clean:       # still not empty 10 s after the command ended: something was left behind
+                    clean = False
+                    job_terminate(job)
+                time.sleep(1)
+            ended = job_active(job) == 0 and p.poll() is not None
+            if clean and rc is not None and ended:
+                result = rc
+    except Exception:
+        result = None
+    finally:                        # an interruption (KeyboardInterrupt included) still ends and closes the helper's job
+        if p is not None and not assigned:   # never in the job (or interrupted before entering it): no release, ended by its own handle
+            try:
+                p.stdin.close()
+            except BaseException:
+                pass
+            try:
+                p.kill()
+                p.wait(timeout=30)
+            except BaseException:
+                pass
+            ended = p.poll() is not None
+            result = None
+        if not ended:
+            job_terminate(job)
+        if not job_close(job):
+            result, ended = None, False
+    return (result if ended else None), ended
+
+
+UNCONFIRMED_HELPERS = []   # a stop helper whose end could not be confirmed: no restoration of the server while it may live
+
+
+def run_stop_script():
+    """The house stop script, confined to its own job, without pipes, with a 180 s limit: (exit code or None, ended)."""
+    if not (POWERSHELL and os.path.isfile(POWERSHELL)):
+        log("the house stop script was not started: no PowerShell at the system path")
+        return None, True
+    return run_in_job([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", STOP, "-Port", "8081"],
+                      os.path.dirname(STOP), 180)
+
+
+# Every query lists the whole set (all listeners, all processes, all tasks) and filters it, so that "nothing matches" is an
+# empty list and never an error; any error at all is 'ERRO' and reads as None (a failed reading), never as free or gone.
+_LISTENERS = "@(Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq 8081 })"
+
+
+def listening(timeout=120):
+    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + %s.Count } catch { 'ERRO'; exit 1 }" % _LISTENERS, timeout)
+    return (o != "#0") if rc == 0 and re.fullmatch(r"#\d+", o) else None
+
+
+def servers(timeout=120):
+    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-Process | Where-Object { $_.ProcessName -eq '%s' }).Count } "
+               "catch { 'ERRO'; exit 1 }" % NATIVE, timeout)
+    return int(o[1:]) if rc == 0 and re.fullmatch(r"#\d+", o) else None
+
+
+def pid_alive(pid, timeout=120, name=None, path=None):
+    """True alive, False gone, None unreadable (which never counts as gone). With a name (and an executable), a process with
+    that PID counts as alive only if its name is that one and its executable is that one or unreadable: a PID reused by
+    another program is gone."""
+    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + ((@(Get-Process | Where-Object { $_.Id -eq %d }) | "
+               "ForEach-Object { '{0}*{1}' -f $_.ProcessName, $_.Path }) -join '|') } catch { 'ERRO'; exit 1 }" % int(pid), timeout)
+    if rc != 0 or not o.startswith("#"):
+        return None
+    rows = [(x.split("*", 1) + [""])[:2] for x in o[1:].split("|") if x]
+    if not rows:
+        return False
+    if name is None:
+        return True
+    return any(n == name and (path is None or not p or p == path) for n, p in rows)
+
+
+def task_state(timeout=120):
+    """The scheduled task's state ('Running', 'Ready', ..., or 'ABSENT'); None when it cannot be read."""
+    rc, o = ps("$ErrorActionPreference = 'Stop'; try { $t = @(Get-ScheduledTask | Where-Object { $_.TaskName -eq '%s' }); "
+               "if ($t.Count -eq 0) { '#ABSENT' } elseif ($t.Count -eq 1) { '#' + $t[0].State } else { 'ERRO'; exit 1 } } "
+               "catch { 'ERRO'; exit 1 }" % TASK, timeout)
+    st = o[1:] if rc == 0 and re.fullmatch(r"#[A-Za-z]+", o) else None
+    return st if st in TASK_STATES else None     # 'Unknown' or anything else is an inconclusive reading
+
+
+TASK_STATES = ("Ready", "Running", "Disabled", "Queued", "ABSENT")
+
+
+def owners(timeout=120):
+    """One query: (pid, name, path) of every process listening on 8081; [] when the port has no owner; None when it
+    cannot be read. Any error is a failed reading, never an empty one."""
+    rc, o = ps("$ErrorActionPreference = 'Stop'; try { $c = %s; "
+               "'#' + ((@($c | ForEach-Object { $p = Get-Process -Id $_.OwningProcess; '{0}*{1}*{2}' -f $p.Id, $p.ProcessName, $p.Path }) "
+               "| Sort-Object -Unique) -join '|') } catch { 'ERRO'; exit 1 }" % _LISTENERS, timeout)
+    if rc != 0 or not o.startswith("#"):
+        return None
+    rows = []
+    for x in o[1:].split("|"):
+        if x:
+            pid, name, path = (x.split("*") + ["", "", ""])[:3]
+            rows.append((pid, name, path))
+    return rows
+
+
+EXPECTED = {}   # the identity observed by THIS execution at the port: the only thing that authorizes a stop
+RESTORE = {}    # what to restart at the end: the observed executable, or the one an earlier run's marker names (restoration only)
+
+
+def native_identity(o, pid=None):
+    """Pure check of ONE observation: every owner is the native executable (the one observed by this execution, once known)
+    and, if asked, the observed PID."""
+    if o is None:
+        return False
+    if not all(name == NATIVE and path and path.lower().endswith(NATIVE + ".exe") for _, name, path in o):
+        return False
+    if EXPECTED.get("path") and {path for _, _, path in o} != {EXPECTED["path"]}:
+        return False
+    return pid is None or {p for p, _, _ in o} == {pid}
+
+
+def article_compiles(exe):
+    """Both passes of the sealed article, as the program compiles it, in a scratch folder (read only on the source)."""
+    d = tempfile.mkdtemp(prefix="tex_artigo_v414_")
+    for name, dst in [("um_absoluto_pt.tex", "a.tex")] + [(f, f) for f in FIGS]:   # only bytes the v413 seal pins
+        b = pinned_bytes(name)
+        if b is None:
+            return False
+        with open(os.path.join(d, dst), "wb") as fh:
+            fh.write(b)
+    for _ in range(2):
+        cmd = tex_cmd("a.tex", exe)
+        if cmd is None or run_in_job(cmd, d, 180)[0] != 0:     # inside a job with the run's limits, as the run will compile it
+            return False
+    return os.path.exists(os.path.join(d, "a.pdf"))
+
+
+def tex_options(exe):
+    """The candidate's own offline options for MiKTeX, identified by the version output of this very executable (the absolute
+    path the gate compared); None when the engine cannot be identified (the preflight then fails, as the candidate does)."""
+    if not exe:
+        return None
+    try:
+        r = subprocess.run([exe, "--version"], capture_output=True, timeout=15)    # the program's own limit
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    out = (r.stdout + r.stderr).lower()
+    if r.returncode != 0 or not any(x in out for x in (b"miktex", b"tex live", b"pdftex")):
+        return None   # an engine that cannot be identified is refused
+    return ["--disable-installer", "--disable-write18"] if b"miktex" in out else []
+
+
+def tex_cmd(name, exe):
+    opts = tex_options(exe)
+    return None if opts is None else [exe] + opts + ["-interaction=nonstopmode", "-halt-on-error", name]
+
+
+def tex_works(exe):
+    b = pinned_bytes("um_absoluto_pt.tex")      # the preamble from the bytes the v413 seal pins
+    if b is None:
+        return False
+    head = b.decode("utf-8").replace("\r\n", "\n").split("\\begin{document}", 1)[0]
+    d = tempfile.mkdtemp(prefix="tex_v414_")
+    with open(os.path.join(d, "t.tex"), "w", encoding="utf-8") as f:
+        f.write(head + "\\begin{document}ok\\end{document}\n")
+    cmd = tex_cmd("t.tex", exe)
+    return cmd is not None and run_in_job(cmd, d, 180)[0] == 0
+
+
+def healthy():
+    try:
+        import urllib.request
+        with urllib.request.urlopen("http://127.0.0.1:8081/health", timeout=10) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def remaining(deadline, cap=120):
+    """Seconds left before the deadline (a monotonic clock), capped for one call; 0 when it has passed."""
+    return max(0, min(cap, int(deadline - time.monotonic())))
+
+
+def stop_task(deadline):
+    """The scheduled task must accept the stop and then read as not running, before the deadline; any failed reading is a refusal."""
+    if remaining(deadline) < 1:
+        return False
+    rc_task, _ = ps("Stop-ScheduledTask -TaskName '%s' -ErrorAction Stop" % TASK, remaining(deadline))
+    if rc_task != 0:
+        log("stop not sent: the scheduled task could not be stopped")
+        return False
+    for _ in range(12):
+        if remaining(deadline) < 1:
+            break
+        st = task_state(remaining(deadline))
+        if st is None:
+            log("stop not sent: the state of the scheduled task could not be read")
+            return False
+        if st in ("Ready", "Disabled"):     # stopped; 'Running' or 'Queued' keeps waiting
+            return True
+        time.sleep(min(5, max(0, deadline - time.monotonic())))
+    log("stop not sent: the scheduled task does not read as stopped")
+    return False
+
+
+def stop_server(require_pid=True, budget=900):
+    """True only when the port ends free and every PID that was stopped is gone. Only the identity observed by THIS
+    execution authorizes a stop (an earlier run's marker never does); the first stop also requires the observed PID.
+    require_pid=False is for a respawn during the run: the same executable observed at the start, any PID. A free port
+    needs no script; a failed reading, another identity or another PID is a refusal. Everything runs within a total budget
+    (each query is limited by what is left; the house script needs its 210 s before starting): past it, a refusal."""
+    deadline = time.monotonic() + budget
+    path, pid = EXPECTED.get("path"), EXPECTED.get("pid")
+    if not path or (require_pid and not pid):
+        log("stop not sent: no native identity was observed by this execution")
+        return False
+    if not stop_task(deadline):
+        return False
+    if remaining(deadline) < 1:
+        log("stop not sent: the time budget of the stop ran out")
+        return False
+    o = owners(remaining(deadline))   # ONE observation, after the task and right before the house script
+    if o is None:
+        log("stop not sent: the owner of port 8081 could not be read")
+        return False
+    if not o:
+        if time.monotonic() > deadline:
+            log("stop failed: the free port was read after the time budget of the stop")
+            return False
+        return True
+    if not native_identity(o, pid if require_pid else None):
+        log("stop not sent: the owner of port 8081 is not the native server observed by this execution")
+        return False
+    if deadline - time.monotonic() < 260:
+        log("stop not sent: no time left in the budget for the house script (180 s, its cleanup and the checks after it)")
+        return False
+    pending = "the house stop script, started at %s, without a confirmed end" % datetime.datetime.now().isoformat(timespec="seconds")
+    UNCONFIRMED_HELPERS.append(pending)     # registered before it starts: an interruption leaves it pending, and nothing is restored
+    rc_script, ended = run_stop_script()    # confined to its own job, no pipes, 180 s; a timeout ends the script's whole tree
+    if not ended:
+        log("stop failed: the end of the house stop script could not be confirmed")
+        return False
+    UNCONFIRMED_HELPERS.remove(pending)
+    if rc_script is None:
+        log("stop failed: the house stop script did not end in 180 s, or could not be confined to its job")
+        return False
+    log("stop script rc=%d" % rc_script)
+    time.sleep(min(5, max(0, deadline - time.monotonic())))
+    if remaining(deadline) < 1:
+        log("stop failed: the time budget of the stop ran out")
+        return False
+    alive = [p for p, _, _ in o if pid_alive(p, remaining(deadline), NATIVE, path) is not False]   # alive, or unreadable: never counted as gone
+    after = owners(remaining(deadline)) if remaining(deadline) >= 1 else None
+    if alive or after != [] or time.monotonic() > deadline:
+        log("stop failed: pid alive or unreadable %s ; port owners after %s ; past the budget: %s" % (alive, after, time.monotonic() > deadline))
+        return False
+    return True
+
+
+def start_server():
+    """Start the task, and start it again every 60 s while it does not read as running; True only when the port owner is the
+    executable to restore (one observation) and answers healthy, within 6 min."""
+    path = RESTORE.get("path")
+    sent = ps("Start-ScheduledTask -TaskName '%s' -ErrorAction Stop" % TASK)[0] == 0
+    for i in range(72):
+        o = owners()   # name and path in one observation
+        if path and o and all(n == NATIVE and p == path for _, n, p in o) and healthy():
+            return True
+        if i % 12 == 11 and (not sent or task_state() not in ("Running", "Queued")):
+            sent = ps("Start-ScheduledTask -TaskName '%s' -ErrorAction Stop" % TASK)[0] == 0
+        time.sleep(5)
+    return False
+
+
+def refuse(code, why):
+    log("REFUSED: " + why)
+    raise SystemExit(code)
+
+
+DETACH = True                              # the tests switch this off
+DETACH_ENV = "RODADA_V414_DESPRENDIDA"
+
+
+class _ArgParser(argparse.ArgumentParser):
+    """No abbreviation, no help and no printing: an argument that does not parse is an exception, never a line on a console."""
+
+    def error(self, message):
+        raise ValueError("arguments: %s" % message)
+
+
+def parse_args(argv):
+    ap = _ArgParser(allow_abbrev=False, add_help=False)
+    ap.add_argument("--revisao", required=True)
+    return ap.parse_args(argv)
+
+
+def relaunch_detached():
+    """Relaunch this launcher, with the same arguments, out of the calling session: its own hidden console (no window), its
+    own process group, broken away from the caller's job, stdin from nothing and its console output to a file next to the
+    log. The caller exits at once with 30 (not the run's code: that one is the detached launcher's, in its record and in the
+    run's stdout); a session that ends, or a background task that is stopped, no longer reaches the run. If the relaunch
+    cannot be made, nothing was started: 27."""
+    out = os.path.join(HERE, "rodada_v414_lancador_console_%s.txt" % datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
+    flags = 0x08000000 | 0x00000200 | 0x01000000       # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+    env = dict(os.environ)
+    env[DETACH_ENV] = "1"
+    try:                                   # the argument as the launcher reads it, made absolute in the caller's directory
+        args = ["--revisao", os.path.abspath(parse_args(sys.argv[1:]).revisao)]
+    except Exception as e:                 # (the detached launcher then runs in its own folder: nothing is looked up in the caller's)
+        log("the launcher's arguments do not parse (%r): nothing was started" % (e,), console=False)
+        return 27
+    try:
+        with open(out, "ab") as f:
+            p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
+                                 stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
+    except Exception as e:
+        log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
+        return 27
+    log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out),
+        console=False)                   # only the log file: the caller's inherited console is never written or flushed
+    return 30
+
+
+def main():
+    """Called from a session, the launcher relaunches itself detached and the caller returns 30 (above). In the detached
+    launcher: any exception that escapes (that is, in the gates before the marker; after it every step is guarded) is an
+    internal failure: code 21, with its line in the launcher's log and no run record. A refusal keeps its code."""
+    if DETACH and os.environ.get(DETACH_ENV) != "1":
+        return relaunch_detached()
+    console_utf8()
+    try:
+        return _main()
+    except SystemExit:
+        raise
+    except BaseException as e:
+        log("launcher failed before the run record: %r" % (e,))
+        return 21
+
+
+INPUTS_PROBE = ("import importlib.util, json, os, sys\n"
+                "sys.dont_write_bytecode = True\n"
+                "run = sys.argv[1]\n"
+                "os.chdir(run)\n"
+                "spec = importlib.util.spec_from_file_location('um_sonda_v414', os.path.join(run, 'um.py'))\n"
+                "M = importlib.util.module_from_spec(spec)\n"
+                "sys.modules['um_sonda_v414'] = M\n"
+                "spec.loader.exec_module(M)\n"
+                "r = M._v414_inputs_before()\n"
+                "print('SONDA ' + json.dumps({'n': r['n'], 'differs': r['differs']}))\n")
+
+
+def inputs_probe():
+    """The program's own check of every pinned input (the same function it runs right after the One), run in a separate
+    process on the copy in the run folder, before the server is touched: (n, differs), or None when it cannot be read."""
+    try:
+        d = tempfile.mkdtemp(prefix="sonda_v414_")
+        p = os.path.join(d, "sonda.py")
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(INPUTS_PROBE)
+        env = {k: v for k, v in os.environ.items() if not k.startswith("TGL_")}
+        env.update({"TGL_NO_NETWORK": "1", "TGL_VOID_NO_NETWORK": "1", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"})
+        r = subprocess.run([sys.executable, "-X", "utf8", p, RUN], cwd=RUN, env=env, capture_output=True, timeout=1800)
+        line = [x for x in r.stdout.decode("utf-8", "replace").splitlines() if x.startswith("SONDA ")]
+        if r.returncode != 0 or len(line) != 1:
+            return None
+        o = json.loads(line[0][6:])
+        return int(o["n"]), list(o["differs"])
+    except Exception:
+        return None
+
+
+def _main():
+    a = parse_args(sys.argv[1:])
+    if not take_lock():
+        refuse(24, "another launcher holds this run folder")
+    # every JSON is read once: its hash is the hash of the very bytes that were parsed
+    man_sha, man = load_json(os.path.join(HERE, "CANDIDATO_v414.json"))
+    data_sha, data = load_json(os.path.join(HERE, "MANIFESTO_DADO_DA_RODADA_v414.json"))
+    rev_sha, rev = load_json(a.revisao)
+    word0 = rev.get("palavra_do_autor") if isinstance(rev, dict) else None
+    for k_, v_ in (("manifesto_rev", rev.get("manifesto_rev") if isinstance(rev, dict) else None),
+                   ("parecer", rev.get("parecer") if isinstance(rev, dict) else None),
+                   ("palavra_do_autor.recibo", word0.get("recibo") if isinstance(word0, dict) else None)):
+        if not (isinstance(v_, str) and os.path.isabs(v_)):
+            refuse(6, "the request's path %s is not absolute (%r): every path in the request must be absolute" % (k_, v_))
+    s = sha(CAND)
+    if not (rev.get("aprovado") is True and rev.get("candidato_sha256") == s == man["sha256"]):
+        refuse(6, "no approval pinned to this candidate")
+    # the frozen review manifest, pinned by the approval, must still pin this candidate and every file of the launch chain
+    mp = rev.get("manifesto_rev") or ""
+    mrev_sha, mrev = load_json(mp) if os.path.isfile(mp) else (None, {})
+    if mrev_sha is None or mrev_sha != rev.get("manifesto_rev_sha256"):
+        mrev = {}
+    pinned = mrev.get("arquivos") or {}
+    now = {"CANDIDATO_v414.json": man_sha, "MANIFESTO_DADO_DA_RODADA_v414.json": data_sha,
+           "rodada_v414.py": sha(os.path.join(HERE, "rodada_v414.py")),
+           "conferir_pos_rodada_v414.py": sha(os.path.join(HERE, "conferir_pos_rodada_v414.py"))}
+    page_sha = [sha(p) for p in PAGE]
+    page_frozen = [pinned.get("o_que_fica_claro_v414\\" + os.path.basename(p)) for p in PAGE]
+    if mrev.get("candidato_sha256") != s or any(pinned.get(n) != now[n] for n in CHAIN) or page_frozen != page_sha:
+        refuse(6, "the frozen review manifest is not pinned by the approval, or the candidate, the launch chain or the page changed after the review")
+    # the approval itself: the third party's own parecer for that frozen revision, read once, pinned by hash
+    pp = rev.get("parecer") or ""
+    par = rd(pp) if os.path.isfile(pp) else b""
+    par_lines = par.decode("utf-8", "replace").splitlines()[:2]
+    rev_dir = os.path.basename(os.path.dirname(mp)) if mp else ""
+    if not (par and hashlib.sha256(par).hexdigest() == rev.get("parecer_sha256")
+            and len(par_lines) == 2 and par_lines[0].strip() in ("VEREDITO: APROVADO", "VEREDITO: APROVADO_COM_RESSALVAS")
+            and par_lines[1].strip() == "CANDIDATO: %s" % s
+            and os.path.basename(pp) == "PARECER_CODEX_%s.md" % rev_dir and os.path.basename(mp) == "MANIFESTO_%s.json" % rev_dir
+            and os.path.getmtime(pp) > os.path.getmtime(mp)):
+        refuse(6, "the approval is not bound to the third party's approving parecer of the frozen revision")
+    # the v413 seal whose pins the TeX probe uses: the one the frozen review manifest pins, read once where it is used
+    SEAL.update({"sha256": mrev.get("selo_v413_sha256"), "base": man.get("base_sha256")})
+    if not (isinstance(SEAL["sha256"], str) and len(SEAL["sha256"]) == 64 and SEAL["base"]):
+        refuse(6, "the frozen review manifest does not pin the v413 seal")
+    # the author's word: his own bytes in the fixed form «10: concordo», and a receipt that says so, pinned by hash
+    word = rev.get("palavra_do_autor") or {}
+    rp = word.get("recibo") or ""
+    rp_sha, receipt = load_json(rp) if os.path.isfile(rp) else (None, {})
+    if rp_sha is None or rp_sha != word.get("recibo_sha256"):
+        receipt = {}
+    fala_p = receipt.get("fala") or ""
+    if receipt and not (isinstance(fala_p, str) and os.path.isabs(fala_p)):
+        refuse(6, "the receipt's path fala is not absolute (%r): every path in the receipt must be absolute" % (fala_p,))
+    fala = rd(fala_p) if os.path.isfile(fala_p) else b""
+    fixed_form = fala.strip(b"\r\n") == "10: concordo".encode("utf-8")   # the exact bytes; only line ends around it are admitted
+    if not (fixed_form and receipt.get("pergunta") == 10 and receipt.get("decisao") == "CONCORDA" and receipt.get("candidato_sha256") == s
+            and receipt.get("pagina_sha256") == page_sha and hashlib.sha256(fala).hexdigest() == receipt.get("fala_sha256")):
+        refuse(6, "the author's answer to question 10 is not exactly «10: concordo», or its receipt is not pinned to this candidate and this page")
+    pk = os.path.join(RUN, "tgl_kernel", ".lake", "packages")
+    need = ("mathlib", "plausible", "LeanSearchClient", "importGraph", "proofwidgets", "aesop", "Qq", "batteries", "Cli")
+    lake_sha, lake = load_json(LAKE_MANIFEST)
+    if lake_sha != man.get("lake_manifest_sha256"):
+        refuse(7, "the Lean manifest used to check the packages is not the one the candidate embeds")
+    revs = {p["name"]: p["rev"] for p in lake["packages"]}
+    def head(n):
+        g = os.path.join(pk, n, ".git")
+        try:
+            h = open(os.path.join(g, "HEAD"), encoding="ascii").read().strip()
+            if h.startswith("ref: "):   # a symbolic head is resolved, loose or packed
+                ref = h[5:]
+                if os.path.isfile(os.path.join(g, *ref.split("/"))):
+                    return open(os.path.join(g, *ref.split("/")), encoding="ascii").read().strip()
+                for ln in open(os.path.join(g, "packed-refs"), encoding="ascii"):
+                    if ln.strip().endswith(" " + ref):
+                        return ln.split()[0]
+                return None
+            return h
+        except OSError:
+            return None
+    lib = os.path.join(pk, "mathlib", ".lake", "build", "lib", "lean")
+    olean = os.path.join(lib, "Mathlib.olean")
+    built = os.path.isfile(olean) and os.path.getsize(olean) > 64 * 1024 and sum(
+        1 for _dp, _dn, fn in os.walk(os.path.join(lib, "Mathlib")) for f in fn if f.endswith(".olean")) >= 1000
+    if sorted(revs) != sorted(need) or any(head(n) != revs[n] for n in need) or not built:
+        refuse(7, "the Lean packages in the run folder are not the pinned revisions, or the library is not built (the build would try to fetch)")
+    if not data.get("pronto") or not data.get("ao_lado"):
+        refuse(7, "run folder not ready")
+    if os.path.exists(os.path.join(RUN, "um_absoluto_selo.json")) or os.path.exists(os.path.join(RUN, "tgl_kernel", ".lake", "build")):
+        refuse(8, "the run folder is not empty of a previous run")
+    for root, rows in ((os.path.join(RUN, "cache"), data["arquivos"]), (RUN, data["ao_lado"])):
+        for r in rows:
+            p = os.path.join(root, *r["rel"].split("/"))
+            if not os.path.exists(p) or os.path.getsize(p) != r["bytes"] or sha(p) != r["sha256"]:
+                refuse(9, "external input changed: " + r["rel"])
+    # python.exe and pythonw.exe; a process whose command line cannot be read counts as a failed reading, never as «not um.py»
+    rc, n = ps("$ErrorActionPreference = 'Stop'; try { $p = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in @('python.exe', 'pythonw.exe') }); "
+               "'#' + @($p | Where-Object { $_.CommandLine -match '(^|[\\\\/ \"])u[m]\\.py(\"| |$)' }).Count + '/' + "
+               "@($p | Where-Object { $null -eq $_.CommandLine }).Count } catch { 'ERRO'; exit 1 }")
+    if rc != 0 or n != "#0/0":
+        refuse(10, "another um.py may be running, or a python command line cannot be read (%r)" % n)
+    # the program's own check of all its pinned inputs, on the copy in the run folder, before anything is touched
+    shutil.copyfile(CAND, os.path.join(RUN, "um.py"))
+    if sha(os.path.join(RUN, "um.py")) != s:
+        refuse(9, "the copy of the candidate in the run folder differs")
+    want_n = len(data["arquivos"]) + len(data["ao_lado"]) + len(data.get("casa") or [])
+    probe = inputs_probe()
+    if probe is None or probe[1] or probe[0] < want_n:
+        refuse(9, "the program's own check of its pinned inputs does not pass: %r" % (probe if probe is None else (probe[0], probe[1][:10]),))
+    tx = trusted_exe("pdflatex")
+    if not tx:
+        refuse(11, "pdflatex absent from the absolute PATH directories")
+    ce = candidate_tex_exe()
+    if ce is None or os.path.normcase(ce) != os.path.normcase(tx):
+        refuse(11, "the program's own lookup would pick %r, not the pdflatex the preflight checks (%r)" % (ce, tx))
+    if not tex_works(tx) or not article_compiles(tx):     # the very path compared above, in the identification and the three passes
+        refuse(11, "pdflatex does not compile the article inside a job with the run's limits (preamble, then both passes of the sealed article)")
+    if run_in_job([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"], HERE, 300)[0] != 0:
+        refuse(12, "this python does not see the GPU (probed inside a job with the run's limits)")
+    st = task_state()
+    lis, n_srv = listening(), servers()
+    if st is None or lis is None or n_srv is None:
+        refuse(13, "server state unreadable")
+    _o = owners()                 # ONE observation validates and fixes the identity of THIS execution
+    if _o is None or not native_identity(_o) or len({p for p, _, _ in _o}) > 1:
+        refuse(13, "port 8081 is unreadable, or held by a process that is not the native server")
+    if _o:
+        EXPECTED.update({"path": _o[0][2], "pid": _o[0][0]})
+    if os.path.exists(MARK):
+        try:
+            MARKED.update(load_json(MARK)[1])
+        except Exception as e:
+            refuse(14, "an earlier run's marker exists but cannot be read (%r); nothing was touched" % (e,))
+    RESTORE["path"] = EXPECTED.get("path") or MARKED.get("executavel")   # the marker only says what to restore
+    on_now = bool(lis or n_srv or st in ("Running", "Queued"))
+    if on_now and not (EXPECTED.get("path") and EXPECTED.get("pid")):
+        refuse(14, "the native server is on, but this execution could not observe its identity at the port (a marker never authorizes a stop)")
+    was_on = on_now or bool(MARKED.get("restaurar"))
+    if was_on and not RESTORE.get("path"):
+        refuse(14, "the native server must be restored, but its executable is known neither by the port nor by the marker")
+    if was_on and st in ("ABSENT", "Disabled"):
+        refuse(14, "server on, and the task could not restart it")
+
+    run_id = uuid.uuid4().hex     # binds this run's record, its stdout and the launcher's line (the checker selects by it)
+    rec = {"rodada_id": run_id, "inicio": datetime.datetime.now().isoformat(timespec="seconds"), "candidato_sha256": s,
+           "python": sys.executable, "servidor_estava_ligado": was_on, "servidor_ligado_agora": on_now, "revisao_sha256": rev_sha,
+           "selo_v413_sha256": SEAL.get("sha256")}
+    rec_p = os.path.join(HERE, "RODADA_v414_%s.json" % run_id)
+    try:    # atomic: a failed write keeps an earlier marker intact, and nothing has been touched yet
+        write_json_atomic(MARK, {"quando": rec["inicio"], "restaurar": was_on, "pid_lancador": os.getpid(), "executavel": RESTORE.get("path"),
+                                 "para_religar": "Start-ScheduledTask -TaskName '%s'" % TASK})
+    except Exception as e:
+        refuse(25, "the marker could not be written (%r); nothing was touched" % (e,))
+    proc, job, out, times, watcher, restore_failed = None, None, None, None, None, False
+    done = threading.Event()
+    fatal = {"failed": False, "why": []}
+    desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+    state = {"eof": False, "eof_at": None, "closing": False}
+    ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
+    adm = threading.Lock()          # short: the closing mark, an end request and the admission of a restop are decided under it
+    ctrl = {"end_req": None, "end_next": 0.0, "ended": False, "stall": False}
+    internal, refused = [], None
+    stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
+
+    def terminal(why):
+        fatal["failed"] = True
+        fatal["why"].append(why)
+
+    def request_end(why):
+        """Ask the controller to end the run's job (the controller is the only one that ends it); the first reason stays."""
+        with adm:
+            if ctrl["end_req"] is None:
+                ctrl["end_req"] = why
+
+    ceil = {"t0": None, "marked": False}
+
+    forced = []     # every forced end of the tree, with its reason and whether it was confirmed (the checker requires none)
+    rec["encerramentos_forcados"] = forced
+
+    def end_run(why):
+        """End this run's whole process tree through its job object: TerminateJobObject; if the end is not confirmed in 60 s,
+        the program's own handle and the job again, for another 60 s. True only when the job reads zero live processes and
+        the program has exited. Never raises; every call is recorded; a failure is terminal (code 19)."""
+        gone = False
+        try:
+            log(why + ": ending this run's whole process tree through its job object")
+            for attempt in range(2):
+                sent = job_terminate(job)
+                if attempt == 1:
+                    try:
+                        proc.kill()      # TerminateProcess through this launcher's own handle on its own child
+                    except BaseException:
+                        pass
+                for _ in range(60):
+                    if job_active(job) == 0 and proc.poll() is not None:
+                        gone = True
+                        break
+                    time.sleep(1)
+                log("job terminate sent: %s ; attempt %d ; whole tree confirmed ended: %s" % (sent, attempt + 1, gone))
+                if gone:
+                    break
+        except BaseException as e:
+            gone = False
+            try:
+                log("end_run: %r" % (e,))
+            except BaseException:
+                pass
+        forced.append({"motivo": why, "confirmado": gone})
+        if not gone:
+            terminal("the run's process tree could not be confirmed ended (%s)" % why)
+        return gone
+
+    try:
+        if on_now:
+            log("stopping the native model server")
+            if not stop_server(require_pid=True):
+                refuse(15, "the native server could not be stopped by the identity observed in this execution")
+        if listening() is not False or servers() != 0:
+            refuse(15, "the server did not stop; nothing is swept by name")
+        try:
+            nv = trusted_exe("nvidia-smi")
+            if nv is None:
+                raise OSError("nvidia-smi absent from the absolute PATH directories")
+            q = subprocess.run([nv, "--query-gpu=memory.free", "--format=csv,noheader,nounits"], capture_output=True, timeout=60)
+            if q.returncode != 0:
+                raise OSError("nvidia-smi returned %d" % q.returncode)
+            free = int(q.stdout.decode().strip().split("\n")[0])
+        except Exception as e:
+            refuse(16, "the free VRAM could not be read (%r)" % (e,))
+        rec["vram_livre_mib"] = free
+        if free < MIN_FREE_VRAM_MIB:
+            refuse(16, "only %d MiB of VRAM free" % free)
+        shutil.copyfile(CAND, os.path.join(RUN, "um.py"))
+        if sha(os.path.join(RUN, "um.py")) != s:
+            refuse(17, "copy differs")
+        env = run_env()                 # the run reads what the trace read, offline
+        job = job_create()
+        if job is None:
+            refuse(20, "the job object for the run's process tree could not be created")
+        times_p = os.path.join(HERE, "rodada_v414_stdout_tempos.jsonl")
+        for p_old in (stdout_p, times_p):          # the output of an earlier attempt is put aside, never truncated
+            if os.path.exists(p_old):
+                os.rename(p_old, "%s.anterior_%s" % (p_old, run_id))
+        out = open(stdout_p, "wb")
+        times = open(times_p, "w", encoding="utf-8")
+        times.write(json.dumps({"inicio": True, "rodada_id": run_id, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+        proc = subprocess.Popen([sys.executable, "um.py"], cwd=RUN, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT)
+        rec["pid"] = proc.pid
+        if not job_assign(job, proc):
+            proc.kill()   # it is still waiting for the One: nothing of the rite ran; ended through its own handle
+            refuse(20, "the run's process could not be placed in the job object; it was ended before the One")
+        t0 = time.monotonic()           # the run's clock starts before the One is released
+        ceil["t0"] = t0
+        proc.stdin.write(b"1\n")        # the One, only after the program is inside the job
+        proc.stdin.close()
+        log("run %s started pid=%d candidate=%s free=%d MiB" % (run_id, proc.pid, s[:16], free))
+        last = {"t": t0}
+
+        def watch():
+            """Every 60 s (plus the time of its queries), while the output lasts and no end was asked: a conclusive reading of
+            the port (three attempts, 5 s apart). The watch decides nothing about the output or the clock: an unreadable port,
+            an exception or a refused restop are terminal (19), and it asks the controller to end the job. A server that came
+            back is stopped again only if that stop is admitted, under the server control and the short admission lock: never
+            after the closing began, never once an end was asked or the output ended, never past the ceiling on the watch's
+            own clock (the verdict on the ceiling is the controller's)."""
+            while not done.wait(60):
+                try:
+                    if ctrl["end_req"] is not None or state["eof"]:
+                        continue            # the run is being ended, or its output is over: no query of the port, no stop
+                    lis_ = None
+                    for _ in range(3):
+                        lis_ = listening()
+                        if lis_ is not None:
+                            break
+                        time.sleep(5)
+                    if done.is_set():
+                        return
+                    if lis_ is None:
+                        terminal("port 8081 unreadable three times during the run")
+                        request_end("port unreadable during the run")
+                    elif lis_:
+                        stopped = True
+                        with ctl:
+                            with adm:
+                                if state["closing"]:
+                                    return
+                                admit = ctrl["end_req"] is None and not state["eof"] and time.monotonic() - t0 <= CEILING_S
+                                log("the server came back during the run: stopping it again (same executable, new pid)" if admit else
+                                    "the server came back, but no stop is admitted: an end was asked, the output is over, or the ceiling passed")
+                            if admit:
+                                stopped = stop_server(require_pid=False, budget=600)   # without the observed identity: a refusal
+                        if not stopped:
+                            terminal("restop refused")
+                            request_end("restop refused")
+                except BaseException as e:
+                    terminal("watch failed: %r" % (e,))
+                    request_end("watch failed")
+
+        def serve_end():
+            """The controller is the only one that ends the job: an end that was asked is carried out; one that is not
+            confirmed is tried again END_RETRY_S later (every try is recorded)."""
+            if ctrl["end_req"] is not None and not ctrl["ended"] and time.monotonic() >= ctrl["end_next"]:
+                if end_run(ctrl["end_req"]):
+                    ctrl["ended"] = True
+                else:
+                    ctrl["end_next"] = time.monotonic() + END_RETRY_S
+
+        def stalled(now_):
+            if not ctrl["stall"] and now_ - last["t"] > STALL_S:
+                ctrl["stall"] = True
+                terminal("no new line of output for %d s" % STALL_S)   # a failure even if the program had exited 0
+                request_end("no new line of output for %d s" % STALL_S)
+
+        watcher = threading.Thread(target=watch, daemon=True)
+        watcher.start()
+        # The controller: it polls the program's pipe without blocking, reads only the bytes already there, and decides in
+        # this one thread the end of the output, the ceiling, the stall and held output. Every "not ended" it acts on was
+        # observed by a poll begun after its clock reading, so no decision contradicts an end already returned.
+        hp = pipe_handle(proc.stdout)
+        h, i, last_byte, pend = hashlib.sha256(), 0, b"\n", b""
+        gone_at = held_since = empty_bytes = None
+        n_job, next_job_read, abandoned = None, 0.0, False
+        try:
+            while True:
+                now = time.monotonic()
+                pk = pipe_peek(hp)                      # begun after `now`
+                avail, broken = (0, False) if pk is None else pk
+                if pk is None:
+                    terminal("the program's output pipe could not be read")
+                    request_end("the program's output pipe could not be read")
+                    abandoned = True
+                elif not ceil["marked"] and now - t0 > CEILING_S:
+                    ceil["marked"] = True
+                    terminal("the %d s ceiling was reached before a poll observed the end of the output" % CEILING_S)
+                    if not broken:
+                        request_end("the %d s ceiling was reached" % CEILING_S)
+                if avail:
+                    data = pipe_read(proc.stdout, min(avail, 1 << 16))
+                    if empty_bytes is not None:
+                        empty_bytes += len(data)
+                    parts = (pend + data).split(b"\n")
+                    pend = parts.pop()
+                    for body in parts:
+                        line = body + b"\n"
+                        i += 1
+                        last["t"] = time.monotonic()
+                        out.write(line)
+                        out.flush()
+                        h.update(line)
+                        last_byte = b"\n"
+                        times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(line)}) + "\n")
+                        times.flush()
+                elif broken:
+                    state["eof_at"], state["eof"] = now, True     # the end of the output, observed by the poll begun at `now`
+                    break
+                if not abandoned:
+                    stalled(now)
+                    if proc.poll() is not None:
+                        if gone_at is None:
+                            gone_at = now
+                        if now >= next_job_read:
+                            n_job, next_job_read = job_active(job), now + 1
+                        if n_job == 0:                  # nothing of the job alive, and the write end of the output still open
+                            if empty_bytes is None:
+                                empty_bytes = 0
+                            if held_since is None and not avail:
+                                held_since = now        # drained and still open: from here every byte comes from outside the job
+                            if (held_since is not None and now - held_since > HELD_OUTSIDE_QUIET_S) or empty_bytes > HELD_OUTSIDE_BYTES:
+                                terminal("the program exited and its job is empty, but the write end of its output stayed open "
+                                         "(%d bytes arrived after the job was empty): held outside its job (residue b); the output "
+                                         "is no longer read" % empty_bytes)
+                                abandoned = True
+                        elif now - gone_at > PARENT_GRACE_S and ctrl["end_req"] is None:
+                            desc["left"] = n_job if n_job is not None else "ilegivel"
+                            request_end("the program exited and its output is still held (%r live in the job)" % (n_job,))
+                serve_end()
+                if abandoned:
+                    break
+                if not avail:
+                    time.sleep(POLL_S)
+        finally:
+            if pend:                                # the last output did not end a line: written however the loop ends
+                i += 1
+                out.write(pend)
+                out.flush()
+                h.update(pend)
+                last_byte = pend[-1:]
+                times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(pend)}) + "\n")
+                times.flush()
+                pend = b""
+        while not abandoned and proc.poll() is None:   # the output is over; the program itself must end too
+            stalled(time.monotonic())
+            serve_end()
+            time.sleep(POLL_S)
+        code = proc.wait() if proc.poll() is not None else None
+        if code is None:
+            terminal("the program could not be confirmed ended")
+            code = -1
+        left = job_active(job)
+        for _ in range(10):       # read again for up to 10 s: an unreadable count, or a console host that ends just after the program
+            if left == 0:
+                break
+            time.sleep(1)
+            left = job_active(job)
+        rec["processos_vivos_no_job_ao_fim_do_programa"] = left
+        if left is None:          # an unreadable job: end the tree; only a confirmed end lets the run go on
+            end_run("the program ended and its job could not be read")
+        elif left > 0:            # descendants alive after the program ended: a failure of the run (23), ended through the job
+            desc["left"] = left
+            end_run("the program ended leaving %d live process(es) in its job" % left)
+        if last_byte != b"\n":    # the program's last output did not end a line: RITO_RC goes on a line of its own
+            out.write(b"\n")
+        out.write(("RITO_RC=%d\n" % code).encode())
+        out.close()
+        times.write(json.dumps({"fim": True, "linhas": i, "sha256_antes_do_trailer": h.hexdigest(),
+                                "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat()}) + "\n")
+        times.close()
+        rec.update({"rc": code, "segundos": round(time.monotonic() - t0), "linhas": i})
+        log("run ended rc=%d in %d s" % (code, rec["segundos"]))
+    except SystemExit as e:     # a refusal after the marker keeps its code, unless something terminal or internal happened
+        refused = e.code if isinstance(e.code, int) else None
+        if refused is None:
+            internal.append("refusal without an integer code: %r" % (e.code,))
+    except BaseException as e:
+        internal.append("launcher body: %r" % (e,))
+        log("launcher body failed: %r" % (e,))
+
+    # closing: every step guarded; the effective code is decided once, after all of them, and success is written last
+    with adm:                      # under the lock where a restop is admitted: from here none is
+        state["closing"] = True
+    log("closing: from here no stop of the server is admitted")
+    done.set()
+    got_ctl = False
+    try:
+        got_ctl = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
+        if got_ctl:
+            ctl.release()
+        else:
+            terminal("the watch still held the control of the server 1200 s after the run's end")
+    except BaseException as e:
+        internal.append("server control: %r" % (e,))
+    watch_alive = False
+    try:
+        if watcher is not None:
+            watcher.join(900)   # every step of the watch is time-bounded
+            watch_alive = watcher.is_alive()
+            if watch_alive:
+                terminal("the watch did not end within 900 s of the run's end")
+    except BaseException as e:
+        internal.append("watch join: %r" % (e,))
+    try:
+        if proc is not None and (proc.poll() is None or job_active(job) != 0):
+            end_run("the run is being closed")
+    except BaseException as e:
+        terminal("closing the run tree failed: %r" % (e,))
+    for fh in (out, times):
+        try:
+            if fh is not None and not fh.closed:
+                fh.close()
+        except BaseException as e:
+            internal.append("closing a file: %r" % (e,))
+    try:
+        if job is not None and watch_alive:
+            internal.append("the job handle was kept open: the watch is still alive (it closes when this launcher exits)")
+        elif job is not None and not job_close(job):
+            internal.append("the job handle could not be closed")
+    except BaseException as e:
+        internal.append("job close: %r" % (e,))
+    if UNCONFIRMED_HELPERS:
+        terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
+    if was_on:
+        if not got_ctl or UNCONFIRMED_HELPERS:   # something could still stop the server: it is not restarted under it
+            ok = False
+            log("restore not attempted: the watch or a stop helper could still stop the server")
+        else:
+            try:
+                ok = start_server()
+            except BaseException as e:
+                ok = False
+                log("restore failed: %r" % (e,))
+        restore_failed = not ok
+        rec["servidor_religado"] = ok
+        log("server restarted: %s" % ok)
+    try:
+        if os.path.exists(MARK) and not restore_failed:
+            os.remove(MARK)
+    except BaseException as e:
+        internal.append("marker: %r" % (e,))
+    log("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
+    if LOG_FAILED:
+        internal.append("log lines not written: %d" % len(LOG_FAILED))
+    # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+    # else the refusal, else the program's code; 22 (below) only replaces a 0
+    prog = rec.get("rc", 1)
+    prog_exit = prog if (type(prog) is int and 0 <= prog <= 255) else 26   # e.g. a Windows status 0xC0000005: 26, the original stays in rc
+    final = (19 if fatal["failed"] else 18 if restore_failed else 21 if internal
+             else 23 if (desc["left"] or (forced and refused is None))
+             else refused if refused is not None else prog_exit)
+    if type(final) is not int or not 0 <= final <= 255:
+        final = 21
+    rec.update({"rc_final_do_lancador": final, "falha_terminal": fatal["why"], "falha_interna": internal, "recusa": refused,
+                "descendentes_vivos_depois_do_programa": desc["left"], "fim": datetime.datetime.now().isoformat(timespec="seconds")})
+    started = proc is not None   # the program was created: its stdout file must exist and must take the launcher's line
+
+    def append_line(code):
+        """Append the launcher's line to the run's stdout, flushed to disk, and confirm it by reading the file back; True
+        with the sha256 of the stdout without that line, or False."""
+        line = ("LANCADOR_RC=%d RODADA_ID=%s\n" % (code, run_id)).encode()
+        try:
+            if not os.path.isfile(stdout_p):
+                raise OSError("the run's stdout file is missing")
+            with open(stdout_p, "rb") as f:          # only the last byte decides the line end (a log can be large)
+                f.seek(0, 2)
+                size0 = f.tell()
+                if size0:
+                    f.seek(-1, 2)
+                last0 = f.read(1) if size0 else b""
+            lead = b"" if (not size0 or last0 == b"\n") else b"\n"     # a partial last line of the program is closed first
+            with open(stdout_p, "ab") as f:
+                f.write(lead + line)
+                f.flush()
+                os.fsync(f.fileno())
+            with open(stdout_p, "rb") as f:          # read back only the tail: the line, and the byte before it
+                f.seek(0, 2)
+                size = f.tell()
+                f.seek(max(0, size - len(line) - 1))
+                tail = f.read()
+            if not (tail.endswith(line) and (size == len(line) or tail[:-len(line)][-1:] == b"\n")):
+                raise OSError("the launcher's line is not the last whole line read back")
+            h_ = hashlib.sha256()
+            with open(stdout_p, "rb") as f:          # the stdout without the launcher's line, streamed
+                left_ = size - len(line)
+                while left_ > 0:
+                    ch = f.read(min(1 << 22, left_))
+                    if not ch:
+                        raise OSError("the stdout ended before its expected size")
+                    h_.update(ch)
+                    left_ -= len(ch)
+            rec["stdout_sha256_sem_linha_do_lancador"] = h_.hexdigest()
+            return True
+        except BaseException as e:
+            log("the launcher line could not be written and confirmed: %r" % (e,))
+            return False
+
+    # the log first, confirmed; the record that lets the checker accept a success only after it
+    if started and not append_line(final):
+        rec.pop("stdout_sha256_sem_linha_do_lancador", None)
+        if final == 0:
+            final = 22
+            append_line(final)      # a correction line, so that the last line does not say 0; it may fail too (declared)
+        rec["rc_final_do_lancador"] = final
+    try:
+        write_json_atomic(rec_p, rec)
+    except BaseException as e:
+        log("the run record could not be written: %r" % (e,))
+        if final == 0:
+            final = 22
+            if started:
+                append_line(final)  # the record is absent and the last line now says 22 (if the file still takes a line)
+    try:
+        print("launcher exit code %d (run %s)" % (final, run_id), flush=True)   # console only: nothing is written after the record
+    except BaseException:
+        pass
+    return final
+
+
+if __name__ == "__main__":
+    # the code already decided (and, after the run, already in the record and in the log) is the process's exit code: the
+    # interpreter's own finalization (a console that fails to flush gives 120) never replaces it
+    try:
+        _code = main()
+    except SystemExit as _e:
+        _code = _e.code
+    except BaseException:
+        _code = 21
+    if os.environ.get(DETACH_ENV) == "1":      # the detached launcher writes its console to a file; the caller never flushes its own
+        for _s in (sys.stdout, sys.stderr):
+            try:
+                _s.flush()
+            except BaseException:
+                pass
+    os._exit(_code if type(_code) is int and 0 <= _code <= 255 else 21)

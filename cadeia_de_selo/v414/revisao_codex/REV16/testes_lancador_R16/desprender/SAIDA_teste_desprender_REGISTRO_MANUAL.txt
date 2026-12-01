@@ -1,0 +1,10 @@
+REGISTRO MANUAL (gerência c1, 23/11/2026, por volta das 08:00): o teste do desprendimento contra o encerramento da tarefa que chama.
+O encerramento foi feito pela ferramenta da sessão (TaskStop), por isso o teste não se repete por script; este arquivo registra o que foi feito e medido.
+
+1. pai.py como tarefa de segundo plano da sessão: criou um filho desprendido (CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB)
+   e um filho comum, e ficou vivo esperando. PIDs 69156 (desprendido) e 53584 (comum). TaskStop na tarefa.
+   Consulta logo depois (Get-Process por Id): 69156 -> 0, 53584 -> 0. Os dois morreram: com o pai vivo, o encerramento alcança a árvore pelo pai.
+2. pai2.py como tarefa: criou os dois filhos e saiu na hora (os filhos ficaram órfãos); segura.py manteve a tarefa viva. PIDs 69476 (desprendido)
+   e 29544 (comum). TaskStop na tarefa. Consulta logo depois: 69476 -> 1, 29544 -> 1. Os dois completaram os 40 s e gravaram sobreviveu_*.txt ("sim").
+Leitura: o que protege a rodada do encerramento da tarefa é o chamador sair na hora (o lançador desprendido fica órfão); a saída do job da sessão
+(breakaway) protege também do fechamento do job da sessão, que não foi provocado neste teste. O lançador R16 faz as duas coisas (relaunch_detached).

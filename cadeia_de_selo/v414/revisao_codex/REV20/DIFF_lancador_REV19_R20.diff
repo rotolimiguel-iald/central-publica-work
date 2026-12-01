@@ -1,0 +1,192 @@
+--- REV19
++++ R20
+@@ -87,7 +87,8 @@
+ def candidate_tex_exe():
+     """The pdflatex the program will pick: its own lookup (shutil.which, in its own process), run by this Python in the run
+     folder with the run's environment (isolated from the folder's modules). The absolute path, or None when unreadable."""
+-    code = "import os, shutil, sys\ne = shutil.which('pdflatex')\nsys.stdout.write(os.path.abspath(e) if e else '')\n"
++    code = ("import os, shutil, sys\ne = shutil.which('pdflatex')\n"
++            "sys.stdout.buffer.write((os.path.abspath(e) if e else '').encode('utf-8'))\n")   # -I ignores PYTHONIOENCODING
+     try:
+         r = subprocess.run([sys.executable, "-I", "-c", code], cwd=RUN, env=run_env(), capture_output=True, timeout=30)
+     except (subprocess.TimeoutExpired, OSError):
+@@ -451,7 +452,7 @@
+     return pid is None or {p for p, _, _ in o} == {pid}
+ 
+ 
+-def article_compiles():
++def article_compiles(exe):
+     """Both passes of the sealed article, as the program compiles it, in a scratch folder (read only on the source)."""
+     d = tempfile.mkdtemp(prefix="tex_artigo_v414_")
+     for name, dst in [("um_absoluto_pt.tex", "a.tex")] + [(f, f) for f in FIGS]:   # only bytes the v413 seal pins
+@@ -461,17 +462,16 @@
+         with open(os.path.join(d, dst), "wb") as fh:
+             fh.write(b)
+     for _ in range(2):
+-        cmd = tex_cmd("a.tex")
++        cmd = tex_cmd("a.tex", exe)
+         if cmd is None or run_in_job(cmd, d, 180)[0] != 0:     # inside a job with the run's limits, as the run will compile it
+             return False
+     return os.path.exists(os.path.join(d, "a.pdf"))
+ 
+ 
+-def tex_options():
+-    """The candidate's own offline options for MiKTeX, identified by the engine's version output; None when the engine
+-    cannot be identified (the preflight then fails, as the candidate does offline)."""
+-    exe = trusted_exe("pdflatex")
+-    if exe is None:
++def tex_options(exe):
++    """The candidate's own offline options for MiKTeX, identified by the version output of this very executable (the absolute
++    path the gate compared); None when the engine cannot be identified (the preflight then fails, as the candidate does)."""
++    if not exe:
+         return None
+     try:
+         r = subprocess.run([exe, "--version"], capture_output=True, timeout=15)    # the program's own limit
+@@ -483,12 +483,12 @@
+     return ["--disable-installer", "--disable-write18"] if b"miktex" in out else []
+ 
+ 
+-def tex_cmd(name):
+-    exe, opts = trusted_exe("pdflatex"), tex_options()
+-    return None if exe is None or opts is None else [exe] + opts + ["-interaction=nonstopmode", "-halt-on-error", name]
+-
+-
+-def tex_works():
++def tex_cmd(name, exe):
++    opts = tex_options(exe)
++    return None if opts is None else [exe] + opts + ["-interaction=nonstopmode", "-halt-on-error", name]
++
++
++def tex_works(exe):
+     b = pinned_bytes("um_absoluto_pt.tex")      # the preamble from the bytes the v413 seal pins
+     if b is None:
+         return False
+@@ -496,7 +496,7 @@
+     d = tempfile.mkdtemp(prefix="tex_v414_")
+     with open(os.path.join(d, "t.tex"), "w", encoding="utf-8") as f:
+         f.write(head + "\\begin{document}ok\\end{document}\n")
+-    cmd = tex_cmd("t.tex")
++    cmd = tex_cmd("t.tex", exe)
+     return cmd is not None and run_in_job(cmd, d, 180)[0] == 0
+ 
+ 
+@@ -614,6 +614,19 @@
+ DETACH_ENV = "RODADA_V414_DESPRENDIDA"
+ 
+ 
++class _ArgParser(argparse.ArgumentParser):
++    """No abbreviation, no help and no printing: an argument that does not parse is an exception, never a line on a console."""
++
++    def error(self, message):
++        raise ValueError("arguments: %s" % message)
++
++
++def parse_args(argv):
++    ap = _ArgParser(allow_abbrev=False, add_help=False)
++    ap.add_argument("--revisao", required=True)
++    return ap.parse_args(argv)
++
++
+ def relaunch_detached():
+     """Relaunch this launcher, with the same arguments, out of the calling session: its own hidden console (no window), its
+     own process group, broken away from the caller's job, stdin from nothing and its console output to a file next to the
+@@ -624,13 +637,11 @@
+     flags = 0x08000000 | 0x00000200 | 0x01000000       # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
+     env = dict(os.environ)
+     env[DETACH_ENV] = "1"
+-    args = list(sys.argv[1:])
+-    for i, a_ in enumerate(args):          # the request path, as the caller meant it, made absolute in the caller's directory
+-                                           # (the detached launcher then runs in its own folder: executables are never looked up in the caller's)
+-        if a_ == "--revisao" and i + 1 < len(args):
+-            args[i + 1] = os.path.abspath(args[i + 1])
+-        elif a_.startswith("--revisao="):
+-            args[i] = "--revisao=" + os.path.abspath(a_.split("=", 1)[1])
++    try:                                   # the argument as the launcher reads it, made absolute in the caller's directory
++        args = ["--revisao", os.path.abspath(parse_args(sys.argv[1:]).revisao)]
++    except Exception as e:                 # (the detached launcher then runs in its own folder: nothing is looked up in the caller's)
++        log("the launcher's arguments do not parse (%r): nothing was started" % (e,), console=False)
++        return 27
+     try:
+         with open(out, "ab") as f:
+             p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
+@@ -692,9 +703,7 @@
+ 
+ 
+ def _main():
+-    ap = argparse.ArgumentParser()
+-    ap.add_argument("--revisao", required=True)
+-    a = ap.parse_args()
++    a = parse_args(sys.argv[1:])
+     if not take_lock():
+         refuse(24, "another launcher holds this run folder")
+     # every JSON is read once: its hash is the hash of the very bytes that were parsed
+@@ -808,7 +817,7 @@
+     ce = candidate_tex_exe()
+     if ce is None or os.path.normcase(ce) != os.path.normcase(tx):
+         refuse(11, "the program's own lookup would pick %r, not the pdflatex the preflight checks (%r)" % (ce, tx))
+-    if not tex_works() or not article_compiles():
++    if not tex_works(tx) or not article_compiles(tx):     # the very path compared above, in the identification and the three passes
+         refuse(11, "pdflatex does not compile the article inside a job with the run's limits (preamble, then both passes of the sealed article)")
+     if run_in_job([sys.executable, "-c", "import torch,sys;sys.exit(0 if torch.cuda.is_available() else 1)"], HERE, 300)[0] != 0:
+         refuse(12, "this python does not see the GPU (probed inside a job with the run's limits)")
+@@ -952,11 +961,11 @@
+         if not job_assign(job, proc):
+             proc.kill()   # it is still waiting for the One: nothing of the rite ran; ended through its own handle
+             refuse(20, "the run's process could not be placed in the job object; it was ended before the One")
++        t0 = time.monotonic()           # the run's clock starts before the One is released
++        ceil["t0"] = t0
+         proc.stdin.write(b"1\n")        # the One, only after the program is inside the job
+         proc.stdin.close()
+         log("run %s started pid=%d candidate=%s free=%d MiB" % (run_id, proc.pid, s[:16], free))
+-        t0 = time.monotonic()
+-        ceil["t0"] = t0
+         last = {"t": t0}
+         reader = {"waiting": False}     # True only while the reader is blocked in readline on the program's pipe
+ 
+@@ -1015,6 +1024,8 @@
+                                     trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
+                     if ended:
+                         continue
++                    if trigger is None and hit:   # the job is ended now: no query of the port, no stop of the server after it
++                        trigger = "the %d s ceiling was reached" % CEILING_S
+                     if trigger is None:
+                         lis_ = None
+                         for _ in range(3):
+@@ -1036,10 +1047,9 @@
+                             if not stopped:
+                                 terminal("restop refused")
+                                 trigger = "restop refused"
+-                    if trigger is None and (hit or time.monotonic() - last["t"] > STALL_S):
+-                        if not hit:
+-                            terminal("no progress for %d s" % STALL_S)   # a failure even if the program had exited 0
+-                        trigger = "no progress or ceiling reached"
++                    if trigger is None and time.monotonic() - last["t"] > STALL_S:
++                        terminal("no progress for %d s" % STALL_S)   # a failure even if the program had exited 0
++                        trigger = "no progress for %d s" % STALL_S
+                 except BaseException as e:
+                     terminal("watch failed: %r" % (e,))
+                     trigger = "watch failed"
+@@ -1053,11 +1063,14 @@
+         watcher = threading.Thread(target=watch, daemon=True)
+         watcher.start()
+         h, i, last_byte = hashlib.sha256(), 0, b"\n"
++        eof_t = None
+         while True:
+             reader["waiting"] = True
+             line = proc.stdout.readline()
++            got_at = time.monotonic()
+             reader["waiting"] = False
+             if not line:
++                eof_t = got_at          # the end of the output, timed as the read returns it, before any lock
+                 break
+             i += 1
+             last["t"] = time.monotonic()
+@@ -1068,7 +1081,7 @@
+             times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(line)}) + "\n")
+             times.flush()
+         with eof_lock:
+-            state["eof_at"] = time.monotonic()
++            state["eof_at"] = eof_t
+             state["eof"] = True
+         code = proc.wait()
+         left = job_active(job)

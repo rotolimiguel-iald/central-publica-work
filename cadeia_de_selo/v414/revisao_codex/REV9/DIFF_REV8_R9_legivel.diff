@@ -1,0 +1,73 @@
+--- REV8
++++ R9
+@@ -148172,6 +148172,8 @@
+         return res
+     res["lake_path"] = lake
+ 
++    if os.environ.get("TGL_NO_NETWORK") == "1" and not _v414_lean_library_ready():   # v414: antes de qualquer chamada ao Lake
++        raise RuntimeError("v414: sem rede e sem a Mathlib compilada nos pacotes, o Lake buscaria na rede; recusa visivel")
+     # (3) versoes
+     v1 = run_process_checked([lake, "--version"], FORMAL_DIR, 120)
+     res["lake_version"] = (v1["stdout"] or v1["stderr"]).strip().splitlines()[:1]
+@@ -148179,8 +148181,6 @@
+     res["lean_version"] = (v2["stdout"] or v2["stderr"]).strip().splitlines()[:1]
+ 
+     res["embedded_on_disk_before_build"] = _v414_embedded_on_disk()   # v414
+-    if os.environ.get("TGL_NO_NETWORK") == "1" and not os.path.isdir(os.path.join(FORMAL_DIR, ".lake", "packages", "mathlib")):
+-        raise RuntimeError("v414: sem rede e sem os pacotes Lean prontos, o build buscaria na rede; recusa visivel")
+     # (4) lake build   (5) auditoria
+     build = run_process_checked([lake, "build"], FORMAL_DIR, 21600)   # v414: do zero o kernel leva horas; o prazo so' detecta travamento
+     audit = run_process_checked([lake, "env", "lean", "TGL/Audit.lean"], FORMAL_DIR, 7200)
+@@ -234108,6 +234108,23 @@
+     return len(left) == _V414_BASE["n"] and hashlib.sha256("\n".join(left).encode("utf-8")).hexdigest() == _V414_BASE["paths_sha256"]
+ 
+ 
++def _v414_lean_library_ready():
++    """The built Mathlib is in the packages: its root olean is non-trivial and the library has its oleans (offline guard)."""
++    lib = os.path.join(FORMAL_DIR, ".lake", "packages", "mathlib", ".lake", "build", "lib", "lean")
++    root = os.path.join(lib, "Mathlib.olean")
++    try:
++        if not (os.path.isfile(root) and os.path.getsize(root) > 64 * 1024):
++            return False
++        n = 0
++        for _dp, _dn, fn in os.walk(os.path.join(lib, "Mathlib")):
++            n += sum(1 for f in fn if f.endswith(".olean"))
++            if n >= 1000:
++                return True
++        return False
++    except OSError:
++        return False
++
++
+ # -------- the seal: closed in provisional names, shown only after the selftest and both witnesses, by the run's own bytes
+ _V414_SEAL_OBJECTS = ("um_absoluto_selo.json", "um_absoluto.json", "um_absoluto_selo_acom.json")
+ _V414_SEAL_REQUIRED = ("um.py", "um_absoluto_manifest.md", "um_absoluto.json", "um_absoluto_forma_canonica.md", "um_absoluto_pt.tex",
+@@ -304752,6 +304769,7 @@
+     chk["theta_sha256"] = a["theta"]["sha256"] == s["theta"]["sha256"]
+     chk["kappa_sha256"] = a["kappa"]["sha256"] == s["kappa"]["sha256"]
+     chk["lut_sha256"] = a["kappa"]["campos"]["lut_sha256"] == s["kappa"]["campos"]["lut_sha256"]
++    chk["kappa_campos"] = a["kappa"]["campos"] == s["kappa"]["campos"] and _hx(_canon(s["kappa"]["campos"])) == s["kappa"]["sha256"]   # v414
+     chk["f_exp"] = a["estrutura"]["state_counts"] == s["estrutura"]["state_counts"]
+     chk["reconstrucao_exata"] = a["prova_de_reconstrucao"]["igual_ao_objeto_byte_a_byte"] is True
+     chk["separacao"] = not a["auditoria_de_separacao"]["psi_redundante"]
+@@ -327412,7 +327430,7 @@
+             identity = subprocess.run(
+                 [eng, "--version"], cwd=OUT, capture_output=True,
+                 text=True, encoding="utf-8", errors="replace", timeout=15)
+-            if identity.returncode != 0 or not (identity.stdout + identity.stderr).strip():   # v414: motor nao identificado e' recusa
++            if identity.returncode != 0 or not any(x_ in (identity.stdout + identity.stderr).lower() for x_ in ("miktex", "tex live", "pdftex")):   # v414: o mesmo criterio do lancador
+                 print("   [PDF] nao foi possivel identificar o motor offline.")
+                 return False
+             if "miktex" in (identity.stdout + identity.stderr).lower():
+@@ -339267,10 +339285,7 @@
+         seal_gate_reasons.append("VEREDITO_PROIBIDO_NO_CORE: " + " | ".join(_proibidos))
+     if seal_gate_reasons:
+         print("\n>>> SEAL_WITHHELD: %s -- nenhum selo produzido nesta rodada <<<" % " . ".join(seal_gate_reasons))
+-        try:
+-            pass  # v414: o selo anterior ja' foi posto de lado no inicio; nada se apaga aqui
+-        except OSError:
+-            pass
++        # v414: o selo anterior ja' foi posto de lado no inicio; nada se apaga aqui
+     else:
+         for f in ["um.py", "um_absoluto_manifest.md", "um_absoluto.json", "um_absoluto_forma_canonica.md",
+                   "um_absoluto_pt.tex", "um_absoluto_en.tex", "um_absoluto_pt.pdf", "um_absoluto_en.pdf",

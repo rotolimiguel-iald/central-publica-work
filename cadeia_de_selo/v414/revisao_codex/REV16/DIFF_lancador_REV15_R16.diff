@@ -1,0 +1,246 @@
+--- REV15
++++ R16
+@@ -7,8 +7,10 @@
+ name, executable) validated against the identity observed by THIS execution, then the house stop script, which ends the owner of the port (it takes
+ no PID; the window between the observation and the script is declared). The marker of an earlier run only says what to restore; it never authorizes
+ a stop. No sweep by name. Every query distinguishes a failed reading from an empty one. The run's whole process tree lives in a
+-Windows job object (placed before the One; ended and counted as a whole; killed on close). The server is restored at the end whatever
+-happens. The closing guards every step and decides the effective code once; the launcher's line is written first, last in the run's
++Windows job object (placed before the One; ended and counted as a whole; killed on close). Called from a session, the launcher first
++relaunches itself detached from it (own hidden console, own process group, out of the session's job) and the caller exits at once
++with 30: the run does not depend on the session. The server is restored at the end whenever the launcher reaches its closing; a
++launcher killed from outside does not close (the marker keeps what to restore). The closing guards every step and decides the effective code once; the launcher's line is written first, last in the run's
+ stdout (LANCADOR_RC=<code> RODADA_ID=<id>), flushed and confirmed by reading it back, and only then the run record
+ (RODADA_v414_<id>.json). The process exits with that code (os._exit), whatever the console does.
+ """
+@@ -118,7 +120,14 @@
+ def write_json_atomic(p, obj):
+     with open(p + ".tmp", "w", encoding="utf-8") as f:
+         json.dump(obj, f, ensure_ascii=False, indent=1)
+-    os.replace(p + ".tmp", p)
++    for i in range(40):              # a passing sharing violation (a backup or an antivirus reading the file): up to 10 s
++        try:
++            os.replace(p + ".tmp", p)
++            return
++        except PermissionError:
++            if i == 39:
++                raise
++            time.sleep(0.25)
+ 
+ 
+ def sha(p):
+@@ -283,8 +292,11 @@
+                 result = rc
+     except Exception:
+         result = None
+-    if not job_close(job):
+-        result, ended = None, False
++    finally:                        # an interruption (KeyboardInterrupt included) still ends and closes the helper's job
++        if not ended:
++            job_terminate(job)
++        if not job_close(job):
++            result, ended = None, False
+     return (result if ended else None), ended
+ 
+ 
+@@ -313,11 +325,20 @@
+     return int(o[1:]) if rc == 0 and re.fullmatch(r"#\d+", o) else None
+ 
+ 
+-def pid_alive(pid, timeout=120):
+-    """True alive, False gone, None unreadable (which never counts as gone)."""
+-    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + @(Get-Process | Where-Object { $_.Id -eq %d }).Count } catch { 'ERRO'; exit 1 }"
+-               % int(pid), timeout)
+-    return {"#0": False, "#1": True}.get(o) if rc == 0 else None
++def pid_alive(pid, timeout=120, name=None, path=None):
++    """True alive, False gone, None unreadable (which never counts as gone). With a name (and an executable), a process with
++    that PID counts as alive only if its name is that one and its executable is that one or unreadable: a PID reused by
++    another program is gone."""
++    rc, o = ps("$ErrorActionPreference = 'Stop'; try { '#' + ((@(Get-Process | Where-Object { $_.Id -eq %d }) | "
++               "ForEach-Object { '{0}*{1}' -f $_.ProcessName, $_.Path }) -join '|') } catch { 'ERRO'; exit 1 }" % int(pid), timeout)
++    if rc != 0 or not o.startswith("#"):
++        return None
++    rows = [(x.split("*", 1) + [""])[:2] for x in o[1:].split("|") if x]
++    if not rows:
++        return False
++    if name is None:
++        return True
++    return any(n == name and (path is None or not p or p == path) for n, p in rows)
+ 
+ 
+ def task_state(timeout=120):
+@@ -441,7 +462,7 @@
+             return False
+         if st in ("Ready", "Disabled"):     # stopped; 'Running' or 'Queued' keeps waiting
+             return True
+-        time.sleep(5)
++        time.sleep(min(5, max(0, deadline - time.monotonic())))
+     log("stop not sent: the scheduled task does not read as stopped")
+     return False
+ 
+@@ -467,6 +488,9 @@
+         log("stop not sent: the owner of port 8081 could not be read")
+         return False
+     if not o:
++        if time.monotonic() > deadline:
++            log("stop failed: the free port was read after the time budget of the stop")
++            return False
+         return True
+     if not native_identity(o, pid if require_pid else None):
+         log("stop not sent: the owner of port 8081 is not the native server observed by this execution")
+@@ -474,20 +498,22 @@
+     if deadline - time.monotonic() < 260:
+         log("stop not sent: no time left in the budget for the house script (180 s, its cleanup and the checks after it)")
+         return False
++    pending = "the house stop script, started at %s, without a confirmed end" % datetime.datetime.now().isoformat(timespec="seconds")
++    UNCONFIRMED_HELPERS.append(pending)     # registered before it starts: an interruption leaves it pending, and nothing is restored
+     rc_script, ended = run_stop_script()    # confined to its own job, no pipes, 180 s; a timeout ends the script's whole tree
+     if not ended:
+-        UNCONFIRMED_HELPERS.append("the house stop script's job could not be confirmed ended")
+         log("stop failed: the end of the house stop script could not be confirmed")
+         return False
++    UNCONFIRMED_HELPERS.remove(pending)
+     if rc_script is None:
+         log("stop failed: the house stop script did not end in 180 s, or could not be confined to its job")
+         return False
+     log("stop script rc=%d" % rc_script)
+-    time.sleep(5)
++    time.sleep(min(5, max(0, deadline - time.monotonic())))
+     if remaining(deadline) < 1:
+         log("stop failed: the time budget of the stop ran out")
+         return False
+-    alive = [p for p, _, _ in o if pid_alive(p, remaining(deadline)) is not False]   # alive, or unreadable: never counted as gone
++    alive = [p for p, _, _ in o if pid_alive(p, remaining(deadline), NATIVE, path) is not False]   # alive, or unreadable: never counted as gone
+     after = owners(remaining(deadline)) if remaining(deadline) >= 1 else None
+     if alive or after != [] or time.monotonic() > deadline:
+         log("stop failed: pid alive or unreadable %s ; port owners after %s ; past the budget: %s" % (alive, after, time.monotonic() > deadline))
+@@ -515,9 +541,37 @@
+     raise SystemExit(code)
+ 
+ 
++DETACH = True                              # the tests switch this off
++DETACH_ENV = "RODADA_V414_DESPRENDIDA"
++
++
++def relaunch_detached():
++    """Relaunch this launcher, with the same arguments, out of the calling session: its own hidden console (no window), its
++    own process group, broken away from the caller's job, stdin from nothing and its console output to a file next to the
++    log. The caller exits at once with 30 (not the run's code: that one is the detached launcher's, in its record and in the
++    run's stdout); a session that ends, or a background task that is stopped, no longer reaches the run. If the relaunch
++    cannot be made, nothing was started: 27."""
++    out = os.path.join(HERE, "rodada_v414_lancador_console_%s.txt" % datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
++    flags = 0x08000000 | 0x00000200 | 0x01000000       # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB
++    env = dict(os.environ)
++    env[DETACH_ENV] = "1"
++    try:
++        with open(out, "ab") as f:
++            p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + sys.argv[1:], stdin=subprocess.DEVNULL,
++                                 stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
++    except Exception as e:
++        log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,))
++        return 27
++    log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out))
++    return 30
++
++
+ def main():
+-    """Any exception that escapes (that is, in the gates before the marker; after it every step is guarded) is an internal
+-    failure: code 21, with its line in the launcher's log and no run record. A refusal keeps its code."""
++    """Called from a session, the launcher relaunches itself detached and the caller returns 30 (above). In the detached
++    launcher: any exception that escapes (that is, in the gates before the marker; after it every step is guarded) is an
++    internal failure: code 21, with its line in the launcher's log and no run record. A refusal keeps its code."""
++    if DETACH and os.environ.get(DETACH_ENV) != "1":
++        return relaunch_detached()
+     try:
+         return _main()
+     except SystemExit:
+@@ -708,6 +762,7 @@
+     desc = {"left": None}           # live processes found in the job after the program exited (code 23)
+     state = {"eof": False, "parent_gone_at": None, "closing": False, "ended_at": None}
+     ctl = threading.Lock()          # held by the watch during a restop of the server; the closing takes it before restoring
++    eof_lock = threading.Lock()     # the reader publishes the end of the output, and the watch decides on held output, under it
+     internal, refused = [], None
+     stdout_p = os.path.join(RUN, "rodada_v414_stdout.txt")
+ 
+@@ -816,18 +871,20 @@
+                         if state["parent_gone_at"] is None:
+                             state["parent_gone_at"] = time.time()
+                         elif ended:
+-                            if time.time() - state["ended_at"] > HELD_AFTER_END_S and not state["eof"]:
+-                                terminal("the output is still held %d s after the end of the job was confirmed (residue b)" % HELD_AFTER_END_S)
+-                                return
++                            with eof_lock:
++                                if not state["eof"] and time.time() - state["ended_at"] > HELD_AFTER_END_S:
++                                    terminal("the output is still held %d s after the end of the job was confirmed (residue b)" % HELD_AFTER_END_S)
++                                    return
+                         elif time.time() - state["parent_gone_at"] > PARENT_GRACE_S:
+-                            n = job_active(job)
+-                            if state["eof"]:
+-                                continue        # the reader reached the end meanwhile: nothing is held
+-                            if n == 0:      # nothing of the job is alive, yet the output is held: outside the job (residue b)
+-                                terminal("the program exited and its output is held outside its job")
+-                                return
+-                            desc["left"] = n if n is not None else "ilegivel"
+-                            trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
++                            with eof_lock:      # the decision and the reader's end of output never cross
++                                if state["eof"]:
++                                    continue    # the reader reached the end: nothing is held
++                                n = job_active(job)
++                                if n == 0:      # nothing of the job is alive, yet the output is held: outside the job (residue b)
++                                    terminal("the program exited and its output is held outside its job")
++                                    return
++                                desc["left"] = n if n is not None else "ilegivel"
++                                trigger = "the program exited and its output is still held (%r live in the job)" % (n,)
+                     if ended:
+                         continue
+                     if trigger is None:
+@@ -876,7 +933,8 @@
+             last_byte = line[-1:]
+             times.write(json.dumps({"linha": i, "hora_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(), "bytes": len(line)}) + "\n")
+             times.flush()
+-        state["eof"] = True
++        with eof_lock:
++            state["eof"] = True
+         code = proc.wait()
+         left = job_active(job)
+         for _ in range(10):       # read again for up to 10 s: an unreadable count, or a console host that ends just after the program
+@@ -989,16 +1047,34 @@
+         try:
+             if not os.path.isfile(stdout_p):
+                 raise OSError("the run's stdout file is missing")
+-            b0 = rd(stdout_p)
+-            lead = b"" if (not b0 or b0.endswith(b"\n")) else b"\n"     # a partial last line of the program is closed first
++            with open(stdout_p, "rb") as f:          # only the last byte decides the line end (a log can be large)
++                f.seek(0, 2)
++                size0 = f.tell()
++                if size0:
++                    f.seek(-1, 2)
++                last0 = f.read(1) if size0 else b""
++            lead = b"" if (not size0 or last0 == b"\n") else b"\n"     # a partial last line of the program is closed first
+             with open(stdout_p, "ab") as f:
+                 f.write(lead + line)
+                 f.flush()
+                 os.fsync(f.fileno())
+-            b = rd(stdout_p)
+-            if not (b.endswith(line) and (len(b) == len(line) or b[-len(line) - 1:-len(line)] == b"\n")):
++            with open(stdout_p, "rb") as f:          # read back only the tail: the line, and the byte before it
++                f.seek(0, 2)
++                size = f.tell()
++                f.seek(max(0, size - len(line) - 1))
++                tail = f.read()
++            if not (tail.endswith(line) and (size == len(line) or tail[:-len(line)][-1:] == b"\n")):
+                 raise OSError("the launcher's line is not the last whole line read back")
+-            rec["stdout_sha256_sem_linha_do_lancador"] = hashlib.sha256(b[:-len(line)]).hexdigest()
++            h_ = hashlib.sha256()
++            with open(stdout_p, "rb") as f:          # the stdout without the launcher's line, streamed
++                left_ = size - len(line)
++                while left_ > 0:
++                    ch = f.read(min(1 << 22, left_))
++                    if not ch:
++                        raise OSError("the stdout ended before its expected size")
++                    h_.update(ch)
++                    left_ -= len(ch)
++            rec["stdout_sha256_sem_linha_do_lancador"] = h_.hexdigest()
+             return True
+         except BaseException as e:
+             log("the launcher line could not be written and confirmed: %r" % (e,))

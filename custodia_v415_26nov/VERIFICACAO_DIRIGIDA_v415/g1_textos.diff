@@ -1,0 +1,39 @@
+--- tools/custodia_g1/textos.py.bak_v415_antes_da_verificacao_20261126_145722	2026-11-26 14:57:22.837808600 -0300
++++ tools/custodia_g1/textos.py	2026-11-26 14:57:38.890329800 -0300
+@@ -463,10 +463,23 @@
+     # AO LADO (26/11/2026, claude-site-custodia; achado do crítico da v415): «The gate is identical to vK» era molde fixo; com o gate movido por
+     # decisão do operador, a frase diz os dois vereditos, lidos do selo pelos fatos. Sem a decisão, a frase de sempre.
+     if gate_movido.movido_nos_fatos(F):
+-        fg = ("The gate moved, by the operator’s decision, through the degree of the final proof (`%s`); the verdict of the four degrees stays beside it, "
+-              "unchanged (`%s`), identical to the gate of %s; the flags %d lit / %d off." % (F["gate"], F["gate_quatro_degraus"], ant, len(g["ligadas"]), len(g["apagadas"])))
++        # AO LADO (26/11/2026, achado TX-01; redação da gerência c1): era «The gate moved, by the operator’s decision, through the degree of the final
++        # proof (`X`); the verdict of the four degrees stays beside it, unchanged (`Y`), identical to the gate of vK; …»
++        fg = ("The gate reached the degree of the final proof (`%s`) by the two paths the program computes, nature and computation with the reader; the "
++              "degree exists by the operator's decision of 24/11/2026, and the verdict of the four degrees stays beside it, unchanged (`%s`), identical to the "
++              "gate of %s; it is validity, not creditation; the flags %d lit / %d off." % (F["gate"], F["gate_quatro_degraus"], ant, len(g["ligadas"]), len(g["apagadas"])))
+     else:
+         fg = "The gate is **identical** to %s; the flags %d lit / %d off." % (ant, len(g["ligadas"]), len(g["apagadas"]))
++    # AO LADO (26/11/2026, achado TX-04; ratificado pela gerência c1): as notas ao lado do parágrafo do status do handoff (o bloco NOTA, verbatim, não
++    # se mexe) entram também no LEDGER, com o mesmo texto das do ESTADO, lido das decisões pinadas (texto e sha256 conferidos).
++    for pn in [ctx.c.G1 / "decisoes" / ("NOTA_AO_LADO_ESTADO_%s.json" % v)] + sorted((ctx.c.G1 / "decisoes").glob("NOTA_AO_LADO_ESTADO_%s_[0-9][0-9].json" % v)):
++        if not pn.is_file():
++            continue
++        dn = util.ler_json(pn)
++        tn = dn.get("texto") or ""
++        if dn.get("versao") != v or not tn or util.sha256_bytes(tn.encode("utf-8")) != dn.get("texto_sha256"):
++            raise Parar("a nota ao lado não confere (versão, texto ou sha256)", [str(pn)])
++        nota += "\n\n" + tn
+     return ("\n### The custody — %s (COMPLETE round)\n\nPrepared by the session %s of the Central on %s%s (handoff %s of the management c1). The repository head is now "
+             "`um.py` %s `%s` (%s bytes; **%s**; **COMPLETE round**; `FAIL_CLOSED_SELFTEST_PASSED`; sealed %s; `um_version` = %s in the seal).\n\n- **%s** `%s` "
+             "(rite **%s**, COMPLETE round): %s.\n\n%s%s Kernel **%d formal files / %d audited terms**, all in the trio. %s "
+@@ -480,8 +493,8 @@
+     v, ant = ctx.versao, F["anterior"]
+     tit = util.ascii_sem_acento(bd.titulo_pt).lower()
+     assunto = "custodia(%s): %s - selo, modulo%s %s, escada %s, fontes pinadas da %s, PORTAS, README" % (v, tit, "" if len(mods) == 1 else "s", " e ".join(mods) if mods else "nenhum", F["escada"]["texto"], v)
+-    corpo = [("um.py %s %s (rodada COMPLETA, autoteste fail-closed; gate movido pelo degrau da prova final, por decisao do operador; os quatro degraus iguais aos da %s)."
+-              if gate_movido.movido_nos_fatos(F) else "um.py %s %s (rodada COMPLETA, autoteste fail-closed; gate identico ao da %s).") % (v, F["pin16"], ant),   # AO LADO (26/11/2026)
++    corpo = [("um.py %s %s (rodada COMPLETA, autoteste fail-closed; " + gate_movido.frase(F, "pt", ascii_=True).replace("%", "%%") + "; os quatro degraus iguais aos da %s)."
++              if gate_movido.movido_nos_fatos(F) else "um.py %s %s (rodada COMPLETA, autoteste fail-closed; gate identico ao da %s).") % (v, F["pin16"], ant),   # AO LADO (26/11/2026, TX-01): a frase pelos fatos
+              "Kernel %d formais / %d declaracoes, todas no trio; %d bandeiras novas (%s)." % (F["kernel"]["formais"], F["kernel"]["declaracoes"], nb, util.ascii_sem_acento(grupos).replace("`", "") or "-"),
+              "Backup da %s fora do repositorio (um_%s_%s)." % (ant, ant, F["anterior_pin16"]),
+              "ESTADO_ATUAL, LEDGER e CITATION (selo corrente) ao lado; o resto sai dos geradores."]

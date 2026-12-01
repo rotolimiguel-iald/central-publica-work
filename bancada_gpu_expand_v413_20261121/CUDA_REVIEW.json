@@ -1,0 +1,116 @@
+{
+  "status": "PASS_NATIVO_PARA_ENSAIO_LIMITADO",
+  "unidade": "F9.BANCADA_GPU_EXPAND_V413",
+  "escopo": "Revisão estática e CPU das fontes e binários exatos. O início da coleta depende dos guardas do harness; resultado físico e integração exigem seus próprios registros.",
+  "aritmetica": [
+    {
+      "fonte": "batch_reader.cu:63-91,153-225,327-364,395-412",
+      "conclusao": "Para n=0..31, 1u<<n é representável e os bits de avaliação vão de 0 a 2^31-1. Índices de linha usam size_t de 64 bits. n31: 8388608 blocos → 32768 subtotais → 128 parciais compactos → 1 resultado. A mesma stream consome todo partial antes de o reutilizar com stride compacto; cada repetição regenera todas as linhas. Soma e multiplicação por 4 em uint64. O braço 1 é exato, A/FP64 é diagnóstico."
+    },
+    {
+      "fonte": "frontier_fast.cu:84-159,161-195,222-291,295-369,372-401,416-432,482-505",
+      "conclusao": "O universo tem 31 bits úteis; último índice 30. parent[31] e cursor[32] cobrem o último bucket; o agrupamento preserva a ordem interna e devolve permutação local por linha. O DP guarda o coeficiente inteiro condicionado à fronteira; bits locais são incluídos por multiplicidade, os livres restantes uma única vez em encode. x*choices ≤2^62; adição com limite antes da soma; J≤2^33 cabe em uint64. O sentinela inválido é recusado antes de copiar os resultados. n0: [] dá j=4 e [[]] dá j=0."
+    },
+    {
+      "fonte": "frontier_fast.cu:222-239,295-369,416-432,482-539; batch_reader.cu:67-135,347-359",
+      "conclusao": "As duas ABIs admitem f=1..65535, sujeito ao custo e à memória. C usa 12*M+252 bytes de ordenação, stats/row/step 48/72/44; tabela estreita até largura 11, larga de 12 a 20. No domínio ampliado, B divide o teto antes de multiplicar para exigir 2^n*repeats*Σmax(1,m_i)≤2^32; C exige repeats*max(f,Σtransições)≤2^25. Essas condições adicionais da DLL são condicionais a n>24 ou f>64; conservar a admissão da aplicação/harness também no legado."
+    }
+  ],
+  "validacao_independente": [
+    "Hash e tamanho de todos os sete artefatos do build, oito entradas de origem e igualdade das duas DLLs com runtime/sat_cuda. dumpbin e cuobjdump executados somente como leitores de arquivos: exports, arquitetura e uso de recursos conferem.",
+    "Em CPU, verifiquei as 32 dimensões de B com subtotais sintéticos do semiespaço do bit alto e a passagem 32768→128; n31 positivo resulta K=2^30/J=2^32. Conferi 376 valores por DPLL e por DP independente sobre literais originais. Estes controles não executam o binário CUDA.",
+    "O build de Gibbs relata 68000 linhas C, 136000 códigos J raw/ordenados e 20 reduções B sintéticas em duas linhas. A reexecução dessa sonda do autor não integrou esta revisão; seu stdout e seus pinos constam no build."
+  ],
+  "memoria": {
+    "teto_bytes": 536870912,
+    "reserva_vram_bytes": 2147483648,
+    "gatilho_termico_c": 80,
+    "decisao": "Para afirmar teto inclusivo da shared compilada, prever a margem antes do despacho. Com 170 SM × 24 blocos residentes como limite fixado para a placa identificada, acrescente 4177920 bytes (ou limite mais apertado de blocos simultâneos ×1024) uma única vez ao máximo do lançamento ativo. Manter o valor como margem separada de frontier_memory[3]. Pode ser provado para todo o plano no preflight em CPU e por composição no chamador; as DLLs examinadas dispensam recompilação para este ensaio.",
+    "evidencia": "cuobjdump confirma B estática 3072 por bloco (2048 explícitos); C narrow estática 1024 além da dinâmica; C wide estática 2048 (1024 explícitos). bench_bytes devolve só alocação device; frontier_memory[3] soma pinned+device+shared explícita. O orçamento requer combinar retidos B/C, memória do pedido e apenas o lançamento simultâneo. Contexto/driver completos e RAM de processo não são medidos por esses contadores. A temperatura e a folga físicas cabem ao guardião do chamador."
+  },
+  "disposicao": "Implementação nativa liberada tecnicamente para a coleta delimitada com os limites documentados. Os resultados em placa e o aceite de qualquer célula de desempenho permanecem abertos.",
+  "actor": "codex-01a1f41a-1d0d-7fd1-a3b1-3d2ca0767dcb",
+  "referencia": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\SESSION_REFERENCE.json",
+  "build": {
+    "path": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\cuda\\BUILD.json",
+    "sha256": "4d52ae014d2665544967c329aa758f67dd0413f7fe1c5335caa49e4c91ac1ab6"
+  },
+  "pinos": [
+    {
+      "arquivo": "batch_reader.cu",
+      "bytes": 18579,
+      "sha256": "55c6c688166fcaf9670356d632d468fa1633f2371fd865c1f966f7986888d7ae"
+    },
+    {
+      "arquivo": "batch_reader.h",
+      "bytes": 859,
+      "sha256": "85ce94892cff14cf51df52c0cc44e3754ac43b8b63b6548395528123f6c3f6c4"
+    },
+    {
+      "arquivo": "batch_reader.dll",
+      "bytes": 708096,
+      "sha256": "ea0ae173eaaa8ee9a36c864b23f45167e70d294f3714dac9e0299a0d7c057d17"
+    },
+    {
+      "arquivo": "frontier_fast.cu",
+      "bytes": 24313,
+      "sha256": "c9a2a2690df7cd49e4cbf41fa0ee67b071562157db8d7f694fc38a7943f1a23e"
+    },
+    {
+      "arquivo": "frontier_fast.h",
+      "bytes": 2259,
+      "sha256": "1f38f243cb45995d085e713b372579ae560b1dc10a26461f9cbfa3d82cb7afa0"
+    },
+    {
+      "arquivo": "frontier_fast.dll",
+      "bytes": 693760,
+      "sha256": "d1e1ad2ffa9afb505a6f8c0353c9469ead316d368c8493fd61975779ff9a1be8"
+    },
+    {
+      "arquivo": "RISCOS.md",
+      "bytes": 1823,
+      "sha256": "224464efa17cc851cbc6da077daee693d3c350b85d0c81a7a68e78e01411aeab"
+    }
+  ],
+  "binarios": {
+    "batch_reader": {
+      "bytes": 708096,
+      "sha256": "ea0ae173eaaa8ee9a36c864b23f45167e70d294f3714dac9e0299a0d7c057d17",
+      "exports": [
+        "NvOptimusEnablementCuda",
+        "bench_batch",
+        "bench_bytes",
+        "bench_close",
+        "bench_error",
+        "bench_init"
+      ],
+      "cubins_sm120": 2,
+      "shared_estatica": [
+        3072,
+        3072,
+        3072,
+        3072
+      ]
+    },
+    "frontier_fast": {
+      "bytes": 693760,
+      "sha256": "d1e1ad2ffa9afb505a6f8c0353c9469ead316d368c8493fd61975779ff9a1be8",
+      "exports": [
+        "NvOptimusEnablementCuda",
+        "frontier_batch",
+        "frontier_close",
+        "frontier_components_batch",
+        "frontier_error",
+        "frontier_init",
+        "frontier_memory",
+        "frontier_prepare",
+        "frontier_prepared"
+      ],
+      "cubins_sm120": 2,
+      "shared_estatica": [
+        2048,
+        1024
+      ]
+    }
+  }
+}

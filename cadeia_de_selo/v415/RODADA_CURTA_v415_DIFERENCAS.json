@@ -1,0 +1,131 @@
+{
+ "preparar_rodada_curta_v415.py": {
+  "derivado_de": "preparar_rodada_v415.py",
+  "fonte_sha256": "91e0dca4ac169ce0f712efbc8aaa08c5113736d9da185751c1311d84b48d85bf",
+  "sha256": "1ac2bdd981ef8c3e9efd708c44a82ad558fe774c5f07a6536fd167a5d20fff97",
+  "substituicoes": [
+   {
+    "porque": "the folder of the short run",
+    "de": "RUN = r\"C:\\t\\k415\\rodada\"",
+    "para": "RUN = r\"C:\\t\\k415\\curta\""
+   },
+   {
+    "porque": "its own data manifest (same pins, other folder)",
+    "de": "MAN_P = os.path.join(HERE, \"MANIFESTO_DADO_DA_RODADA_v415.json\")",
+    "para": "MAN_P = os.path.join(HERE, \"MANIFESTO_DADO_DA_RODADA_CURTA_v415.json\")"
+   },
+   {
+    "porque": "the short folder is kept between short runs: prepared again in place",
+    "de": "assert not os.path.exists(RUN), \"the v415 run folder already exists\"\n",
+    "para": ""
+   },
+   {
+    "porque": "a pinned file already in place with the pinned hash is not copied again",
+    "de": "    os.makedirs(os.path.dirname(dst), exist_ok=True)\n",
+    "para": "    os.makedirs(os.path.dirname(dst), exist_ok=True)\n    if os.path.isfile(dst) and os.path.getsize(dst) == r[\"bytes\"] and sha(dst) == r[\"sha256\"]:\n        return {\"rel\": name, \"ok\": True}\n"
+   },
+   {
+    "porque": "the folder may exist",
+    "de": "os.makedirs(os.path.join(RUN, \"cache\"))",
+    "para": "os.makedirs(os.path.join(RUN, \"cache\"), exist_ok=True)"
+   },
+   {
+    "porque": "the short run REUSES a compiled kernel and may hold a withheld seal of an earlier short run",
+    "de": "rec[\"pronto\"] = not bad and rec[\"pacotes_ok\"] and rec[\"mathlib_olean\"] and not rec[\"build_do_kernel_copiado\"] and not rec[\"selo_na_pasta\"]",
+    "para": "rec[\"pronto\"] = not bad and rec[\"pacotes_ok\"] and rec[\"mathlib_olean\"]"
+   },
+   {
+    "porque": "its own receipt",
+    "de": "\"PREPARO_DA_PASTA_v415_%s.json\"",
+    "para": "\"PREPARO_DA_PASTA_CURTA_v415_%s.json\""
+   }
+  ]
+ },
+ "conferir_rodada_curta_v415.py": {
+  "derivado_de": "conferir_pos_rodada_v415.py",
+  "fonte_sha256": "4e5144646a49c422e79688c08c43cff8767c487a246c5fbc97a61bd894e905bf",
+  "sha256": "91feb270bbcb9a340ecd28bd366e22eda347fd31c46e94592123ec3b9f8c939a",
+  "substituicoes": [
+   {
+    "porque": "the folder of the short run",
+    "de": "RUN = r\"C:\\t\\k415\\rodada\"",
+    "para": "RUN = r\"C:\\t\\k415\\curta\""
+   },
+   {
+    "porque": "the program ends with 5 when the self-test is skipped (it withholds the seal)",
+    "de": "check(\"RITO_RC=0 e LANCADOR_RC=0 (ou 18: servidor nativo nao religado) nas duas ultimas linhas\",\n      prev == b\"RITO_RC=0\" and bool(m_l) and m_l.group(1) in (b\"0\", b\"18\"),",
+    "para": "check(\"CURTA: RITO_RC=5 (o programa retem o selo quando o autoteste e' pulado) e LANCADOR_RC=0 nas duas ultimas linhas\",\n      prev == b\"RITO_RC=5\" and bool(m_l) and m_l.group(1) == b\"0\","
+   },
+   {
+    "porque": "the record of the short launcher",
+    "de": "rp_ = os.path.join(HERE, \"RODADA_v415_%s.json\" % run_id) if run_id else None",
+    "para": "rp_ = os.path.join(HERE, \"RODADA_CURTA_v415_%s.json\" % run_id) if run_id else None"
+   },
+   {
+    "porque": "the record says short mode and the program's code 5",
+    "de": "      and is0(rr.get(\"rc\")) and rr.get(\"falha_terminal\") == [] and rr.get(\"falha_interna\") == []",
+    "para": "      and rr.get(\"rc\") == 5 and rr.get(\"modo\") == \"CURTA\" and rr.get(\"falha_terminal\") == [] and rr.get(\"falha_interna\") == []"
+   },
+   {
+    "porque": "the short launcher has no job object (the process tree is not measured)",
+    "de": "      and rr.get(\"encerramentos_forcados\") == [] and is0(rr.get(\"processos_vivos_no_job_ao_fim_do_programa\"))",
+    "para": "      and rr.get(\"encerramentos_forcados\") == []"
+   },
+   {
+    "porque": "the seal of a short run is the withheld (provisional) one",
+    "de": "sp = os.path.join(RUN, \"um_absoluto_selo.json\")",
+    "para": "sp = os.path.join(RUN, \"um_absoluto_selo.provisorio.json\")"
+   },
+   {
+    "porque": "the seal is withheld only for the skipped self-test, and no seal is exposed",
+    "de": "check(\"selo existe\", os.path.exists(sp))\n",
+    "para": "check(\"selo existe\", os.path.exists(sp))\ncheck(\"CURTA: o selo ficou retido so' pelo autoteste pulado, e nenhum selo foi exposto\",\n      \">>> SEAL_WITHHELD: SELFTEST_NOT_PASSED -- nenhum selo exposto nesta rodada <<<\" in out\n      and not os.path.exists(os.path.join(RUN, \"um_absoluto_selo.json\")))\n"
+   },
+   {
+    "porque": "the self-test is skipped and the program says so",
+    "de": "check(\"autoteste fail-closed\", S.get(\"fail_closed_selftest\") == \"FAIL_CLOSED_SELFTEST_PASSED\")",
+    "para": "check(\"CURTA: autoteste pulado, dito pelo programa (o selo nao traz o campo)\",\n          \"fail_closed_selftest\" not in S and \"[v31 autoteste] PULADO por TGL_SKIP_SELFTEST=1\" in out)"
+   },
+   {
+    "porque": "the checkpoint switch is on and the seal says so",
+    "de": "check(\"rodada completa, nenhum rito reaproveitado\", (S.get(\"rite_checkpoints\") or {}).get(\"reused\") == 0)",
+    "para": "check(\"CURTA: a chave dos pontos de controle ligada, dita no selo\", (S.get(\"rite_checkpoints\") or {}).get(\"switch_on\") is True,\n          {k: (S.get(\"rite_checkpoints\") or {}).get(k) for k in (\"reused\", \"computed_and_saved\", \"reading\")})"
+   },
+   {
+    "porque": "the pillar is reused by its key",
+    "de": "check(\"pilar calculado e selado\", qp.get(\"mode\") == \"COMPUTE\" and qp.get(\"all_verified\") is True",
+    "para": "check(\"CURTA: pilar reaproveitado pela chave e selado\", qp.get(\"mode\") == \"REUSE\" and qp.get(\"all_verified\") is True"
+   },
+   {
+    "porque": "the three objects are read under their provisional names",
+    "de": "objs = {n: rd(os.path.join(RUN, n)) for n in M._V414_SEAL_OBJECTS}",
+    "para": "objs = {n: rd(os.path.join(RUN, {\"um_absoluto_selo.json\": \"um_absoluto_selo.provisorio.json\", \"um_absoluto_selo_acom.json\": \"um_absoluto_selo_acom.provisorio.json\"}.get(n, n))) for n in M._V414_SEAL_OBJECTS}"
+   },
+   {
+    "porque": "the only refusal of the local re-reading is the skipped self-test",
+    "de": "check(\"conferencia local dos tres objetos emitidos\", not r, r[:8])",
+    "para": "check(\"CURTA: conferencia local dos tres objetos provisorios (a unica recusa e' o autoteste pulado)\", r == [\"SELFTEST_NOT_PASSED\"], r[:8])"
+   },
+   {
+    "porque": "a tampered object is refused for a reason other than the skipped self-test",
+    "de": "check(\"conferencia local: adulteracao recusada\", bool(M._v414_verify_local(me, bad, RUN, M._EMBEDDED_KERNEL_FILES, M.verificar, M.UM_VERSION)))",
+    "para": "check(\"conferencia local: adulteracao recusada\",\n              bool(set(M._v414_verify_local(me, bad, RUN, M._EMBEDDED_KERNEL_FILES, M.verificar, M.UM_VERSION)) - {\"SELFTEST_NOT_PASSED\"}))"
+   },
+   {
+    "porque": "its own receipt, marked as short",
+    "de": "rec = {\"quando\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"n\": len(C)",
+    "para": "rec = {\"modo\": \"CURTA\", \"quando\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"n\": len(C)"
+   },
+   {
+    "porque": "its own receipt name",
+    "de": "p = os.path.join(HERE, \"CONFERENCIA_POS_RODADA_v415_%s.json\"",
+    "para": "p = os.path.join(HERE, \"CONFERENCIA_RODADA_CURTA_v415_%s.json\""
+   },
+   {
+    "porque": "the verdict line says short",
+    "de": "print(rec[\"veredito\"], rec[\"n_ok\"], \"de\", rec[\"n\"], p)",
+    "para": "print(\"CURTA\", rec[\"veredito\"], rec[\"n_ok\"], \"de\", rec[\"n\"], p)"
+   }
+  ]
+ }
+}

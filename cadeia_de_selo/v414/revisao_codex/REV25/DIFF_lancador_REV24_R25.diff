@@ -1,0 +1,148 @@
+--- REV24
++++ R25
+@@ -145,28 +145,59 @@
+ 
+ 
+ LOG_FAILED = []    # a log line that could not be written makes the launcher's exit nonzero (internal failure), never a crash
+-LOG_LOCK = threading.Lock()   # every line of the launcher's log is written whole: two threads never interleave their appends
+-LOG_LOCK_S = 30               # a line waits at most this for the log lock; not obtained, it is not written (internal failure, 21)
+-
+-
+-def log(msg, console=True):
++LOG_FLUSH_S = 60              # before the code is decided, the queued log lines have at most this to be written (else 21)
++LOG_RELAUNCH_FLUSH_S = 10     # the caller that relaunches itself, and the exit, wait at most this for their lines
++_LOGQ = {"items": [], "pending": 0, "cond": threading.Condition(), "thread": None}
++
++
++def _log_writer():
++    """The only writer of the launcher's log and console: one line at a time, whole, in the order queued."""
++    while True:
++        with _LOGQ["cond"]:
++            while not _LOGQ["items"]:
++                _LOGQ["cond"].wait()
++            line, console, to_file = _LOGQ["items"].pop(0)
++        try:
++            if console:
++                try:
++                    print(line, flush=True)
++                except Exception:
++                    pass
++            if to_file:
++                with open(LOG, "a", encoding="utf-8") as f:
++                    f.write(line + "\n")
++        except Exception as e:
++            LOG_FAILED.append(repr(e))
++        finally:
++            with _LOGQ["cond"]:
++                _LOGQ["pending"] -= 1
++                _LOGQ["cond"].notify_all()
++
++
++def log(msg, console=True, to_file=True):
++    """Queue a line of the launcher's log (and console); the writer thread writes it. The caller never waits for the write."""
+     line = "%s %s" % (datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
+-    if console:
+-        try:
+-            print(line, flush=True)
+-        except Exception:
+-            pass
+-    try:
+-        if not LOG_LOCK.acquire(timeout=LOG_LOCK_S):    # no thread can hold another behind a stuck write
+-            LOG_FAILED.append("the log lock was not obtained in %d s" % LOG_LOCK_S)
+-            return
+-        try:
+-            with open(LOG, "a", encoding="utf-8") as f:
+-                f.write(line + "\n")
+-        finally:
+-            LOG_LOCK.release()
+-    except Exception as e:
+-        LOG_FAILED.append(repr(e))
++    with _LOGQ["cond"]:
++        if _LOGQ["thread"] is None:
++            th = threading.Thread(target=_log_writer, daemon=True)
++            th.start()
++            _LOGQ["thread"] = th
++        _LOGQ["items"].append((line, console, to_file))
++        _LOGQ["pending"] += 1
++        _LOGQ["cond"].notify_all()
++
++
++def log_flush(timeout):
++    """Wait at most `timeout` for every queued line to be written; False, with the failure counted, when they were not."""
++    deadline = time.monotonic() + timeout
++    with _LOGQ["cond"]:
++        while _LOGQ["pending"] > 0:
++            left = deadline - time.monotonic()
++            if left <= 0:
++                LOG_FAILED.append("%d line(s) of the log not written within %s s" % (_LOGQ["pending"], timeout))
++                return False
++            _LOGQ["cond"].wait(min(left, 1.0))
++    return True
+ 
+ 
+ def rd(p):
+@@ -681,6 +712,7 @@
+         args = ["--revisao", os.path.abspath(parse_args(sys.argv[1:]).revisao)]
+     except Exception as e:                 # (the detached launcher then runs in its own folder: nothing is looked up in the caller's)
+         log("the launcher's arguments do not parse (%r): nothing was started" % (e,), console=False)
++        log_flush(LOG_RELAUNCH_FLUSH_S)
+         return 27
+     try:
+         with open(out, "ab") as f:
+@@ -688,9 +720,11 @@
+                                  stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
+     except Exception as e:
+         log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
++        log_flush(LOG_RELAUNCH_FLUSH_S)
+         return 27
+     log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out),
+         console=False)                   # only the log file: the caller's inherited console is never written or flushed
++    log_flush(LOG_RELAUNCH_FLUSH_S)
+     return 30
+ 
+ 
+@@ -708,6 +742,8 @@
+     except BaseException as e:
+         log("launcher failed before the run record: %r" % (e,))
+         return 21
++    finally:
++        log_flush(LOG_RELAUNCH_FLUSH_S)   # the lines after the decision (the code is already decided and recorded)
+ 
+ 
+ INPUTS_PROBE = ("import importlib.util, json, os, sys\n"
+@@ -1265,6 +1301,7 @@
+     except BaseException as e:
+         internal.append("marker: %r" % (e,))
+     log("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
++    log_flush(LOG_FLUSH_S)          # the queued lines written, or counted as failed, before the code is decided
+     if LOG_FAILED:
+         internal.append("log lines not written: %d" % len(LOG_FAILED))
+     # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+@@ -1336,10 +1373,7 @@
+             final = 22
+             if started:
+                 append_line(final)  # the record is absent and the last line now says 22 (if the file still takes a line)
+-    try:
+-        print("launcher exit code %d (run %s)" % (final, run_id), flush=True)   # console only: nothing is written after the record
+-    except BaseException:
+-        pass
++    log("launcher exit code %d (run %s)" % (final, run_id), to_file=False)   # console only, through the queue
+     return final
+ 
+ 
+@@ -1352,11 +1386,9 @@
+         _code = _e.code
+     except BaseException:
+         _code = 21
+-    if os.environ.get(DETACH_ENV) == "1":      # the detached launcher writes its console to a file; the caller never flushes its own
+-        for _s in (sys.stdout, sys.stderr):
+-            try:
+-                _s.flush()
+-            except BaseException:
+-                pass
++    try:
++        log_flush(LOG_RELAUNCH_FLUSH_S)        # the console and log lines through the queue, within the bound (never a stuck flush)
++    except BaseException:
++        pass
+     os._exit(_code if type(_code) is int and 0 <= _code <= 255 else 21)
+ 

@@ -1,0 +1,2 @@
+import TGLExt.OPolinomioFixoEBeta
+#check @TGLExt.OPolinomioFixoEBeta.nome_que_nao_existe

@@ -1,0 +1,93 @@
+--- REV23
++++ R24
+@@ -146,6 +146,7 @@
+ 
+ LOG_FAILED = []    # a log line that could not be written makes the launcher's exit nonzero (internal failure), never a crash
+ LOG_LOCK = threading.Lock()   # every line of the launcher's log is written whole: two threads never interleave their appends
++LOG_LOCK_S = 30               # a line waits at most this for the log lock; not obtained, it is not written (internal failure, 21)
+ 
+ 
+ def log(msg, console=True):
+@@ -156,9 +157,14 @@
+         except Exception:
+             pass
+     try:
+-        with LOG_LOCK:
++        if not LOG_LOCK.acquire(timeout=LOG_LOCK_S):    # no thread can hold another behind a stuck write
++            LOG_FAILED.append("the log lock was not obtained in %d s" % LOG_LOCK_S)
++            return
++        try:
+             with open(LOG, "a", encoding="utf-8") as f:
+                 f.write(line + "\n")
++        finally:
++            LOG_LOCK.release()
+     except Exception as e:
+         LOG_FAILED.append(repr(e))
+ 
+@@ -1012,10 +1018,16 @@
+                         continue            # the run is being ended, its output is over, or the closing began
+                     lis_, skipped = None, False
+                     for _ in range(3):
+-                        if over():          # again before every attempt
++                        with adm:           # each attempt admitted under the short lock (it may begin and end after the end of the output)
++                            go = not (state["eof"] or ctrl["end_req"] is not None or state["closing"])
++                        if not go or done.is_set():
+                             skipped = True
+                             break
+-                        lis_ = listening()
++                        try:
++                            lis_ = listening()
++                        except Exception as e:      # a query that raises is a failed attempt, revalidated below like the others
++                            lis_ = None
++                            log("a reading of port 8081 raised %r" % (e,))
+                         if lis_ is not None:
+                             break
+                         time.sleep(5)
+@@ -1188,8 +1200,7 @@
+     with adm:                      # under the lock where a restop is admitted: from here none is (nothing written under it)
+         state["closing"] = True
+         ctrl["order"].append(["fechamento marcado", round(time.monotonic() - ceil["t0"], 3) if ceil["t0"] is not None else None])
+-    log("closing: from here no stop of the server is admitted")
+-    done.set()
++    done.set()                     # signalled to the watch before any write to the log
+     got_ctl = False
+     try:
+         got_ctl = ctl.acquire(timeout=1200)   # waits for a stop in progress (its budget is 600 s); then none can start
+@@ -1199,6 +1210,7 @@
+             terminal("the watch still held the control of the server 1200 s after the run's end")
+     except BaseException as e:
+         internal.append("server control: %r" % (e,))
++    log("closing: no stop of the server is admitted any more; the server control was %s" % ("obtained" if got_ctl else "not obtained"))
+     watch_alive = False
+     try:
+         if watcher is not None:
+@@ -1208,11 +1220,17 @@
+                 terminal("the watch did not end within 900 s of the run's end")
+     except BaseException as e:
+         internal.append("watch join: %r" % (e,))
++    tree_unconfirmed = False
+     try:
+         if proc is not None and (proc.poll() is None or job_active(job) != 0):
+             end_run("the run is being closed")
++        tree_unconfirmed = proc is not None and (proc.poll() is None or job_active(job) != 0)
+     except BaseException as e:
++        tree_unconfirmed = True
+         terminal("closing the run tree failed: %r" % (e,))
++    if tree_unconfirmed:            # what is left is ended by Windows when this launcher closes the job (KILL_ON_JOB_CLOSE)
++        terminal("the run's tree could not be confirmed ended at the closing: the native server is not restarted")
++    rec["arvore_confirmada_no_fechamento"] = not tree_unconfirmed
+     for fh in (out, times):
+         try:
+             if fh is not None and not fh.closed:
+@@ -1229,9 +1247,9 @@
+     if UNCONFIRMED_HELPERS:
+         terminal("a helper of the stop may still be alive: %s" % UNCONFIRMED_HELPERS)
+     if was_on:
+-        if not got_ctl or UNCONFIRMED_HELPERS:   # something could still stop the server: it is not restarted under it
++        if not got_ctl or UNCONFIRMED_HELPERS or tree_unconfirmed:   # something could still stop or contend: not restarted
+             ok = False
+-            log("restore not attempted: the watch or a stop helper could still stop the server")
++            log("restore not attempted: the watch or a stop helper could still stop the server, or the run's tree was not confirmed ended")
+         else:
+             try:
+                 ok = start_server()

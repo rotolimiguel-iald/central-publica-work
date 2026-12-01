@@ -1,0 +1,109 @@
+--- REV25
++++ R26
+@@ -146,7 +146,9 @@
+ 
+ LOG_FAILED = []    # a log line that could not be written makes the launcher's exit nonzero (internal failure), never a crash
+ LOG_FLUSH_S = 60              # before the code is decided, the queued log lines have at most this to be written (else 21)
+-LOG_RELAUNCH_FLUSH_S = 10     # the caller that relaunches itself, and the exit, wait at most this for their lines
++LOG_RELAUNCH_FLUSH_S = 2      # the caller that relaunches itself waits at most this, once, for its line
++LOG_EXIT_FLUSH_S = 10         # after the code is decided, every wait on the way out shares this one bound
++_EXIT_FLUSH = {"deadline": None}
+ _LOGQ = {"items": [], "pending": 0, "cond": threading.Condition(), "thread": None}
+ 
+ 
+@@ -187,17 +189,28 @@
+         _LOGQ["cond"].notify_all()
+ 
+ 
+-def log_flush(timeout):
+-    """Wait at most `timeout` for every queued line to be written; False, with the failure counted, when they were not."""
++def log_flush(timeout, count=True):
++    """Wait at most `timeout` for every queued line to be written; False when they were not (the failure counted, with the
++    number of lines and the bound, unless count is False)."""
+     deadline = time.monotonic() + timeout
+     with _LOGQ["cond"]:
+         while _LOGQ["pending"] > 0:
+             left = deadline - time.monotonic()
+             if left <= 0:
+-                LOG_FAILED.append("%d line(s) of the log not written within %s s" % (_LOGQ["pending"], timeout))
++                if count:
++                    LOG_FAILED.append("%d line(s) of the log not written within %s s" % (_LOGQ["pending"], timeout))
+                 return False
+             _LOGQ["cond"].wait(min(left, 1.0))
+     return True
++
++
++def exit_flush(budget):
++    """One bound for every wait on the way out: the first call fixes the deadline, later calls only use what is left (and a
++    wait whose time is already spent counts nothing more)."""
++    if _EXIT_FLUSH["deadline"] is None:
++        _EXIT_FLUSH["deadline"] = time.monotonic() + budget
++    left = _EXIT_FLUSH["deadline"] - time.monotonic()
++    return log_flush(max(0.0, left), count=left > 0)
+ 
+ 
+ def rd(p):
+@@ -711,20 +724,29 @@
+     try:                                   # the argument as the launcher reads it, made absolute in the caller's directory
+         args = ["--revisao", os.path.abspath(parse_args(sys.argv[1:]).revisao)]
+     except Exception as e:                 # (the detached launcher then runs in its own folder: nothing is looked up in the caller's)
+-        log("the launcher's arguments do not parse (%r): nothing was started" % (e,), console=False)
+-        log_flush(LOG_RELAUNCH_FLUSH_S)
++        try:
++            log("the launcher's arguments do not parse (%r): nothing was started" % (e,), console=False)
++            exit_flush(LOG_RELAUNCH_FLUSH_S)
++        except Exception:
++            pass
+         return 27
+     try:
+         with open(out, "ab") as f:
+             p = subprocess.Popen([sys.executable, "-X", "utf8", os.path.abspath(__file__)] + args, stdin=subprocess.DEVNULL,
+                                  stdout=f, stderr=subprocess.STDOUT, cwd=HERE, env=env, creationflags=flags, close_fds=True)
+     except Exception as e:
+-        log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
+-        log_flush(LOG_RELAUNCH_FLUSH_S)
++        try:
++            log("the launcher could not relaunch itself detached (%r): nothing was started" % (e,), console=False)
++            exit_flush(LOG_RELAUNCH_FLUSH_S)
++        except Exception:
++            pass
+         return 27
+-    log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out),
+-        console=False)                   # only the log file: the caller's inherited console is never written or flushed
+-    log_flush(LOG_RELAUNCH_FLUSH_S)
++    try:                                 # the detached launcher exists: 30, whatever happens to this line
++        log("launcher relaunched detached from the calling session: pid %d ; its console in %s ; this caller exits with 30" % (p.pid, out),
++            console=False)               # only the log file: the caller's inherited console is never written or flushed
++        exit_flush(LOG_RELAUNCH_FLUSH_S)
++    except Exception:
++        pass
+     return 30
+ 
+ 
+@@ -743,7 +765,7 @@
+         log("launcher failed before the run record: %r" % (e,))
+         return 21
+     finally:
+-        log_flush(LOG_RELAUNCH_FLUSH_S)   # the lines after the decision (the code is already decided and recorded)
++        exit_flush(LOG_EXIT_FLUSH_S)      # the lines after the decision (the code is already decided and recorded): one bound
+ 
+ 
+ INPUTS_PROBE = ("import importlib.util, json, os, sys\n"
+@@ -1303,7 +1325,7 @@
+     log("closing run %s: the effective code is decided now" % run_id)     # the last line of the launcher's log before the decision
+     log_flush(LOG_FLUSH_S)          # the queued lines written, or counted as failed, before the code is decided
+     if LOG_FAILED:
+-        internal.append("log lines not written: %d" % len(LOG_FAILED))
++        internal.append("log lines not written: %d failure(s): %s" % (len(LOG_FAILED), "; ".join(LOG_FAILED[:10])))
+     # 19 terminal (watch, tree end, limit), 18 restoration failed, 21 internal failure, 23 descendants alive after the program,
+     # else the refusal, else the program's code; 22 (below) only replaces a 0
+     prog = rec.get("rc", 1)
+@@ -1387,7 +1409,7 @@
+     except BaseException:
+         _code = 21
+     try:
+-        log_flush(LOG_RELAUNCH_FLUSH_S)        # the console and log lines through the queue, within the bound (never a stuck flush)
++        exit_flush(LOG_EXIT_FLUSH_S)           # the same deadline as the waits before it: no second bound
+     except BaseException:
+         pass
+     os._exit(_code if type(_code) is int and 0 <= _code <= 255 else 21)

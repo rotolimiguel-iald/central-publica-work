@@ -7,7 +7,13 @@ Casos: marcação e original estável; arquivos fixos (raiz, esteira do work) nu
 da árvore, o resto fica); clone reconstruído com sha256; cópia nova com caminho menor não troca o original; o original muda de conteúdo
 (restaura do HEAD); o original é excluído pela esteira (PARA, nada gravado); o original some da origem (restaura); controles negativos da
 conferência (cópia física que ficou, referência para referência, original adulterado, sem o script na raiz).
-Os relatórios que a conferência grava ao lado dela e a lista local de exclusões de teste saem no fim. Uso: testar_copias_referencia.py"""
+Os relatórios que a conferência grava ao lado dela e a lista local de exclusões de teste saem no fim.
+AO LADO (27/11/2026, claude-site-custodia, C18 v415, P0c): o publicador exige, no push do NÚCLEO (o nome «central-publica», que este teste usa no
+preparo sintético), o relatório do conferidor por dentro do preparo (decisão 8(a) do P0b: aprovado, exit 0, mais novo que o índice e com
+alvo_sha256 = sha256 do INDICE_PUBLICO.json corrente; varredura_conferencia_por_dentro_preparo_<pasta>.json, ao lado do script). O teste planta
+esse relatório SINTÉTICO antes de cada publicação (plantar_por_dentro) e confere também que SEM ele (e com ele de outro índice) o push PARA antes
+de qualquer git: nada commitado nem enviado. O relatório de teste sai no fim, com os demais.
+Uso: testar_copias_referencia.py"""
 import hashlib, json, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
@@ -21,7 +27,8 @@ PY = r"C:\Python314\python.exe"
 NOME = "teste_copias_preparo"
 falhas = []
 LOCAL = W / ("varredura_exclusoes_%s.json" % NOME)
-assert not LOCAL.exists(), "lista local de exclusões de teste já existe — PARAR: %s" % LOCAL
+if LOCAL.exists():   # AO LADO (27/11/2026, P0c): era `assert not LOCAL.exists(), ...` (o assert some com python -O)
+    raise SystemExit("lista local de exclusões de teste já existe — PARAR: %s" % LOCAL)
 
 
 def confere(cond, rotulo):
@@ -53,6 +60,26 @@ def gravar_indice(d, idx):
 def conferir(d):
     r = subprocess.run([PY, "-X", "utf8", str(W / "conferir_preparos.py"), str(d)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.returncode, json.loads((W / ("varredura_conferencia_%s.json" % d.name)).read_text(encoding="utf-8"))
+
+
+def rel_por_dentro(d):
+    return W / ("varredura_conferencia_por_dentro_preparo_%s.json" % d.name)
+
+
+def plantar_por_dentro(d, segundos=3, **mudar):
+    """AO LADO (27/11/2026, P0c): o relatório do conferidor por dentro do preparo, SINTÉTICO e válido (modo preparo, aprovado, exit 0, alvo_sha256 =
+    sha256 do INDICE_PUBLICO.json de agora, mais novo que o índice, com os.utime); `mudar` troca campos para os casos que têm de PARAR."""
+    ip = d / "INDICE_PUBLICO.json"
+    rel = {"modo": "preparo", "aprovado": True, "exit": 0, "alvo_abs": str(d), "alvo_sha256": sha(ip.read_bytes())}
+    rel.update(mudar)
+    rel_por_dentro(d).write_text(json.dumps(rel), encoding="utf-8")
+    t = ip.stat().st_mtime + segundos
+    os.utime(rel_por_dentro(d), (t, t))
+
+
+def publicar_nucleo(d, tit):
+    return subprocess.run([PY, "-X", "utf8", str(W / "atualizar_repo_publico.py"), "central-publica", str(d), tit],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def _rm_ro(func, path, exc):                         # os objetos do git são somente leitura no Windows
@@ -102,8 +129,18 @@ try:
     print("3. conferência independente e publicação no remoto local")
     rc, rel = conferir(d)
     confere(rc == 0 and rel["aprovado"], "conferência: APROVADO (%s)" % rel["contagem"])
-    r = subprocess.run([PY, "-X", "utf8", str(W / "atualizar_repo_publico.py"), "central-publica", str(d), "teste: a cópia vira referência"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    # AO LADO (27/11/2026, P0c): sem o relatório do conferidor por dentro, ou com o de outro índice, o push do núcleo PARA antes de qualquer git
+    head0 = git(d, "rev-parse", "HEAD").stdout.strip()
+    for rotulo, mudar in (("sem o relatório do conferidor por dentro", None), ("com o alvo_sha256 de outro índice", {"alvo_sha256": "0" * 64})):
+        rel_por_dentro(d).unlink(missing_ok=True)
+        if mudar is not None:
+            plantar_por_dentro(d, **mudar)
+        rn = publicar_nucleo(d, "teste: o push tem de parar")
+        nada = git(d, "rev-parse", "HEAD").stdout.strip() == head0 and git(d, "rev-parse", "origin/main").stdout.strip() == head0
+        confere(rn.returncode != 0 and "conferidor por dentro do preparo" in (rn.stdout + rn.stderr) and nada,
+                "o push do núcleo PARA %s: exit %d, nada commitado nem enviado" % (rotulo, rn.returncode))
+    plantar_por_dentro(d)
+    r = publicar_nucleo(d, "teste: a cópia vira referência")
     confere(r.returncode == 0 and "PUBLICADO E CONFERIDO" in r.stdout, "publicador: %s" % (r.stdout.strip().splitlines() or [""])[-1][:150] + (r.stderr[-300:] if r.returncode else ""))
     arv = set(git(d, "ls-tree", "-r", "--name-only", "origin/main").stdout.split())
     confere(not {"dados/b.txt", "dados/c/z.txt", "dados/readme_copia.md", "dados/s_copia.py"} & arv and {"dados/a.txt", "dados/u.txt", "central_publica_22out/s2.py",
@@ -193,8 +230,8 @@ try:
     confere(rp["forma"] == "partes" and rp["partes"] >= 2, "índice em %d partes" % rp["partes"])
     rc, rel = conferir(d)
     confere(rc == 0 and rel["aprovado"], "conferência com partes e referências: APROVADO (%s)" % rel["contagem"])
-    r = subprocess.run([PY, "-X", "utf8", str(W / "atualizar_repo_publico.py"), "central-publica", str(d), "teste: partes e referências"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    plantar_por_dentro(d)   # AO LADO (27/11/2026, P0c): o índice mudou (partes, referências): o relatório sintético vale para o índice de agora
+    r = publicar_nucleo(d, "teste: partes e referências")
     confere(r.returncode == 0 and "PUBLICADO E CONFERIDO" in r.stdout, "publicador com partes: %s" % (r.stdout.strip().splitlines() or [""])[-1][:150] + (r.stderr[-300:] if r.returncode else ""))
     git(base, "clone", "-q", str(nu), str(clone))
     confere(not (clone / "INDICE_PUBLICO.json").exists() and (clone / "INDICE_PUBLICO_PARTES" / "PARTES.json").is_file(), "o clone tem só as partes do índice")
@@ -204,7 +241,7 @@ try:
     ok10 = rr.returncode == 0 and all((clone / k).is_file() and (clone / k).read_bytes() == v for k, v in esperado.items())
     confere(ok10, "RECONSTRUIR_COPIAS.py lê as partes e recria a árvore inteira (%s)" % rr.stdout.strip()[-90:])
 finally:
-    for x in list(W.glob("varredura_conferencia_%s*.json" % NOME)):
+    for x in list(W.glob("varredura_conferencia_%s*.json" % NOME)) + list(W.glob("varredura_conferencia_por_dentro_preparo_%s*.json" % NOME)):
         x.unlink()
     if LOCAL.exists():
         LOCAL.unlink()

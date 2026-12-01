@@ -1,0 +1,327 @@
+{
+  "unidade": "F9.BANCADA_GPU_EXPAND_V413",
+  "referencia": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\SESSION_REFERENCE.json",
+  "utc": "2026-11-21T22:39:49.738285+00:00",
+  "revisor": "Gibbs",
+  "escopo": "Auditoria independente offline de código, guardas e instaladores em árvores temporárias. Os processos e a produção foram simulados. Nenhuma GPU, restart, scheduler ou alteração de alvo real pelo revisor.",
+  "parecer": "PASS_RUNTIME_CPU_SEM_CALIBRACAO; PASS_CAS_ROLLBACK; CORRIGIR_BUILDER_ANTES_DE_LIBERAR_PLANO",
+  "achados": [
+    {
+      "id": "ALTA-RELEASE-02",
+      "estado": "ABERTO",
+      "fonte": "prepare_release.py, measured_module e laço sobre dlls",
+      "observacao": "O novo result_path prende RESULT/FROZEN/TIMINGS ao mesmo diretório e verifica cada fonte congelada. O pino de sat_exact.py no plano de produção é validado separadamente. O builder compara com a medição somente as duas DLLs. Na fixture optimized/RESULT.json, duas fontes Python distintas e corretamente pinadas geraram um plano aceito. A medição pode assim ser creditada a um seletor diferente do preparado.",
+      "correcao": "Antes de publicar o plano, exigir sources[\"sat_exact.py\"][\"sha256\"] == frozen_pins[measured_module] para o candidato otimizado e conferir que o nome do destino é o seletor de produção. Caso uma revisão diferente seja intencional, vinculá-la por um delta explicitamente revisado e exigir evidência própria para qualquer ganho atribuído àquela revisão. A política externa pode variar após o ensaio.",
+      "alcance": "Apenas plano de release. O RESULT pinado e o ensaio anterior conservam seus bytes."
+    },
+    {
+      "id": "MED-RELEASE-01",
+      "estado": "ABERTO",
+      "fonte": "release_helpers/prepare_release.py, conjunto gains e laço final de policy.rules",
+      "observacao": "O empacotador lê e pina RESULT, FROZEN, TIMINGS, as DLLs medidas e as nove entradas. Para cada regra, compara somente o par (n,batch) com os GAIN. Dois testes em árvores temporárias produziram planos válidos com evidence_sha256 alheio ou com limites estruturais ampliados arbitrariamente. O runtime aceita um SHA hexadecimal de 64 caracteres como referência. O plano pode levar o rótulo da evidência a famílias fora do alcance medido.",
+      "correcao": "Vincular cada regra ao SHA-256 real do RESULT ou a um aceite de célula pinado que o referencie, conferindo os limites materiais de cláusulas, largura, domínio e transições contra a família admitida pela análise. Um pino independente do exato artefato de regras já conferido pelo revisor também fecha a etapa operacional para estes bytes.",
+      "alcance": "Bloqueia aceite automático da política final por esse empacotador sozinho. Os destinos CAS, resultados do ensaio e a liberação nativa conservam seus pareceres."
+    },
+    {
+      "id": "MED-HTTP-01",
+      "estado": "RESOLVIDO_EM_PRODUCTION",
+      "fonte": "runtime/um_bancada.py H._post e production/um_bancada.py H.do_POST",
+      "observacao": "Leitura/decodificação de vários corpos simultâneos antes do lock no staging anterior. A cópia de produção adquire um slot exclusivo SAT antes do corpo, recusa o ocupado sem leitura e libera após saída em finally. Ensaios de erro, ocupação, manutenção e sucesso passaram. A guarda cobre a rota de contagem no PID da Bancada."
+    }
+  ],
+  "baselines": {
+    "sat_exact.py": {
+      "source": "C:\\IALD\\Bancada_Um\\bancada\\sat_exact.py",
+      "sha256": "25ad9fd405d3c082cdbe694418d933a5f6d814e6cf8cb9ecb99bb15267eeedea",
+      "plan": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\release\\R2\\BANCADA_PLAN.json",
+      "plan_sha256": "2c355cb04de1cf9ffc32d0da6afdd296a87a9507b3d1a9b24214f935eae494c5"
+    },
+    "mcp_um.py": {
+      "source": "C:\\IALD\\Bancada_Um\\mcp_um.py",
+      "sha256": "c269992f9bd6d51f14b3caf10fda1ddf06916327f00c166c9104357390701f72",
+      "plan": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\release\\R2\\BANCADA_PLAN.json",
+      "plan_sha256": "2c355cb04de1cf9ffc32d0da6afdd296a87a9507b3d1a9b24214f935eae494c5"
+    },
+    "um_bancada.py": {
+      "source": "C:\\IALD\\Bancada_Um\\um_bancada.py",
+      "sha256": "76031ea5082f9e471a34b20b03571b0a4adaf81d2c77b4f27b7a8b9a8a497b09",
+      "plan": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\release\\R2\\BANCADA_PLAN.json",
+      "plan_sha256": "2c355cb04de1cf9ffc32d0da6afdd296a87a9507b3d1a9b24214f935eae494c5"
+    },
+    "app/iald_operator_bench.py": {
+      "source": "C:\\IALD\\projetos_pyhton\\IALD\\iald_operator_bench.py",
+      "sha256": "7542afba35e958d9bfe653ea69a27e8be9fe91baba3ff28a7cd52ffc21cf09c7",
+      "plan": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\release\\APP_PLAN.json",
+      "plan_sha256": "b1b2e11d30bfb7aaf6b1ba355cd64e7d0841aa9844bc8965aa00576545122186"
+    },
+    "app/iald_bench_catalog.py": {
+      "source": "C:\\IALD\\projetos_pyhton\\IALD\\iald_bench_catalog.py",
+      "sha256": "4c14cb064f47f4b3d46b494ac6c3310b96dc3cba90312e49c91d98428d8a104d",
+      "plan": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\release\\APP_PLAN.json",
+      "plan_sha256": "b1b2e11d30bfb7aaf6b1ba355cd64e7d0841aa9844bc8965aa00576545122186"
+    }
+  },
+  "artefatos_candidatos": {
+    "sat_exact.py": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\sat_exact.py",
+      "bytes": 27672,
+      "sha256": "3014b5b95a7a6af2ee42d00b39e653d4bcffd0ec5f97517bb6dbf210f5491f6f"
+    },
+    "mcp_um.py": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\mcp_um.py",
+      "bytes": 20371,
+      "sha256": "098056acf7be53ab087b32bd188d9802164b15ae77872bbd7753a2407f301ec0"
+    },
+    "um_bancada.py": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\um_bancada.py",
+      "bytes": 29668,
+      "sha256": "5f4ae4c5a46bb0e195fcedfe92c9efc49fc569532d0e4930e990fa9604d914d2"
+    },
+    "app/iald_operator_bench.py": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\app\\iald_operator_bench.py",
+      "bytes": 23452,
+      "sha256": "4979d532e53e69608ed4f06602f2aa3053117898bb2c8b7a186d6c8259630a7b"
+    },
+    "app/iald_bench_catalog.py": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\app\\iald_bench_catalog.py",
+      "bytes": 49137,
+      "sha256": "e175e2be170abf8df5338dc765623d703fb624a50fae2f210ff048c4e2c8d2bd"
+    }
+  },
+  "config_examinada_sem_regras": {
+    "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\sat_cuda\\config.json",
+    "bytes": 569,
+    "sha256": "cd5e836ecb9bc9544ad906d32a7aaf638b2895931cf7ddb435141ca0b13b64a4"
+  },
+  "freeze_separado": {
+    "plano": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\FROZEN.json",
+      "bytes": 8734922,
+      "sha256": "e46e6512ef9a0a9187eacc915ec2187deaf487e679a989d97ea5db1b0156d81d"
+    },
+    "pinos_conferidos": {
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_exact.py": "d107616f786d7f56aadab0c9d8f2c40d160bb063895e4f3800f9263bed18a2da",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\experiment.py": "26df48df468ba8ecda958fd34e1bfe8663794a854a86aba8bd116c1201917fa9",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\corpus\\CASES.json": "29d7838d64c21e87b26f93c3bff5572abc6f0b2aa0f92422a010f9408a3393a8",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\corpus\\build.py": "c6e9d9bd2f99396a6c349fa8ad4b0f3cf9be4bcefdc5fb9093a883a23237ed00",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\corpus\\oracle.py": "fa39bd8470c159efdb666d97ccd5ed6090579938bc15d53634b4f1067d313f03",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\cuda\\batch_reader.cu": "55c6c688166fcaf9670356d632d468fa1633f2371fd865c1f966f7986888d7ae",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\cuda\\frontier_fast.cu": "c9a2a2690df7cd49e4cbf41fa0ee67b071562157db8d7f694fc38a7943f1a23e",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\cuda\\batch_reader.h": "85ce94892cff14cf51df52c0cc44e3754ac43b8b63b6548395528123f6c3f6c4",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\cuda\\frontier_fast.h": "1f38f243cb45995d085e713b372579ae560b1dc10a26461f9cbfa3d82cb7afa0",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_cuda\\batch_reader.dll": "ea0ae173eaaa8ee9a36c864b23f45167e70d294f3714dac9e0299a0d7c057d17",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_cuda\\frontier_fast.dll": "d1e1ad2ffa9afb505a6f8c0353c9469ead316d368c8493fd61975779ff9a1be8",
+      "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_cuda\\config.json": "cd5e836ecb9bc9544ad906d32a7aaf638b2895931cf7ddb435141ca0b13b64a4"
+    },
+    "seletor_R1_medicao": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_exact.py",
+      "bytes": 26843,
+      "sha256": "d107616f786d7f56aadab0c9d8f2c40d160bb063895e4f3800f9263bed18a2da"
+    },
+    "R2": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_exact_r2.py",
+      "bytes": 27672,
+      "sha256": "3014b5b95a7a6af2ee42d00b39e653d4bcffd0ec5f97517bb6dbf210f5491f6f"
+    },
+    "R2_freeze": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\BENCHMARK_FREEZE_R2.json",
+      "bytes": 1121,
+      "sha256": "275db54cd09acb4b0004f437e7fa26fd70d5e5d8598a80bcebc305a8357ce948"
+    },
+    "R1_freeze": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\BENCHMARK_FREEZE.json",
+      "bytes": 785,
+      "sha256": "4216eda27f86ca92e3db818daa16e6827b9484bd12041236e9f5c5fe3540dd07"
+    },
+    "HTTP_anterior": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\um_bancada.py",
+      "bytes": 29060,
+      "sha256": "fb713b03c31a4524224621c2dd40553ddf91ef58428e6b3e8a7d4cd886b6d3bd"
+    },
+    "modulos_identicos_em_staging_producao": [
+      [
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\sat_exact_r2.py",
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\sat_exact.py"
+      ],
+      [
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\mcp_um.py",
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\mcp_um.py"
+      ],
+      [
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\app\\iald_operator_bench.py",
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\app\\iald_operator_bench.py"
+      ],
+      [
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\runtime\\app\\iald_bench_catalog.py",
+        "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\production\\app\\iald_bench_catalog.py"
+      ]
+    ],
+    "delimitacao": "R1 foi o módulo congelado. R2 ajusta geometria para máscara zero, cobrança de shared compilada, confronto separado com o total explícito e campos de memória. A latência da API ou da R2 requer medição própria."
+  },
+  "helpers": {
+    "deploy_bancada.py": {
+      "candidato": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\release_helpers\\deploy_bancada.py",
+        "bytes": 13170,
+        "sha256": "628a4c591d9f1a5b99302e836eff3f9458fd8279a0814f75a139adda77c19583"
+      },
+      "antecedente": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\deployment_helpers\\deploy_bancada.py",
+        "bytes": 13179,
+        "sha256": "22ddcff4d8b3cd8a6a373a89e729e22ec6fde515880441c9a6fb6a82fffbb5b3"
+      }
+    },
+    "deploy_app.py": {
+      "candidato": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\release_helpers\\deploy_app.py",
+        "bytes": 9658,
+        "sha256": "14319e1697f44c31baab2d484ae1ed2fd785f95e066210545897d494ca7eb2d1"
+      },
+      "antecedente": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\deploy_app.py",
+        "bytes": 9628,
+        "sha256": "11c4a73bb716c965003d0253d7bdf85669908c8a4e46c254574d9837ce57ee64"
+      }
+    },
+    "prepare_release.py": {
+      "candidato": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\release_helpers\\prepare_release.py",
+        "bytes": 9299,
+        "sha256": "510169b0054bde578748863b4d5cfb6a21f70db690a617a2e898cf1a35aebeee"
+      },
+      "antecedente": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\prepare_release.py",
+        "bytes": 3305,
+        "sha256": "e01048a92db406c142206c22424b5ac76b286f6e93f0df590c40b73d4bb0a717"
+      }
+    },
+    "iniciar_persistente.py": {
+      "candidato": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\release_helpers\\iniciar_persistente.py",
+        "bytes": 9249,
+        "sha256": "1891aec118e7d1bb0f603ef32dd6e8a0b11ea60bed06d05aed8f0d8cffa8cfa9"
+      },
+      "antecedente": {
+        "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_selector_v413_20261121\\deployment_helpers\\iniciar_persistente.py",
+        "bytes": 9249,
+        "sha256": "1891aec118e7d1bb0f603ef32dd6e8a0b11ea60bed06d05aed8f0d8cffa8cfa9"
+      }
+    }
+  },
+  "delta_instaladores": "Bancada troca raiz da unidade, prefixo de backup e IDs GPU1→GPU2. App troca raiz/import de activity e prefixo de backup. Código de CAS/rollback preservado nas duas adaptações. Startup coincide com o instalado e fica fora dos dez destinos.",
+  "testes_cpu": {
+    "runtime_e_compatibilidade": [
+      "all_actual_frozen_inputs",
+      "BENCHMARK_FREEZE",
+      "BENCHMARK_FREEZE_R2",
+      "baseline um_bancada.py",
+      "baseline mcp_um.py",
+      "baseline sat_exact.py",
+      "baseline sat_cuda/config.json",
+      "baseline app/iald_bench_catalog.py",
+      "baseline app/iald_operator_bench.py",
+      "legacy_unmodified_cpu_cases_11",
+      "ordered_1024_max_integer",
+      "calibration_disabled",
+      "n32",
+      "n25_uncalibrated",
+      "f1025",
+      "bool",
+      "zero",
+      "bit32",
+      "mode_override",
+      "corpus_geometry_376",
+      "compiled_and_explicit_B",
+      "compiled_and_explicit_C",
+      "mixed_width_sequential_peak",
+      "budget_threshold_True",
+      "budget_threshold_False",
+      "calibrated_exact_size_only",
+      "calibration_does_not_admit_extra_width",
+      "B_work_n31_2_ok_3_refused",
+      "http_1024_results",
+      "http_2MiB_valid",
+      "SAT_above_cap_before_read",
+      "other_route_65537_before_read",
+      "busy_before_read",
+      "quiesce_before_read",
+      "slot_released_after_error",
+      "real_app_receipt_verifier",
+      "changed_j_refused",
+      "app_1024_normalizes",
+      "app_strict_literals",
+      "operator_other_plan_limit",
+      "operator_gate_preserved"
+    ],
+    "mcp_sdk_real_http_simulado": {
+      "mcp": "1.29.0",
+      "pydantic": "2.12.5",
+      "strict_refusals": 6,
+      "max_formulas_accepted": 1024,
+      "oversize_post_attempts": 0,
+      "admitted_post_mock_attempts": 1
+    },
+    "helpers_em_temporario": {
+      "checks": [
+        "non_GAIN_refused",
+        "result_pin_refused",
+        "timing_drift_refused",
+        "RESULT_pending_refused",
+        "10_destinations_8_B_2_A",
+        "preserved_science_startup",
+        "builder_idempotent",
+        "eight_sources_refused",
+        "manifest_last",
+        "B_staged_cas_all_after",
+        "B_changed_baseline_refused",
+        "B_restore_all_including_new_policy",
+        "A_apply_temp_success",
+        "A_rollback_second_failure",
+        "sibling_not_root_frozen",
+        "sibling_not_root_timings",
+        "frozen_module_drift_refused",
+        "sibling_result_in_plan",
+        "fixture_has_distinct_production_and_measured_sources",
+        "matching_measured_source_accepted"
+      ],
+      "gaps": [
+        "fixture accepted unrelated rule.evidence_sha256 even though RESULT pin was known",
+        "fixture accepted broad rule bounds; builder consumes no measured clause, width, domain or transition bounds",
+        "separately pinned production sat_exact.py differs from the optimized frozen module; builder still generated the final plan"
+      ]
+    },
+    "sondas_temporarias": [
+      {
+        "arquivo": "C:\\Users\\rotol\\AppData\\Local\\Temp\\iald-n31-nvcc-7f693zu_\\review_runtime.py",
+        "bytes": 8168,
+        "sha256": "b38d4b23da006c54d5d50a5f1ef18ba4b87c61133168cb0ae00300f224443a7c"
+      },
+      {
+        "arquivo": "C:\\Users\\rotol\\AppData\\Local\\Temp\\iald-n31-nvcc-7f693zu_\\review_helpers.py",
+        "bytes": 10050,
+        "sha256": "92ca73ebca4806995e7d2ab10d4078b500f36449b098509b7beaff909a1efa0d"
+      },
+      {
+        "arquivo": "C:\\Users\\rotol\\AppData\\Local\\Temp\\iald-n31-nvcc-7f693zu_\\review_mcp.py",
+        "bytes": 1388,
+        "sha256": "e74736f1ba2082f277aadf9cd4f6dd2b03a2a811ed1660c95a6a05c607c00ea2"
+      }
+    ]
+  },
+  "politica": "As provas CPU com políticas sintéticas exercitam elegibilidade e recusa. O config examinado tem calibration=null. As células finais, a política e os planos reais de implantação requerem conferência dos respectivos pinos.",
+  "resultado_observado": {
+    "arquivo": {
+      "arquivo": "C:\\IALD\\Central de Patentes\\work\\bancada_gpu_expand_v413_20261121\\RESULT.json",
+      "bytes": 18969,
+      "sha256": "fc86e377dbb7f2d8d0d5acab411e2f7de4984a993943414a5406315ba94abef2"
+    },
+    "status": "MEASURED_EXACT",
+    "vinculos_FROZEN_TIMINGS_conferidos": true,
+    "estatistica": "A autoridade sobre a análise de desempenho pertence ao parecer específico da medição."
+  },
+  "delta_result_path": {
+    "pin_builder": "510169b0054bde578748863b4d5cfb6a21f70db690a617a2e898cf1a35aebeee",
+    "positivo": "Default usa RESULT na raiz. O subdiretório optimized vincula seu próprio RESULT, FROZEN, TIMINGS e leitor. SHA do módulo medido e caminho do resultado aparecem no PLAN.",
+    "negativos": "Substituir somente FROZEN ou TIMINGS pelo arquivo da raiz recusa. Drift da fonte medida recusa. Trocar somente a fonte destinada à produção ainda passou. Nenhum builder chamado sobre missão real."
+  }
+}

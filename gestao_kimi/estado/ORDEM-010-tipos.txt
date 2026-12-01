@@ -1,0 +1,33 @@
+-- ORDEM-010, revisão 1: instrumentação das fases; nenhuma cota polinomial presumida.
+
+structure MedidaFase where
+  comparacoes : ℕ
+  identidades : ℕ
+  distintas : ℕ
+  produtos : ℕ
+
+def zeroMedida : MedidaFase
+
+def somaMedida (a b : MedidaFase) : MedidaFase
+
+def mergeMedido {n : ℕ} (s : Summary n) : CNF n × MedidaFase
+
+def solveMedido : (n : ℕ) → CNF n → Bool × MedidaFase
+
+theorem mergeMedido_primeiro {n : ℕ} (s : Summary n) :
+    (mergeMedido s).1 = mergeIALD s
+
+theorem mergeMedido_identico {n : ℕ} (s : Summary n) :
+    s.1 = s.2 → (mergeMedido s).2 = ⟨1, 1, 0, 0⟩
+
+theorem mergeMedido_distinto {n : ℕ} (s : Summary n) :
+    s.1 ≠ s.2 → (mergeMedido s).2 = ⟨1, 0, 1, s.1.length * s.2.length⟩
+
+theorem solveMedido_primeiro (n : ℕ) (f : CNF n) :
+    (solveMedido n f).1 = solveIALD n f
+
+theorem solveMedido_correto (n : ℕ) (f : CNF n) :
+    (solveMedido n f).1 = true ↔ SAT f
+
+theorem solveMedido_eq_solve (n : ℕ) (f : CNF n) :
+    (solveMedido n f).1 = solve n f
