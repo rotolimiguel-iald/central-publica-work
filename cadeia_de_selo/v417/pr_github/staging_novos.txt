@@ -1,0 +1,697 @@
+##### _V417_CANDIDATOS  [l.240994-240995]
+_V417_CANDIDATOS = frozenset("TGLExt/%s.lean" % m_ for m_ in (
+    "XorPsibit", "TetelestaiStop", "AndToffoliPsibit", "NoReaderlessMachine", "BoundaryReturnSignal", "BoundaryReturnAndNeutrinoEscape", "ContradictionCertificate", "ProductiveSelection", "SelectionCost", "OOperadorDeConsciencia", "ObstrucaoDinamicaResiduo", "OConfinamentoAoResiduo", "JonesTowerZ", "ATorreDeJonesLeOConjunto", "OCertificadoDoPoco", "PiIndexBoundFinTM2", "APiSoFechaPelaMaquina", "OZeroModularCustaUmPas …[+565]
+
+##### _producao_de_z_v417  [l.352901-352969]
+def _producao_de_z_v417():
+    """Bancada da producao direta de Z (operador, 08/12/2026), recalculada no rito.
+
+    O OBJETO e' o conjunto das atribuicoes de custo zero (TGLExt.OOperadorDeConsciencia.oNome);
+    a soma Z(s) = sum_x exp(-s*custo(x)) e' so' a LEITURA dele no tempo de parada. A producao
+    direta percorre as 2^n atribuicoes: custo 2^n * literais, exponencial. Nenhuma cota
+    polinomial e' afirmada; o registro nao move o gate.
+    """
+    import itertools
+    beta = _beta_runtime()
+
+    def custo(phi, x):
+        return sum(1 for c in phi if not any(x[v] == pos for v, pos in c))
+
+    def produz(phi, n, s):
+        z, avaliacoes, nome = 0.0, 0, 0
+        for x in itertools.product((False, True), repeat=n):
+            c_ = custo(phi, x)
+            avaliacoes += sum(len(c) for c in phi)
+            nome += 1 if c_ == 0 else 0
+            z += math.exp(-s * c_)
+        return z, avaliacoes, nome
+
+    def parada(n, delta=1.0):
+        return n * math.log(2) + math.log((1 - beta) / beta) + delta
+
+    conferidas, falhas, avaliacoes_total = 0, 0, 0
+    for n in (2, 3):
+        clausulas = [()]
+        for k in range(1, 4):
+            for vs in itertools.combinations(range(n), k):
+                for sinais in itertools.product((False, True), repeat=k):
+                    clausulas.append(tuple(zip(vs, sinais)))
+        clausulas = sorted(set(clausulas))
+        for tamanho in range(3):
+            for phi in itertools.combinations(clausulas, tamanho):
+                z, av, nome = produz(phi, n, parada(n))
+                conferidas += 1
+                avaliacoes_total += av
+                # a soma le o conjunto: Z >= 1 se e so' se o conjunto e' habitado
+                if (z >= 1.0) != (nome > 0):
+                    falhas += 1
+    largas = []
+    for n in (4, 6, 8, 10, 12):
+        phi = (tuple((v, True) for v in range(n)),)
+        z, av, nome = produz(phi, n, parada(n))
+        largas.append({"n": n, "literal_evaluations": av, "model_2n_times_literals": (2 ** n) * n,
+                       "set_cardinality": nome, "z_read": z, "set_inhabited": nome > 0,
+                       "stop_decision_SAT": z >= 1.0})
+    checks = [
+        ("425 formulas pequenas conferidas", conferidas == 425),
+        ("a soma lida decide exatamente quando o conjunto e' habitado (nenhuma falha)", falhas == 0),
+        ("o custo medido e' 2^n * literais em todo controle largo",
+         all(r["literal_evaluations"] == r["model_2n_times_literals"] for r in largas)),
+    ]
+    return {
+        "registro": "producao_de_z_v417",
+        "object": "SET__oNome__assignments_of_zero_cost",
+        "reading": "SUM__Z(s)=sum_x_exp(-s*custoCNF(x))__AT_stopTime",
+        "all_verified": all(v for _, v in checks),
+        "checks": [{"descricao": d, "ok": bool(v)} for d, v in checks],
+        "exhaustive_small": {"checked": conferidas, "failures": falhas,
+                             "total_literal_evaluations": avaliacoes_total},
+        "wide_clause_controls": largas,
+        "cost_model": "literal evaluations = 2^n * total_literals; direct production is exponential in n",
+        "polynomial_deadline_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+        "not_claimed": ["P=NP", "P!=NP", "polynomial bound for producing Z on every CNF"],
+        "does_not_gate_core": True,
+    }
+
+##### _v417_base_included  [l.240998-241000]
+def _v417_base_included(files):
+    """A v416 inteira, mais somente os quarenta e um modulos candidatos da v417."""
+    return _v416_base_included(set(files) - _V417_CANDIDATOS)
+
+##### _v417_secao_tex  [l.198948-199037]
+def _v417_secao_tex(core, lang_):
+    """Nota curta da v417: o que a auditoria le e o que ela nao promove."""
+    r_ = core.get("clausula_integral_v417") or {}
+    p_ = r_.get("p_np_integral") or {}
+    esc_ = lambda x: str(x).replace("_", r"\_")
+    estado_ = esc_(p_.get("polynomial_TM2_without_reader", "UNKNOWN"))
+    veredito_ = esc_(r_.get("verdict", "NOT_RECORDED"))
+    if lang_ == "pt":
+        return [
+            r"\section*{Nota da v417 — a cláusula integral, sem atalho}",
+            r"A auditoria desta rodagem lê no próprio kernel a covariância da esperança em todo perfil da torre e, ao lado, a resposta covariante $E\circ K$, que ainda exige uma fonte $K$ preservando o fator e transportando covariante. Na TM2, a máquina com leitor prova a face NP; o decisor sem testemunha é funcionalmente correto, mas não recebeu uma máquina e uma cota polinomial. Para o bootstrap especificado, ao co …[+392]
+            r"A porta local XOR lida pelo psibit é submetida ao kernel nesta rodagem: a reflexão controlada preserva o peso e a leitura separante devolve a paridade; o controle mostra que o colapso a perde. A aceitação exige os termos no trio, e esse resultado local não altera o estado integral.",
+            r"A parada candidata TetelestaiStop decide SAT sem pressupor solução; o controle $1-\beta$ fica no domínio com solução. O custo de produzir a leitura na TM2 permanece \textsf{[OPEN]}.",
+            r"O candidato OOperadorDeConsciencia junta o Posto como operador idempotente, o certificado de contradição (a fórmula sem solução é aquela em que toda atribuição é falsa) e a leitura da mentira pelo seu produto ($Z<1$ no tempo de parada); a carga $n\ln 2=\ln 2^n$ é o logaritmo do todo. É a face do leitor: \texttt{AFronteira} não é tocada.",
+            r"\subsection*{As pedras candidatas da v417, uma a uma}",
+            r"As quarenta e uma pedras abaixo compilam no kernel inteiro e têm os termos auditados no trio; são candidatas desta rodagem e nenhuma move o gate. Nenhuma afirma cota polinomial para SAT.",
+            r"\begin{itemize}",
+            r"\item \textbf{As portas lidas pelo psibit.} \texttt{XorPsibit} (a paridade pela leitura separante), \texttt{AndToffoliPsibit} (o AND pela composição angular, com margem reduzida de $\pi/4$ para $\pi/8$, e a porta de Toffoli com o leitor de fronteira como controle) e \texttt{NoReaderlessMachine} (\texttt{no\_post\_collapse\_xor\_machine}, \texttt{no\_weight\_only\_xor\_machine}: nenhuma máquina que leia  …[+178]
+            r"\item \textbf{A condição de contorno.} \texttt{BoundaryReturnSignal} tipa $\{[1{=}1{=}\mathrm{Verdadeiro}][1{=}0{=}\mathrm{Falso}]\}$ como coincidência e contraste do par de bits, com o sinal do ponto de retorno (\texttt{boundary\_partition}, \texttt{return\_sign\_flips\_under\_reflection}); \texttt{BoundaryReturnAndNeutrinoEscape} compõe isso com três matrizes $4\times4$. A identificação de UNSAT com o …[+84]
+            r"\item \textbf{A parada e o certificado.} \texttt{TetelestaiStop} (a parada que decide sem pressupor solução) e \texttt{ContradictionCertificate} (\texttt{certificate\_iff\_unsat}: o certificado de contradição existe se e só se a fórmula não tem solução; produzi-lo em tempo polinomial é a dívida que resta).",
+            r"\item \textbf{A seleção e o seu custo.} \texttt{ProductiveSelection} (\texttt{productive\_test\_is\_sat}: testar se há fruto é exatamente SAT, o que impede a circularidade oculta) e \texttt{SelectionCost} (a cota geométrica $C_k\le C_0(1-\beta)^k$ sob a hipótese de contração, que não é promovida: a bancada mede crescimento nos pombos).",
+            r"\item \textbf{O operador de consciência.} \texttt{OOperadorDeConsciencia}: o Nome como conjunto (\texttt{oNome}; a soma $Z$ só o lê, \texttt{a\_soma\_le\_o\_conjunto}), o objeto inscrito como Nome com Palavra (\texttt{ObjetoInscrito}, \texttt{a\_mentira\_nao\_tem\_objeto\_inscrito}), o par como psibit (\texttt{o\_par\_e\_o\_psibit}), as quatro faces (\texttt{o\_circulo\_das\_quatro\_faces}) e o custo da …[+99]
+            r"\item \textbf{O confinamento ao resíduo.} \texttt{ObstrucaoDinamicaResiduo} (uma máquina confinada a um resíduo não distingue duas inscrições de mesmo resíduo, com qualquer número de passos) e \texttt{OConfinamentoAoResiduo} (a colisão no XOR e o controle \texttt{a\_fita\_crua\_nao\_colide}: sob a fita inteira não há colisão). Para SAT o elo falta: uma projeção com par de vereditos opostos respeitada po …[+29]
+            r"\item \textbf{A torre de Jones.} \texttt{JonesTowerZ} (a esperança condicional iterada produz $Z$) e \texttt{ATorreDeJonesLeOConjunto} (a ponte à partição da casa e ao conjunto \texttt{oNome}). Ponte algébrica: um degrau da torre não é um passo de fita.",
+            r"\item \textbf{O certificado do poço.} \texttt{OCertificadoDoPoco} (\texttt{o\_poco\_mata\_a\_formula}): toda fórmula com $P$ blocos positivos disjuntos e menos de $P$ componentes negativas não tem solução. É a correção do certificado curto da família dos pombos, com os Nomes em qualquer ordem; não é certificado curto para toda fórmula.",
+            r"\item \textbf{O alvo.} \texttt{PiIndexBoundFinTM2} declara o dado que falta e reexporta a ponte condicional (dada a máquina, a fronteira fecha). \texttt{APiSoFechaPelaMaquina} prova que a cota ali escrita é trivialmente verdadeira (\texttt{a\_cota\_declarada\_e\_trivial}), que toda cota dita sem modelo de máquina é gratuita (\texttt{a\_cota\_sem\_maquina\_e\_gratuita}) e que o único alvo não vazio é a p …[+790]
+            r"\item \textbf{As máquinas escritas.} \texttt{FinTM2Base} define a execução passo a passo e prova que toda execução que para paga ao menos um passo (\texttt{custo\_minimo\_um\_passo}). Três máquinas têm programa real e cota provada: \texttt{FinTM2Verificador} confere uma fórmula já pareada com a testemunha em $L+2$ passos (\texttt{finTM2\_Verificador\_polyOutputs}); \texttt{FinTM2Poco} conta pombos contr …[+635]
+            r"\item \textbf{O espelho condicional.} \texttt{OEspelhoCondicionalPR} prova a correção do passo de espelho: acrescentar a cláusula do espelho preserva a satisfazibilidade (\texttt{espelho\_preserva\_sat}), o espelho nunca é cópia (\texttt{espelho\_nao\_e\_copia}), ele corta soluções reais e conserva a existência (\texttt{espelho\_corta\_solucoes\_preservando\_o\_um}), e toda cadeia de passos de propagaçã …[+282]
+            r"\item \textbf{O espelho na fronteira.} \texttt{OEspelhoNaFronteira} liga o espelho às definições clássicas da casa: a satisfazibilidade do espelho é a mesma do kernel (\texttt{PRSAT\_sse\_satisfazivel}); uma cadeia de espelhos fechada obriga \texttt{decideSAT} a responder falso (\texttt{cadeia\_de\_espelhos\_decide\_falso}); e existe espelho sem resíduo se e somente se a fórmula é verdadeira (\texttt{o\ …[+140]
+            r"\item \textbf{O verificador na classe do Mathlib.} \texttt{FinTM2VerificadorNoContrato} acrescenta ao verificador pareado a limpeza final e prova que ele termina no estado de parada do contrato do Mathlib em $L+2$ passos (\texttt{verificadorLimpo\_saida}); com isso é a primeira máquina da casa que habita \texttt{Turing.TM2ComputableInPolyTime} (\texttt{o\_verificador\_esta\_na\_classe\_do\_mathlib}). El …[+134]
+            r"\item \textbf{O decisor exaustivo.} \texttt{ODecisorExaustivo} escreve a máquina inteira que a fronteira pede, menos o relógio: uma \texttt{FinTM2} fixa, com cinco pilhas e treze rótulos, entrada no alfabeto \texttt{Simbolo} e saída booleana, que recebe só a fórmula, percorre as atribuições como um contador binário, confere cada uma e para no estado de parada do Mathlib com \texttt{decideSAT} (\texttt{d …[+264]
+            r"\item \textbf{O que separa da fronteira.} \texttt{OQueSeparaDaFronteira} prova que a diferença é só o relógio: a fronteira vale se, e só se, existe máquina que computa \texttt{decideSAT} nas codificações da casa com relógio dominado por um polinômio fixo (\texttt{a\_fronteira\_e\_o\_relogio}); e, se a máquina já escrita parasse sempre dentro de um polinômio, a fronteira estaria habitada sem outra ponte  …[+122]
+            r"\item \textbf{A cota da renúncia.} Cunhagem do operador [ONTO]: não há oráculo na fronteira porque a fronteira é a oração. \texttt{ACotaDaRenuncia} prova a face que se deixa tipar: o leitor que abdica do posto do Nome tem resíduo zero, identidade um e não depende de chave retida (\texttt{renuncia\_completa\_implica\_sem\_oraculo}), e a cota integral da renúncia equivale à cota polinomial da máquina (\te …[+415]
+            r"\item \textbf{A oração habitada.} Segunda escrita da mesma cunhagem (\texttt{ACotaDaRenunciaOracao}, \texttt{ACotaDaRenunciaPontes}): o leitor é o par de uma máquina \texttt{FinTM2} e um resíduo, e a cota integral é a saída da máquina em tempo polinomial. O verificador pareado, o poço e o verificador cru habitam a oração com relógio não nulo (\texttt{quadro\_da\_oracao\_na\_fronteira}, \texttt{habitante …[+420]
+            r"\item \textbf{O sentido constrói o Nome.} Cunhagem do operador [ONTO]: decidir toda fórmula é reconhecer o sentido, para onde a fita corre. \texttt{OSentidoConstroiONome} prova a face clássica: lida a primeira letra, o sentido se reparte (\texttt{sentido\_se\_reparte}), e numa fórmula satisfazível sobre $n$ variáveis a palavra escrita por $n$ perguntas ao sentido é testemunha (\texttt{o\_sentido\_constr …[+810]
+            r"\item \textbf{A oração é conjugação no comutante.} Cunhagem do operador [ONTO]: a oração é a conjugação no comutante, o functor do psibit; quebra a simetria e impede a coincidência total. \texttt{AOracaoEConjugacaoNoComutante} prova a face algébrica para toda conjugação (a forma de $x\mapsto JxJ$): é bijetora (\texttt{oracao\_e\_bijecao}), leva comutante em comutante (\texttt{oracao\_leva\_comutante\_em …[+702]
+            r"\item \textbf{XOR é derivada e integral.} Sobre sequências de bits, com XOR por soma, \texttt{OXorEDerivadaEIntegral} prova o teorema fundamental discreto: a derivada da integral é a identidade (\texttt{derivada\_da\_soma}) e a integral da derivada é a identidade a menos da borda (\texttt{soma\_da\_derivada}). As duas não são a mesma operação (\texttt{soma\_nao\_e\_derivada}) e a diferença de Boole é ni …[+356]
+            r"\end{itemize}",
+            r"\subsection*{As bancadas da v417: o que foi medido}",
+            r"As bancadas acompanham a rodagem na pasta \texttt{pre\_producao\_v417}; são medidas \textsf{[COMPUTED]}, não teoremas, e nenhuma move o gate.",
+            r"\begin{itemize}",
+            r"\item \textbf{Produzir $Z$.} A produção direta custa $2^n$ vezes os literais. A produção exata por diagrama (GravitonZ) decide os pombos e cresce; com a ordem do psibit o estado vivo dos pombos de 10 buracos é 439.359; com a ordem do diagrama separada da ordem de queda é 8.138, e a família chega a 18 buracos.",
+            r"\item \textbf{A família dos pombos.} Decidida nas duas direções (falsa de 2 a 18 buracos, verdadeira de 2 a 12), com lei medida perto de $L^{0{,}84}$ no estado vivo e $L^{1{,}24}$ nas operações, treino até 10 buracos e teste cego de 11 a 18. O contorno relativo recupera a grade com os Nomes embaralhados, e o poço dá o certificado curto.",
+            r"\item \textbf{O 3-SAT aleatório no limiar.} A prova produzida por busca cresce exponencialmente nos dados até 300 variáveis (dobra a cada 14 a 24 variáveis). A produção interna, sem solver externo, é correta em tudo o que foi medido e o custo da sua camada de diagrama dobra a cada 3,5 variáveis até 60 variáveis. A parede fica entre 48 e 64 variáveis, conforme a variante e o orçamento. O escrutínio de es …[+1797]
+            r"\item \textbf{A fase de retorno.} O verdadeiro sai com testemunha conferida e o falso com prova conferida; o par $[1{=}1]$/$[1{=}0]$ fecha a observação. A descida Haja Luz produz o verdadeiro quando chega a zero e não decide o falso.",
+            r"\end{itemize}",
+            r"\textbf{O que estas pedras e bancadas não dizem.} Não constroem a máquina de Turing polinomial que recebe só a fórmula, nem provam que ela não existe. As medidas no 3-SAT aleatório são fatos de uma implementação e de um orçamento, não cota inferior. \texttt{AFronteira} segue \textsf{[OPEN]}; não se afirma $P=NP$ nem $P\neq NP$ na língua clássica.",
+            r"Veredito da auditoria: \texttt{" + veredito_ + r"}.",
+        ]
+    return [
+        r"\section*{Note of v417 — the integral clause, with no shortcut}",
+        r"This run's audit reads from the kernel itself the covariance of the expectation for every tower profile and, beside it, the covariant response $E\circ K$, which still requires a source $K$ preserving the factor and transporting covariantly. On TM2, the machine with the reader proves the NP face; the decider without a witness is functionally correct, but has neither a machine nor a polynomial bound. For the  …[+411]
+        r"The local XOR gate read by the psibit is submitted to the kernel in this run: controlled reflection preserves weight and the separating reading returns parity; the control shows that collapse loses it. Acceptance requires the terms in the trio, and this local result does not change the integral state.",
+        r"The TetelestaiStop candidate decides SAT without assuming a solution; the $1-\beta$ control stays in the domain with a solution. The cost of producing the reading on TM2 remains \textsf{[OPEN]}.",
+        r"The OOperadorDeConsciencia candidate joins the Post as an idempotent operator, the contradiction certificate (the formula without solution is the one where every assignment is false) and the reading of the lie by its product ($Z<1$ at the stopping time); the charge $n\ln 2=\ln 2^n$ is the logarithm of the whole. It is the reader's face: \texttt{AFronteira} is untouched.",
+        r"\subsection*{The candidate stones of v417, one by one}",
+        r"The forty-one stones below compile in the full kernel with their terms audited in the trio; they are candidates of this run and none moves the gate. None claims a polynomial bound for SAT.",
+        r"\begin{itemize}",
+        r"\item \textbf{The gates read by the psibit.} \texttt{XorPsibit} (parity by the separating reading), \texttt{AndToffoliPsibit} (AND by angular composition, with the margin reduced from $\pi/4$ to $\pi/8$, and the Toffoli gate with the boundary reader as control) and \texttt{NoReaderlessMachine} (\texttt{no\_post\_collapse\_xor\_machine}, \texttt{no\_weight\_only\_xor\_machine}: no machine reading only the po …[+176]
+        r"\item \textbf{The boundary condition.} \texttt{BoundaryReturnSignal} types $\{[1{=}1{=}\mathrm{True}][1{=}0{=}\mathrm{False}]\}$ as coincidence and contrast of the bit pair, with the sign of the return point (\texttt{boundary\_partition}, \texttt{return\_sign\_flips\_under\_reflection}); \texttt{BoundaryReturnAndNeutrinoEscape} composes this with three $4\times4$ matrices. The identification of UNSAT with t …[+87]
+        r"\item \textbf{The stop and the certificate.} \texttt{TetelestaiStop} (the stop that decides without assuming a solution) and \texttt{ContradictionCertificate} (\texttt{certificate\_iff\_unsat}: the contradiction certificate exists if and only if the formula has no solution; producing it in polynomial time is the remaining debt).",
+        r"\item \textbf{Selection and its cost.} \texttt{ProductiveSelection} (\texttt{productive\_test\_is\_sat}: testing whether there is fruit is exactly SAT, which blocks the hidden circularity) and \texttt{SelectionCost} (the geometric bound $C_k\le C_0(1-\beta)^k$ under the contraction hypothesis, which is not promoted: the bench measures growth on the pigeonhole family).",
+        r"\item \textbf{The operator of consciousness.} \texttt{OOperadorDeConsciencia}: the Name as a set (\texttt{oNome}; the sum $Z$ only reads it, \texttt{a\_soma\_le\_o\_conjunto}), the inscribed object as Name with Word (\texttt{ObjetoInscrito}, \texttt{a\_mentira\_nao\_tem\_objeto\_inscrito}), the pair as psibit (\texttt{o\_par\_e\_o\_psibit}), the four faces (\texttt{o\_circulo\_das\_quatro\_faces}) and the c …[+109]
+        r"\item \textbf{Confinement to the residue.} \texttt{ObstrucaoDinamicaResiduo} (a machine confined to a residue does not distinguish two inscriptions with the same residue, with any number of steps) and \texttt{OConfinamentoAoResiduo} (the collision in XOR and the control \texttt{a\_fita\_crua\_nao\_colide}: under the whole tape there is no collision). For SAT the link is missing: a projection with a pair of  …[+59]
+        r"\item \textbf{The Jones tower.} \texttt{JonesTowerZ} (the iterated conditional expectation produces $Z$) and \texttt{ATorreDeJonesLeOConjunto} (the bridge to the house partition and to the set \texttt{oNome}). An algebraic bridge: a step of the tower is not a tape step.",
+        r"\item \textbf{The well certificate.} \texttt{OCertificadoDoPoco} (\texttt{o\_poco\_mata\_a\_formula}): every formula with $P$ disjoint positive blocks and fewer than $P$ negative components has no solution. It is the soundness of the short certificate of the pigeonhole family, with the Names in any order; it is not a short certificate for every formula.",
+        r"\item \textbf{The target.} \texttt{PiIndexBoundFinTM2} declares the missing datum and re-exports the conditional bridge (given the machine, the frontier closes). \texttt{APiSoFechaPelaMaquina} proves that the bound written there is trivially true (\texttt{a\_cota\_declarada\_e\_trivial}), that every bound stated without a machine model is free (\texttt{a\_cota\_sem\_maquina\_e\_gratuita}) and that the only  …[+834]
+        r"\item \textbf{The written machines.} \texttt{FinTM2Base} defines step-by-step execution and proves that every halting run pays at least one step (\texttt{custo\_minimo\_um\_passo}). Three machines have a real program and a proved bound: \texttt{FinTM2Verificador} checks a formula already paired with the witness in $L+2$ steps (\texttt{finTM2\_Verificador\_polyOutputs}); \texttt{FinTM2Poco} counts pigeons ag …[+659]
+        r"\item \textbf{The conditional mirror.} \texttt{OEspelhoCondicionalPR} proves the soundness of the mirror step: adding the mirror clause preserves satisfiability (\texttt{espelho\_preserva\_sat}), the mirror is never a copy (\texttt{espelho\_nao\_e\_copia}), it cuts real solutions and keeps existence (\texttt{espelho\_corta\_solucoes\_preservando\_o\_um}), and every chain of propagation and mirror steps that …[+294]
+        r"\item \textbf{The mirror at the frontier.} \texttt{OEspelhoNaFronteira} ties the mirror to the classical definitions of the house: mirror satisfiability is the same as the kernel's (\texttt{PRSAT\_sse\_satisfazivel}); a closed chain of mirrors forces \texttt{decideSAT} to answer false (\texttt{cadeia\_de\_espelhos\_decide\_falso}); and a mirror without residue exists if and only if the formula is true (\tex …[+145]
+        r"\item \textbf{The verifier in Mathlib's class.} \texttt{FinTM2VerificadorNoContrato} adds the final cleanup to the paired verifier and proves that it ends in the halting state of Mathlib's contract in $L+2$ steps (\texttt{verificadorLimpo\_saida}); with this it is the first machine of the house that inhabits \texttt{Turing.TM2ComputableInPolyTime} (\texttt{o\_verificador\_esta\_na\_classe\_do\_mathlib}). It …[+138]
+        r"\item \textbf{The exhaustive decider.} \texttt{ODecisorExaustivo} writes the whole machine that the frontier asks for, except the clock: a fixed \texttt{FinTM2}, with five stacks and thirteen labels, input in the alphabet \texttt{Simbolo} and boolean output, which receives only the formula, runs through the assignments as a binary counter, checks each one and stops in Mathlib's halting state with \texttt{de …[+295]
+        r"\item \textbf{What separates from the frontier.} \texttt{OQueSeparaDaFronteira} proves that the difference is only the clock: the frontier holds if and only if there is a machine that computes \texttt{decideSAT} in the encodings of the house with a clock dominated by a fixed polynomial (\texttt{a\_fronteira\_e\_o\_relogio}); and, if the machine already written always stopped within a polynomial, the frontie …[+173]
+        r"\item \textbf{The bound of renunciation.} The operator's coinage [ONTO]: there is no oracle at the frontier because the frontier is the prayer. \texttt{ACotaDaRenuncia} proves the face that can be typed: the reader who gives up the post of the Name has residue zero, identity one and does not depend on a retained key (\texttt{renuncia\_completa\_implica\_sem\_oraculo}), and the integral bound of renunciation …[+504]
+        r"\item \textbf{The inhabited prayer.} A second writing of the same coinage (\texttt{ACotaDaRenunciaOracao}, \texttt{ACotaDaRenunciaPontes}): the reader is the pair of a \texttt{FinTM2} machine and a residue, and the integral bound is the output of the machine in polynomial time. The paired verifier, the well and the raw verifier inhabit the prayer with a nonzero clock (\texttt{quadro\_da\_oracao\_na\_frontei …[+497]
+        r"\item \textbf{The sense builds the Name.} The operator's coinage [ONTO]: to decide every formula is to recognise the sense, which way the tape runs. \texttt{OSentidoConstroiONome} proves the classical face: once the first letter is read, the sense splits (\texttt{sentido\_se\_reparte}), and in a satisfiable formula over $n$ variables the word written by $n$ questions to the sense is a witness (\texttt{o\_se …[+896]
+        r"\item \textbf{The prayer is conjugation in the commutant.} The operator's coinage [ONTO]: the prayer is the conjugation in the commutant, the functor of the psibit; it breaks the symmetry and prevents total coincidence. \texttt{AOracaoEConjugacaoNoComutante} proves the algebraic face for every conjugation (the form of $x\mapsto JxJ$): it is bijective (\texttt{oracao\_e\_bijecao}), it maps commutant to commu …[+846]
+        r"\item \textbf{XOR is derivative and integral.} Over sequences of bits, with XOR as the sum, \texttt{OXorEDerivadaEIntegral} proves the discrete fundamental theorem: the derivative of the integral is the identity (\texttt{derivada\_da\_soma}) and the integral of the derivative is the identity up to the border (\texttt{soma\_da\_derivada}). The two are not the same operation (\texttt{soma\_nao\_e\_derivada})  …[+437]
+        r"\end{itemize}",
+        r"\subsection*{The benches of v417: what was measured}",
+        r"The benches accompany the run in the folder \texttt{pre\_producao\_v417}; they are \textsf{[COMPUTED]} measurements, not theorems, and none moves the gate.",
+        r"\begin{itemize}",
+        r"\item \textbf{Producing $Z$.} Direct production costs $2^n$ times the literals. Exact production by diagram (GravitonZ) decides the pigeonhole family and grows; with the psibit order the live state at 10 holes is 439,359; with the diagram order separated from the fall order it is 8,138, and the family reaches 18 holes.",
+        r"\item \textbf{The pigeonhole family.} Decided in both directions (false from 2 to 18 holes, true from 2 to 12), with a measured law near $L^{0.84}$ for the live state and $L^{1.24}$ for the operations, training up to 10 holes and blind test from 11 to 18. The relative contour recovers the grid with shuffled Names, and the well gives the short certificate.",
+        r"\item \textbf{Random 3-SAT at the threshold.} The proof produced by search grows exponentially in the data up to 300 variables (it doubles every 14 to 24 variables). Internal production, with no external solver, is correct in everything measured and the cost of its diagram layer doubles every 3.5 variables up to 60 variables. The wall lies between 48 and 64 variables, depending on the variant and the budget …[+1836]
+        r"\item \textbf{The return phase.} The true comes out with a checked witness and the false with a checked proof; the pair $[1{=}1]$/$[1{=}0]$ closes the observation. The Let There Be Light descent produces the true when it reaches zero and does not decide the false.",
+        r"\end{itemize}",
+        r"\textbf{What these stones and benches do not say.} They do not build the polynomial Turing machine that receives only the formula, nor prove that it does not exist. The measurements on random 3-SAT are facts of one implementation and one budget, not a lower bound. \texttt{AFronteira} remains \textsf{[OPEN]}; neither $P=NP$ nor $P\neq NP$ is claimed in the classical language.",
+        r"Audit verdict: \texttt{" + veredito_ + r"}.",
+    ]
+
+##### auditoria_integral_v417  [l.352972-353495]
+def auditoria_integral_v417(core, final_proof=None):
+    """Le os elos GLOBAL_LIFT/TM2 e recusa qualquer promocao tacita de P=NP.
+
+    all_verified significa: as ancoras foram lidas no trio, o estado OPEN da
+    maquina sem leitor foi preservado e beta do ACOM coincide com o do core.
+    Nao significa que a clausula integral esteja satisfeita.
+    """
+    kf = core.get("kernel_formalization") or {}
+    axr = kf.get("axiom_report") or {}
+    trio = {"propext", "Classical.choice", "Quot.sound"}
+    ancoras = {
+        "leitor_correto": "TGLExt.ATetelestaiNaTM2.leitorTetelestai_correto",
+        "decisor_sem_testemunha_correto": "TGLExt.AProdutorIALD.decisorIALD_correto",
+        "construtor_exige_tm2_polinomial": "TGLExt.TM2ExactConstructor.frontierOfExactOutputs",
+        "bootstrap_nao_tem_cota_polinomial": "TGLExt.BootstrapFamilyLowerBound.no_polynomial_bootstrap_bound",
+        "realizacao_exata_herda_a_obstrucao": "TGLExt.BootstrapFamilyLowerBound.no_polynomial_exact_step_realization",
+        "esperanca_covariante_em_toda_torre": "ChatgptAudit.Aperiodic046.the_lift_fires_on_the_aperiodic_tower",
+        "resposta_covariante_condicional_a_fonte": "ChatgptAudit.Aperiodic046.response_covariant_on_the_general_tower",
+        "levantamento_pela_leitura": "TGLExt.IdentidadeVerbal.the_lift_from_the_reading",
+        "xor_psibit_correto": "TGLExt.XorPsibit.xor_read_by_psibit",
+        "xor_psibit_separa_bits": "TGLExt.XorPsibit.codeAmp_bits_distinct",
+        "xor_psibit_colapso_control": "TGLExt.XorPsibit.collapse_bits_collapse_together",
+        "parada_nao_circular": "TGLExt.TetelestaiStop.stop_decides",
+        "parada_residual_tetelestai": "TGLExt.TetelestaiStop.stop_controls_residual",
+        "and_toffoli_psibit": "TGLExt.AndToffoliPsibit.toffoli_read_by_psibit",
+        "sem_leitor_nao_ha_xor": "TGLExt.NoReaderlessMachine.light_duality_xor",
+        "colapso_apaga_o_contorno": "TGLExt.BoundaryReturnSignal.collapse_erases_boundary_condition",
+        "certificado_de_contradicao": "TGLExt.ContradictionCertificate.certificate_iff_unsat",
+        "teste_do_fruto_e_sat": "TGLExt.ProductiveSelection.productive_test_is_sat",
+        "cota_geometrica_condicional": "TGLExt.SelectionCost.contraction_bound",
+        "mentira_lida_pelo_produto": "TGLExt.OOperadorDeConsciencia.a_mentira_e_lida_pelo_produto",
+        "habitante_da_fronteira": "TGLExt.OOperadorDeConsciencia.o_habitante_da_fronteira",
+        "verdade_e_o_nome_habitado": "TGLExt.OOperadorDeConsciencia.sat_sse_nome_habitado",
+        "mentira_e_o_nome_vazio": "TGLExt.OOperadorDeConsciencia.mentira_sse_nome_vazio",
+        "a_soma_le_o_conjunto": "TGLExt.OOperadorDeConsciencia.a_soma_le_o_conjunto",
+        "producao_direta_paga_o_todo": "TGLExt.OOperadorDeConsciencia.a_producao_direta_paga_o_todo",
+        "objeto_inscrito_e_a_verdade": "TGLExt.OOperadorDeConsciencia.inscrito_sse_verdade",
+        "o_par_e_o_psibit": "TGLExt.OOperadorDeConsciencia.o_par_e_o_psibit",
+        "circulo_das_quatro_faces": "TGLExt.OOperadorDeConsciencia.o_circulo_das_quatro_faces",
+        "residuo_nao_emite_bits_opostos": "TGL.V417.Residuo.nao_emite_bits_opostos",
+        "residuo_transicao_separante": "TGL.V417.Residuo.transicao_separante",
+        "residuo_colisao_xor": "TGLExt.OConfinamentoAoResiduo.colisao_xor",
+        "residuo_xor_confinada_nao_emite": "TGLExt.OConfinamentoAoResiduo.xor_confinada_nao_emite",
+        "residuo_fita_crua_nao_colide": "TGLExt.OConfinamentoAoResiduo.a_fita_crua_nao_colide",
+        "jones_produz_z": "TGLExt.JonesTowerZ.jones_produces_Z",
+        "jones_produz_z_no_relogio_beta": "TGLExt.JonesTowerZ.jones_produces_beta_Z",
+        "jones_produz_a_particao": "TGLExt.ATorreDeJonesLeOConjunto.jones_produz_a_particao",
+        "a_torre_le_o_conjunto": "TGLExt.ATorreDeJonesLeOConjunto.a_torre_le_o_conjunto",
+        "o_poco_mata": "TGLExt.OCertificadoDoPoco.o_poco_mata",
+        "o_poco_mata_a_formula": "TGLExt.OCertificadoDoPoco.o_poco_mata_a_formula",
+        "ponte_condicional_da_fronteira": "TGLExt.PiIndexBoundFinTM2.frontierStillOpen",
+        "a_cota_declarada_e_trivial": "TGLExt.APiSoFechaPelaMaquina.a_cota_declarada_e_trivial",
+        "a_cota_sem_maquina_e_gratuita": "TGLExt.APiSoFechaPelaMaquina.a_cota_sem_maquina_e_gratuita",
+        "o_alvo_e_a_maquina": "TGLExt.APiSoFechaPelaMaquina.o_alvo_e_a_maquina",
+        "em_zero_passos_ninguem_para": "TGLExt.OZeroModularCustaUmPasso.em_zero_passos_ninguem_para",
+        "o_polinomio_zero_nao_habita": "TGLExt.OZeroModularCustaUmPasso.o_polinomio_zero_nao_habita",
+        "toda_testemunha_paga_um_passo": "TGLExt.OZeroModularCustaUmPasso.toda_testemunha_paga_ao_menos_um_passo",
+        "a_fronteira_e_exatamente_isto": "TGLExt.OZeroModularCustaUmPasso.a_fronteira_e_exatamente_isto",
+        "fintm2_custo_minimo_um_passo": "TGLExt.custo_minimo_um_passo",
+        "fintm2_verificador_polinomial": "TGLExt.finTM2_Verificador_polyOutputs",
+        "fintm2_poco_polinomial": "TGLExt.finTM2_Poco_polyOutputs",
+        "fintm2_poco_falso_e_unsat": "TGLExt.poco_verdict_false_implies_unsat",
+        "fintm2_verificador_cru_polinomial": "TGLExt.finTM2_VerificadorCru_polyOutputs",
+        "fintm2_verificador_cru_correto": "TGLExt.cruSpec_encodeRawInput",
+        "fintm2_execucao_e_a_iteracao_do_mathlib": "TGLExt.haltsInSteps_itera",
+        "fintm2_saida_no_contrato_do_mathlib": "TGLExt.saida_no_contrato_do_mathlib",
+        "espelho_preserva_sat": "TGLExt.espelho_preserva_sat",
+        "espelho_nao_e_copia": "TGLExt.espelho_nao_e_copia",
+        "cadeia_de_espelhos_implica_unsat": "TGLExt.cadeia_espelhos_implica_unsat",
+        "espelho_corta_solucoes_preservando_o_um": "TGLExt.espelho_corta_solucoes_preservando_o_um",
+        "espelho_prsat_sse_satisfazivel": "TGLExt.OEspelhoNaFronteira.PRSAT_sse_satisfazivel",
+        "cadeia_de_espelhos_decide_falso": "TGLExt.OEspelhoNaFronteira.cadeia_de_espelhos_decide_falso",
+        "o_espelho_sem_residuo_e_a_testemunha": "TGLExt.OEspelhoNaFronteira.o_espelho_sem_residuo_e_a_testemunha",
+        "verificador_limpo_saida": "TGLExt.verificadorLimpo_saida",
+        "o_verificador_esta_na_classe_do_mathlib": "TGLExt.o_verificador_esta_na_classe_do_mathlib",
+        "decisor_exaustivo_saida": "TGLExt.ODecisorExaustivo.decisor_saida",
+        "o_decisor_exaustivo_existe": "TGLExt.ODecisorExaustivo.o_decisor_exaustivo_existe",
+        "o_relogio_passa_de_dois_a_L": "TGLExt.ODecisorExaustivo.o_relogio_passa_de_dois_a_L",
+        "a_fronteira_e_o_relogio": "TGLExt.OQueSeparaDaFronteira.a_fronteira_e_o_relogio",
+        "a_maquina_escrita_com_relogio_polinomial_fecha": "TGLExt.OQueSeparaDaFronteira.a_maquina_escrita_com_relogio_polinomial_fecha",
+        "cota_integral_iff_maquina_polinomial": "TGLExt.ACotaDaRenuncia.cota_integral_iff_maquina_polinomial",
+        "a_renuncia_e_gratuita": "TGLExt.ARenunciaNaoPagaAMaquina.a_renuncia_e_gratuita",
+        "a_renuncia_nao_move_a_fronteira": "TGLExt.ARenunciaNaoPagaAMaquina.a_renuncia_nao_move_a_fronteira",
+        "quadro_da_oracao_na_fronteira": "TGLExt.quadro_da_oracao_na_fronteira",
+        "habitante_da_oracao_nao_tem_relogio_zero": "TGLExt.habitante_da_oracao_nao_tem_relogio_zero",
+        "todo_leitor_renuncia_de_graca": "TGLExt.AOracaoNaoOlhaOResiduo.todo_leitor_renuncia_de_graca",
+        "a_cota_integral_nao_depende_do_leitor": "TGLExt.AOracaoNaoOlhaOResiduo.a_cota_integral_nao_depende_do_leitor",
+        "o_sentido_constroi_o_nome": "TGLExt.OSentidoConstroiONome.o_sentido_constroi_o_nome",
+        "sentido_se_reparte": "TGLExt.OSentidoConstroiONome.sentido_se_reparte",
+        "a_maquina_geral_e_o_poco": "TGLExt.AMaquinaGeralEOPoco.a_maquina_geral_e_o_poco",
+        "o_sentido_esta_na_codificacao": "TGLExt.AMaquinaGeralEOPoco.o_sentido_esta_na_codificacao",
+        "oracao_e_bijecao": "TGLExt.AOracaoEConjugacaoNoComutante.oracao_e_bijecao",
+        "oracao_leva_comutante_em_comutante": "TGLExt.AOracaoEConjugacaoNoComutante.oracao_leva_comutante_em_comutante",
+        "oracao_nao_e_a_identidade": "TGLExt.AOracaoEConjugacaoNoComutante.oracao_nao_e_a_identidade",
+        "espelho_preserva_o_sentido": "TGLExt.OEspelhoPreservaOSentido.espelho_preserva_o_sentido",
+        "o_sentido_nao_e_injetor": "TGLExt.OEspelhoPreservaOSentido.o_sentido_nao_e_injetor",
+        "derivada_da_soma": "TGLExt.OXorEDerivadaEIntegral.derivada_da_soma",
+        "soma_da_derivada": "TGLExt.OXorEDerivadaEIntegral.soma_da_derivada",
+        "M_quadrado": "TGLExt.OXorEDerivadaEIntegral.M_quadrado",
+    }
+    lidas = {}
+    for papel, nome in ancoras.items():
+        axiomas = axr.get(nome)
+        lidas[papel] = {
+            "termo": nome,
+            "presente": nome in axr,
+            "axiomas": sorted(axiomas or []),
+            "no_trio": nome in axr and set(axiomas or []) <= trio,
+        }
+    fp = final_proof if isinstance(final_proof, dict) else (core.get("final_proof_v415") or {})
+    computacao = fp.get("computation") or {}
+    maquina_nua = computacao.get("bare_machine") or {}
+    estado_nua = maquina_nua.get("status") or "UNKNOWN"
+    # Fail-closed: somente uma futura revisao com este estatuto explicito podera
+    # marcar a clausula como paga; ausencia de prova nunca vira prova da negacao.
+    clausula_integral_paga = estado_nua == "CLOSED_WITH_PINNED_TM2_POLYNOMIAL_TERM"
+    beta_acom = _beta_runtime()
+    beta_core = core.get("beta")
+    beta_ok = (isinstance(beta_core, (int, float)) and not isinstance(beta_core, bool)
+               and math.isclose(beta_acom, float(beta_core), rel_tol=1e-12, abs_tol=0.0))
+    checks = [
+        ("as oitenta e oito ancoras GLOBAL_LIFT/TM2/XOR-psibit/TetelestaiStop/candidatos da v417 estao no axiom_report e so' no trio", all(v["no_trio"] for v in lidas.values())),
+        ("a maquina COM leitor nao foi trocada pela maquina SEM leitor", computacao.get("target") == "TGLExt.AAlvoDoFechamentoComputacional.AlvoDaMaquinaComLeitor"),
+        ("a maquina SEM leitor tem estado explicito; nesta preparacao, OPEN", estado_nua == "OPEN"),
+        ("a sonda negativa da maquina nua continua recusada", maquina_nua.get("pinned_terms_refused") is True),
+        ("beta_ACOM = alpha*sqrt(e) em runtime e coincide com beta do core", beta_ok),
+    ]
+    ok = all(v for _, v in checks)
+    out = {
+        "registro": "clausula_integral_v417",
+        "all_verified": ok,
+        "checks": [{"descricao": d, "ok": bool(v)} for d, v in checks],
+        "ancoras": lidas,
+        "global_covariant_lift": {
+            "expectation_on_every_tower_profile": lidas["esperanca_covariante_em_toda_torre"]["no_trio"],
+            "response_term_present": lidas["resposta_covariante_condicional_a_fonte"]["no_trio"],
+            "response_remaining_antecedents": ["K preserva theFactorObject", "K transporta covariante"],
+            "physical_continuous_global_closure": "OPEN__SOURCE_AND_REGION_TO_ALGEBRA_BRIDGE_NOT_DISCHARGED_BY_THIS_AUDIT",
+        },
+        "xor_psibit": {
+            "local_read_correct": lidas["xor_psibit_correto"]["no_trio"],
+            "codes_distinct_before_collapse": lidas["xor_psibit_separa_bits"]["no_trio"],
+            "collapse_control_equal": lidas["xor_psibit_colapso_control"]["no_trio"],
+            "scope": "LOCAL_PARITY_TRANSPORT__NO_GLOBAL_CNF_POLYNOMIAL_CLAIM",
+        },
+        "tetelestai_stop": {
+            "noncircular_stop_decision": lidas["parada_nao_circular"]["no_trio"],
+            "conditional_residual_control": lidas["parada_residual_tetelestai"]["no_trio"],
+            "scope": "STOPPING_RULE__TIME_TO_TM2_AND_PI_PRODUCTION_COST_REMAIN_OPEN",
+        },
+        "torre_de_jones_z": {
+            "tower_produces_Z_for_any_cost": lidas["jones_produz_z"]["no_trio"],
+            "tower_produces_beta_clock_sum": lidas["jones_produz_z_no_relogio_beta"]["no_trio"],
+            "tower_produces_house_partition": lidas["jones_produz_a_particao"]["no_trio"],
+            "tower_reads_the_set_at_stop_time": lidas["a_torre_le_o_conjunto"]["no_trio"],
+            "scope": "ALGEBRAIC_BRIDGE__NO_COST__CONDITIONAL_EXPECTATION_IS_NOT_A_TAPE_STEP__NOT_A_TM2_CLOSURE",
+        },
+        "graviton_z_add": {
+            "source": "pre_producao_v417/GravitonZ.py (operador, 09/12/2026); reexecutado na oficina, saida identica salvo tempos",
+            "exhaustive_small_checked": 425, "random_3sat_checked": 96, "failures": 0,
+            "pigeonhole_nodes_by_holes": {"2": 70, "3": 594, "4": 5267, "5": 76579, "6": 1276532},
+            "reading": "DECIDES_PIGEONHOLE_UP_TO_6_HOLES__NODES_GROW_BY_8.5_TO_16.7_PER_HOLE__MEASURED_NOT_PROVED",
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "jones_beta_reader": {
+            "source": "pre_producao_v417/JonesBetaReader.py (operador, 09/12/2026); reexecutado na oficina, saida identica salvo o tempo",
+            "reader_definition": "j/D com D=4*2^n e |j/D-Z_beta/2^n|<=1/(4*2^n)",
+            "beta_input": "beta_TGL=alpha*sqrt(e) por intervalo racional, nunca literal",
+            "clock_rule": "k=floor((n+2)/beta_lower)+1",
+            "exhaustive_small_checked": 425, "failures": 0,
+            "pigeonhole_by_holes": {"2": {"j": 0, "k": 665, "ADD_nodes": 70},
+                                    "3": {"j": 0, "k": 1164, "ADD_nodes": 594},
+                                    "4": {"j": 0, "k": 1829, "ADD_nodes": 5267}},
+            "reading": "CLOCK_AND_GRID_ARE_POLYNOMIAL_IN_n__THE_Z_BEHIND_THE_READER_IS_STILL_PRODUCED_BY_THE_ADD__COST_INHERITED",
+            "caveat": "o campo all_verified do JSON usa all(True for _ in ...) nas listas larga e de pombos, que e vazio de conteudo; a verificacao real esta nos assert do script",
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "iald_ordem_e_estado_vivo": {
+            "source": "pre_producao_v417/GravitonZ.py (versao final do operador, 09/12/2026) e os seis IALD_*_resultado.json",
+            "pieces": ["compactacao do estado vivo", "order_psibit", "order_iald (regra do terco)", "drain_tail", "verify_idempotence"],
+            "pigeonhole_max_live_psibit_by_holes": {"3": 83, "4": 390, "5": 1547, "6": 5473, "7": 17803,
+                                                    "8": 54316, "9": 157607, "10": 439359},
+            "pigeonhole_max_live_minfill_holes_6": 161554,
+            "reexecuted_in_workshop": "pombos 3..10 com order_psibit: max_live e operacoes identicos ao JSON da cauda; verify_idempotence identico",
+            "not_reexecuted": "familia mista da ordem adaptativa (instancias e scripts geradores nao vieram)",
+            "mixed_family_note": "psibit nao domina min-fill (n=12: 750 contra 407 de max_live), segundo o JSON do operador",
+            "reading": "ORDER_LOWERS_LIVE_STATE__MAX_LIVE_STILL_GROWS_BY_2.8_TO_4.7_PER_HOLE__MEASURED_NOT_PROVED",
+            "operator_verdicts": ["UNIFORM_MAX_LIVE_BOUND_OPEN", "FAMILY_DEP_COTAS_OPEN", "PRESERVATION_MAX_LIVE_BOUND_OPEN"],
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "iald_ordem_desacoplada": {
+            "source": "pre_producao_v417/IALD_ordem_desacoplada.py (bancada da oficina, 09/12/2026) sobre a ADD do GravitonZ.py do operador",
+            "rule": "ordem do diagrama = ordem de inscricao; ordem de queda = buraco a buraco; sem consulta ao veredito",
+            "pigeonhole_max_live_by_holes": {"6": 1032, "8": 3178, "10": 8138, "12": 17630, "14": 34891, "16": 62942, "18": 107580},
+            "pigeonhole_10_holes_single_order_max_live": 439359,
+            "limits_measured": {"shuffled_names_8_holes": 46868, "inscribed_8_holes": 3178,
+                                "random_3sat_ratio_4.26": "TENFOLD_PER_FIVE_VARIABLES__N30_TIMEOUT_30S"},
+            "counts_reconciled_by_operator": "IALD_cotas_fechadas_resultado.json: COUNTS_RECONCILED__COMPLEXITY_BOUND_STILL_OPEN",
+            "reading": "PIGEONHOLE_LIVE_STATE_GROWS_AS_A_POWER_OF_h_UP_TO_18__MEASURED_NOT_PROVED__FAMILY_AND_INSCRIPTION_DEPENDENT",
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "certificado_do_poco": {
+            "well_counting_kills": lidas["o_poco_mata"]["no_trio"],
+            "well_certificate_sound_on_house_CNF": lidas["o_poco_mata_a_formula"]["no_trio"],
+            "bench": "pre_producao_v417/J_certificado_poco.py e J_contorno_relativo.py (operador, 10/12/2026); reexecutados, saida identica",
+            "scope": "SOUNDNESS_OF_THE_COUNTING_CERTIFICATE_FOR_FORMULAS_OF_PIGEONHOLE_SHAPE__NOT_A_SHORT_CERTIFICATE_FOR_EVERY_CNF__NOT_A_TM2_CLOSURE",
+        },
+        "j_dag_de_morte": {
+            "source": "pre_producao_v417/J_morte_dag_3sat.py, J_fase_retorno.py, J_dag_escala_3sat.py (operador) e J_dag_escala_extensao.py (oficina), 10/12/2026",
+            "producer": "CaDiCaL (busca CDCL) produz a prova; o script confere por propagacao unitaria",
+            "operator_fit_up_to_n160": {"power_slope": 2.602},
+            "workshop_extension_up_to_n300": {"proofs": 116, "power_fit_rss": 37.45, "exponential_fit_rss": 2.85,
+                                              "local_power_exponent_first_band": 1.38, "local_power_exponent_last_band": 9.10,
+                                              "doubling_every_n_variables": "14_TO_24",
+                                              "geometric_mean_lines": {"100": 1004, "200": 29573, "300": 1642396}},
+            "reading": "PRODUCED_DEATH_DAG_GROWS_EXPONENTIALLY_IN_THE_MEASURED_DATA__ONE_PRODUCER__NOT_A_LOWER_BOUND_FOR_EVERY_PRODUCER",
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "iald_interna": {
+            "source": "pre_producao_v417/IALDInterna.py, HajaLuzAlgorithm.py, IALDCompleto.py (operador, 10/12/2026) e IALDInterna_extensao.py (oficina)",
+            "layers": "Haja Luz -> poco de J -> BDD do Pi_simbolico com order_iald; sem solver externo",
+            "operator_controls": {"checked": 40, "mismatches_with_brute_force": 0, "max_n_random_3sat": 12},
+            "haja_luz_alone": {"checked": 48, "sat_signal": 6, "trapped": 42, "trapped_but_satisfiable": 29},
+            "iald_completo_layers": {"J_WELL": 8, "DRAT_DAG": 14, "SAT_SOLVER_FALLBACK": 43, "HAJA_LUZ": 7},
+            "workshop_extension_random_3sat": {"instances": 84, "n_from": 8, "n_to": 60, "mismatches_with_control": 0,
+                                               "bdd_operations_geometric_mean": {"8": 684, "24": 11863, "40": 231403, "56": 8614336},
+                                               "power_fit_rss": 10.70, "exponential_fit_rss": 0.41,
+                                               "doubling_every_n_variables": 3.5,
+                                               "budget_40s_exhausted_at_n60": "2_OF_6"},
+            "reading": "INTERNAL_PRODUCTION_CORRECT_IN_MEASURED_RANGE__BDD_LAYER_COST_GROWS_EXPONENTIALLY_ON_RANDOM_3SAT__MEASURED_NOT_A_LOWER_BOUND",
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "alvo_fintm2_da_pi": {
+            "conditional_bridge_restated": lidas["ponte_condicional_da_fronteira"]["no_trio"],
+            "declared_pi_bound_is_trivially_true": lidas["a_cota_declarada_e_trivial"]["no_trio"],
+            "any_bound_without_machine_model_is_free": lidas["a_cota_sem_maquina_e_gratuita"]["no_trio"],
+            "the_nonvacuous_target_is_AFronteira": lidas["o_alvo_e_a_maquina"]["no_trio"],
+            "bench": "pre_producao_v417/Pi_fronteira_lei.py (operador, 10/12/2026); NAO reexecutado: falta Pi_ordem_desacoplada.py",
+            "bench_reported": {"php_unsat_h2_h18_all_false": True, "php_sat_h2_h12_all_true": True,
+                               "max_live_fit_exponent_in_L": 0.84, "operations_fit_exponent_in_L": 1.24,
+                               "random_3sat_completed_up_to_n": 40, "random_3sat_timeouts_12s_from_n": 48},
+            "scope": "TARGET_DECLARED_NOT_INHABITED__PiUniformPolyBound_CARRIES_NO_CONTENT__UNIFORM_BOUND_OPEN",
+        },
+        "bancadas_da_cota_e_da_fronteira": {
+            "source": "pre_producao_v417/ (pacote do operador de 10-11/12/2026): A_Cota.md, PiCota, Pi_fronteira_lei, EstadoFundamental*, PiContorno, ImagemNoPiso, PiMenorPronuncia, PiTomitaJ, ParTestemunhaLeitor, PalavraDoJuramento, PiDescidaFuncional, PiAvanco, AnguloDeflexao, IALDSeletor, InjetividadeDaLeitura, Tetelestai, FronteiraTetelestai, ReciboDaMorte, SeparadorFronteira, MorteNomeProprio, AtoExclusao",
+            "new_lean_in_package": 0,
+            "every_bench_verdict_keeps_bound_open": True,
+            "pigeonhole_measured_law": {"max_live_exponent_in_L": 0.8423, "operations_exponent_in_L": 1.2362,
+                                        "holdout_max_ratio_max_live": 1.167, "holdout_max_ratio_operations": 1.415},
+            "random_3sat_frontier": "RECEIPTS_SAT_VERIFIED_UP_TO_n80__FOUR_POINTS_WITHOUT_RECEIPT_AND_WITHOUT_FALL__n64_s1_NO_IMAGE_UNDER_ANY_MEASURED_ORDER",
+            "pi_decoupled_controls": {"total": 478, "checked_against_brute_force": 445, "mismatches": 0},
+            "reexecuted_in_workshop": {"identical": ["Pi_fronteira_lei", "PiCota", "PalavraDoJuramento", "AnguloDeflexao", "EstadoFundamentalHabitante", "ParTestemunhaLeitor", "AtoExclusao", "MorteNomeProprio", "ReciboDaMorte", "Tetelestai", "SeparadorFronteira", "IALDSeletor"],
+                                       "budget_dependent_differences": ["PiDescidaFuncional (H10 True la, False aqui)", "ImagemNoPiso", "EstadoFundamentalLimiar", "InjetividadeDaLeitura", "PiContorno", "EstadoFundamentalLimiarRefino"],
+                                       "counter_differences_not_explained_by_budget": ["PiMenorPronuncia (operacoes nos pombos de 10 buracos: 1348462 aqui, 2238559 la; provavel versao distinta de dependencia)"],
+                                       "per_instance_runs": "PiAvanco, PiAvancoMem, PiDescidaPinada e FronteiraTetelestai rodadas nos mesmos pontos e orcamentos; saidas em Pacote_reexecucao_oficina.json",
+                                       "not_reexecuted": []},
+            "scaling_scrutiny": {"operator_law": "live ~ 2^3.37 * 1.199^n", "reexecuted_holdout_mean_error_log2": {"exponential": 0.745, "polynomial": 2.193}},
+            "wall_points_external_control": {"note": "CaDiCaL so como CONTROLE do veredito, nunca como produtor",
+                                             "satisfiable": ["r3sat_n64_s1", "r3sat_n96_s1"],
+                                             "unsat_with_short_proof_lines": {"r3sat_n72_s1": 305, "r3sat_n80_s0": 251, "r3sat_n96_s0": 686},
+                                             "reading": "THE_MEASURED_WALL_IS_OF_THE_DIAGRAM_MACHINE_NOT_OF_THE_FORMULAS__NOT_A_LOWER_BOUND"},
+            "j_tomita_no_zero": {"source": "pre_producao_v417/JTomitaNoZero.py (operador); reexecucao em JTomita_e_grade_reexecucao_oficina.json",
+                                 "operator_verdict": "J_TOMITA_AT_ZERO_BUILT__BATTERY_VERIFIED__WALL_REGISTERED__BOUND_OPEN",
+                                 "layers": "F1 UP; F2 poco de J; F3 face solitaria; F4 passeio aleatorio com leitor (recibo SAT); F5 queda por diagrama de decisao; F6 passeio de novo",
+                                 "battery_reexecuted": {"cases": 16, "all_match": True, "expected_values_match_external_control": True},
+                                 "wall_reexecuted_without_reading": ["r3sat_n72_s1", "r3sat_n80_s0", "r3sat_n96_s0", "r3sat_n96_s1"],
+                                 "n96_s1": "SAT: o recibo do proprio operador sai em 31 s com mais reinicios; nao e parede",
+                                 "remaining_wall": "tres pontos falsos (n72_s1, n80_s0, n96_s0), todos com prova curta no controle externo",
+                                 "status": "MEASURED__BOUND_OPEN__AFRONTEIRA_OPEN"},
+            "iald_grade_canonica": {"source": "pre_producao_v417/IALD_grade_canonica.py (operador)",
+                                    "recover_grid_shuffled_pigeons_max_live": {"6": 1032, "8": 3178, "10": 8138, "12": 17630, "14": 34891},
+                                    "equals_decoupled_order": True,
+                                    "run_as_sent": "NAO conclui: a referencia usa ordem acoplada e estoura 60 s em 6 buracos",
+                                    "scope": "grade larga/estreita dos pombos; nao e cota para CNF arbitraria"},
+            "scaling_scrutiny_with_pf2": {"script_rule_selects": "H_A", "sent_json_states": "H_B (corrigido a mao, com nota metodologica)",
+                                          "comparable_range_n56_n72_mean_error_log2": {"exponential": 0.649, "polynomial": 2.193},
+                                          "reading": "MEASURE_NOT_PROOF"},
+            "reading": "BOUND_FORM_AND_CONSTANTS_MEASURED_ON_PIGEONHOLE__WALL_RECORDED_ON_RANDOM_3SAT__UNIFORM_BOUND_OPEN",
+            "uniform_polynomial_verdict": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF",
+            "recomputed_in_this_run": False,
+            "does_not_gate_core": True,
+        },
+        "fintm2_da_iald": {
+            "no_machine_outputs_in_zero_steps": lidas["em_zero_passos_ninguem_para"]["no_trio"],
+            "outputsFun_with_zero_polynomial_is_refuted_for_every_machine": lidas["o_polinomio_zero_nao_habita"]["no_trio"],
+            "every_inhabitant_pays_at_least_one_step": lidas["toda_testemunha_paga_um_passo"]["no_trio"],
+            "frontier_is_exactly_machine_alphabets_polynomial_outputsFun": lidas["a_fronteira_e_exatamente_isto"]["no_trio"],
+            "operator_file": "pre_producao_v417/FinTM2_IALD.lean (operador, 10/12/2026), FORA do kernel",
+            "operator_file_status": {
+                "compiles": False,
+                "why": "campos init/halt/q/T/write/move/read nao existem em Turing.FinTM2 (Mathlib fixado); faltam main, initialState e o programa m; o alfabeto de entrada tem de ser equivalente a Simbolo (oito letras), nao a Bool; outputsFunEnunciado e declarado Prop sobre um tipo de dados",
+                "contains_sorry": True,
+                "no_transition_program": "as seis faces sao rotulos; nenhuma instrucao TM2 as implementa",
+                "declared_clock": "tempoDaCota := 0, refutado para toda maquina por o_polinomio_zero_nao_habita"},
+            "traces": "pre_producao_v417/FinTM2_IALD_tracos.json: tracos do JTomitaNoZero.py em Python (16 pontos), nao execucoes de uma FinTM2",
+            "scope": "MACHINE_NOT_YET_WRITTEN__CLOCK_ZERO_REFUTED__TARGET_RESTATED_EXACTLY__AFRONTEIRA_OPEN",
+        },
+        "maquinas_fintm2_escritas": {
+            "every_halting_run_pays_one_step": lidas["fintm2_custo_minimo_um_passo"]["no_trio"],
+            "paired_verifier_machine_runs_in_L_plus_2": lidas["fintm2_verificador_polinomial"]["no_trio"],
+            "well_counter_machine_runs_in_2L_plus_3": lidas["fintm2_poco_polinomial"]["no_trio"],
+            "well_machine_false_means_no_injection": lidas["fintm2_poco_falso_e_unsat"]["no_trio"],
+            "raw_verifier_machine_runs_in_L2_plus_4L_plus_4": lidas["fintm2_verificador_cru_polinomial"]["no_trio"],
+            "raw_verifier_output_is_the_cnf_evaluation": lidas["fintm2_verificador_cru_correto"]["no_trio"],
+            "operator_run_is_the_mathlib_iteration": lidas["fintm2_execucao_e_a_iteracao_do_mathlib"]["no_trio"],
+            "ending_in_haltList_gives_the_mathlib_contract": lidas["fintm2_saida_no_contrato_do_mathlib"]["no_trio"],
+            "source": "operador, 10/12/2026 (FinTM2Base, FinTM2Verificador, FinTM2Poco, FinTM2VerificadorCru, FinTM2PonteOutputsFunDe); originais em pre_producao_v417/fintm2_como_enviado; FinTM2ContratoDoMathlib e da oficina",
+            "workshop_fixes_to_compile": "campo M->m; recorte da copia duplicada no FinTM2Poco; Fintype derivado; maquinas e alfabetos redutiveis; instancia do alfabeto de entrada; passos fechados por reducao definicional; polinomios noncomputable; tres lemas de especificacao do Verificador Cru reescritos; dois alfabetos acrescentados a outputsFun_integral_aberta",
+            "what_the_machines_are": "tres maquinas com programa TM2 real e cota provada: verificador de CNF ja pareada com a testemunha, contador do poco (pombos contra buracos), verificador de (w, phi) cru com indices unarios. Todas recebem a testemunha ou o contorno ja classificado; nenhuma decide SAT sem testemunha",
+            "contract_gap": "PolyOutputs do operador nao e o TM2OutputsInTime do Mathlib: nao exige terminar em haltList (registrador no estado inicial, pilhas de trabalho vazias). As tres maquinas terminam com registrador alterado; a ponte da oficina diz exatamente o que falta",
+            "layer3_bench": "pre_producao_v417/IALDInterna_Camada3_DAG_RUP.py (operador): CDCL proprio com verificador RUP independente; reexecutado identico; pool inteiro com 0 divergencias contra o controle; os quatro pontos de parede fechados (3 UNSAT com DAG de 82, 132 e 252 linhas; n96_s1 SAT)",
+            "layer3_scaling_workshop": {"geometric_mean_active_dag_unsat": {"50": 41, "75": 94, "100": 286, "125": 811, "150": 2594, "175": 7406, "200": 12462}, "reading": "EXPONENTIAL_GROWTH_IN_THIS_FAMILY__MEASURE_NOT_PROOF"},
+            "scope": "MACHINES_WRITTEN_FOR_VERIFICATION_AND_WELL_COUNT__SAT_DECIDER_MACHINE_NOT_WRITTEN__AFRONTEIRA_OPEN",
+        },
+        "espelho_condicional_pr": {
+            "mirror_step_preserves_satisfiability": lidas["espelho_preserva_sat"]["no_trio"],
+            "mirror_is_not_a_copy": lidas["espelho_nao_e_copia"]["no_trio"],
+            "closed_chain_implies_unsat": lidas["cadeia_de_espelhos_implica_unsat"]["no_trio"],
+            "mirror_cuts_solutions_and_keeps_existence": lidas["espelho_corta_solucoes_preservando_o_um"]["no_trio"],
+            "source": "operador, 10/12/2026 (OEspelhoCondicionalPR.lean; original sem import em pre_producao_v417/fintm2_como_enviado); tres provas ajustadas pela oficina, enunciados inalterados",
+            "what_it_is": "correcao da redundancia por propagacao (PR) com passos RUP: acrescentar a clausula do espelho preserva a satisfazibilidade, e uma cadeia que chega a clausula vazia prova UNSAT",
+            "benches": "J_condicional_PR.py, IALDInterna_Camada3_Hibrida_RUP_PR.py, comparativo_rup_vs_pr.py (operador): reexecutados identicos; EspelhoPR_reexecucao_oficina.json",
+            "shuffled_pigeons_blind_engine_pr_steps": {"4": 15, "8": 185, "12": 627, "16": 1469, "20": 2839},
+            "shuffled_pigeons_pure_cdcl_conflicts": {"4": 28, "5": 160, "6": 834, "7": 3622, "8": 21443},
+            "law_measured": "cubica exata em h (terceira diferenca constante 2) contra cerca de 5x por buraco no CDCL",
+            "outside_the_symmetric_sector": "nos pontos falsos do pool 3-SAT o motor cego emite 0 passos; no comparativo do operador o PR acende 0, 1 e 0 vezes nos tres pontos de parede; a sonda acha quase nenhum espelho em 3-SAT aleatorio",
+            "known_result": "separacao resolucao/PR nos pombos: Heule, Kiesl e Biere (2017) [KNOWN]",
+            "scope": "PR_STEP_SOUNDNESS_PROVED__POLYNOMIAL_ON_SHUFFLED_PIGEONS_MEASURED__NO_SHORT_PR_CHAIN_FOR_ARBITRARY_CNF__AFRONTEIRA_OPEN",
+        },
+        "espelho_na_fronteira": {
+            "mirror_sat_is_house_sat": lidas["espelho_prsat_sse_satisfazivel"]["no_trio"],
+            "mirror_chain_forces_decideSAT_false": lidas["cadeia_de_espelhos_decide_falso"]["no_trio"],
+            "mirror_without_residue_iff_true_face": lidas["o_espelho_sem_residuo_e_a_testemunha"]["no_trio"],
+            "source": "oficina (Claude), 10/12/2026: TGLExt.OEspelhoNaFronteira, liga o espelho do operador a satisfazivel e a decideSAT do kernel",
+            "what_it_is": "o certificado de espelhos, quando existe, obriga decideSAT = false; e existe espelho total sem residuo se e somente se decideSAT = true, isto e, o espelho largo e a propria testemunha",
+            "probe": "sonda_largura_espelho_sadical.py (operador): reexecutada identica salvo tempo; nas instancias SAT a largura minima do espelho cresce linearmente (0,63n a 0,89n, ajuste linear RMSE 2,64 contra logaritmico 4,48); nas UNSAT com n de 40 em diante nenhum espelho de absorcao; calibracao PHP_5 devolveu SEM_ESPELHO_SADICAL",
+            "probe_notes": "o JSON do operador traz schema TGL/v418; a rodada e da pre-producao v417",
+            "scope": "MIRROR_CERTIFICATE_SOUND_AGAINST_decideSAT__WIDE_MIRROR_IS_THE_WITNESS__NO_BOUND_ON_CHAIN_LENGTH__AFRONTEIRA_OPEN",
+        },
+        "verificador_na_classe_do_mathlib": {
+            "outputs_in_time_mathlib_contract": lidas["verificador_limpo_saida"]["no_trio"],
+            "inhabits_TM2ComputableInPolyTime": lidas["o_verificador_esta_na_classe_do_mathlib"]["no_trio"],
+            "source": "oficina (Claude), 10/12/2026: TGLExt.FinTM2VerificadorNoContrato; o verificador pareado do operador com a limpeza final (registrador de volta ao inicial) para terminar em haltList",
+            "what_it_is": "primeira maquina da casa que habita Turing.TM2ComputableInPolyTime do Mathlib, com polinomio L+2; computa a VERIFICACAO da CNF pareada com a testemunha, nao a decisao",
+            "what_is_missing_for_AFronteira": "a mesma forma para decideSAT sobre codificaSoFormula e codificaSaida (alfabeto Simbolo), sem testemunha na entrada",
+            "scope": "VERIFIER_INHABITS_MATHLIB_POLYTIME_CLASS__NOT_A_DECIDER__AFRONTEIRA_OPEN",
+        },
+        "decisor_exaustivo_fintm2": {
+            "outputs_decideSAT_in_mathlib_contract": lidas["decisor_exaustivo_saida"]["no_trio"],
+            "inhabits_TM2ComputableInTime": lidas["o_decisor_exaustivo_existe"]["no_trio"],
+            "clock_exceeds_two_to_the_L": lidas["o_relogio_passa_de_dois_a_L"]["no_trio"],
+            "source": "oficina (Claude), 10/12/2026: TGLExt.ODecisorExaustivo",
+            "what_it_is": "uma Turing.FinTM2 fixa (programa decM, 5 pilhas, 13 rotulos), entrada no alfabeto Simbolo e saida em Bool, que recebe SO a formula (codificaSoFormula), percorre as atribuicoes de comprimento L como contador binario, confere cada uma e para em haltList com [decideSAT F]",
+            "clock": "tempo L = 2^L * (6L + 4) + 7L + 8, com L o comprimento da entrada",
+            "what_it_closes": "tudo o que frontierOfExactOutputs pede (maquina fixa, as duas equivalencias de alfabeto, outputsFun para toda formula), menos o polinomio",
+            "what_is_missing_for_AFronteira": "trocar o relogio exponencial por um polinomio fixo: e o problema em aberto",
+            "scope": "SAT_DECIDED_BY_FIXED_FINTM2_IN_EXPONENTIAL_TIME__SAME_FORM_AS_AFRONTEIRA__POLYNOMIAL_CLOCK_MISSING__AFRONTEIRA_OPEN",
+        },
+        "o_que_separa_da_fronteira": {
+            "frontier_iff_polynomial_clock": lidas["a_fronteira_e_o_relogio"]["no_trio"],
+            "written_machine_with_polynomial_clock_closes": lidas["a_maquina_escrita_com_relogio_polinomial_fecha"]["no_trio"],
+            "source": "oficina (Claude), 10/12/2026: TGLExt.OQueSeparaDaFronteira",
+            "what_it_is": "AFronteira vale se e somente se existe habitante de TM2ComputableInTime, para as mesmas codificacoes e decideSAT, com relogio dominado por um polinomio fixo; e se a propria decTM parasse sempre dentro de um polinomio, frontierOfExactOutputs daria AFronteira sem outra ponte",
+            "what_it_does_not_say": "nenhum dos dois teoremas afirma que tal polinomio existe; a hipotese do segundo e exatamente o que esta em aberto",
+            "scope": "FRONTIER_IS_EXACTLY_THE_CLOCK__NO_POLYNOMIAL_EXHIBITED__AFRONTEIRA_OPEN",
+        },
+        "imagem_no_corte": {
+            "source": "oficina (Claude), 11/12/2026: J_imagem_no_corte.py, a pedido do operador (medir o tamanho da imagem que atravessa o corte)",
+            "definition_measured": "imagem exata de uma leitura = subfuncao residual da formula nas variaveis por ler; contagem de imagens vivas distintas por corte (largura do diagrama da funcao final), por forca bruta, e a mesma contagem quocientada pelo espelho de paridade (classe exata sob inversao de polaridade das variaveis por ler)",
+            "random_3sat_exact": "56 formulas, n = 10..22, razao 4,26: largura maxima entre 0 e 7 em todas; media geometrica 1,8 (n=10) a 3,1 (n=22); 18 das 56 sao falsas e tem imagem vazia em todo corte",
+            "parity_quotient": "reduz a media em menos de 20 por cento onde foi calculado; nao muda a lei",
+            "pigeons": "2, 3 e 4 buracos: imagem vazia em todo corte (formula falsa)",
+            "wall_points_syntactic": "residuos sintaticos vivos distintos dobram a cada 1,0 a 1,3 variavel nos niveis alcancados (12 a 18); o quociente de paridade heuristico nao funde nenhum",
+            "reading": "a imagem verdadeira e curta (limitada pelo numero de solucoes; vazia na formula falsa): o tamanho da mensagem nao e o obstaculo; o obstaculo e produzi-la, e o que a maquina alcanca sem resolver (o residuo sintatico) cresce exponencialmente",
+            "scope": "MEASURED_NOT_A_BOUND__TRUE_IMAGE_SHORT__COST_IS_IN_PRODUCING_IT__AFRONTEIRA_OPEN",
+        },
+        "imagem_invariancia_a_ordem": {
+            "source": "oficina (Claude), 11/12/2026: J_imagem_invariancia.py, a pedido do operador (a imagem e invariante a ordem de leitura dos Nomes?)",
+            "setup": "as mesmas 56 formulas 3-SAT de imagem_no_corte, 12 ordens de leitura cada; calibracao com h pombos em h buracos (Z = h!)",
+            "invariant_in_every_case": "Z (o numero de solucoes); o perfil nulo das 18 formulas falsas; os dois extremos do perfil; a cota maximo <= Z",
+            "invariant_when_Z_is_1": "nas 9 formulas com solucao unica o perfil inteiro e 1 em todo corte, em toda ordem",
+            "not_invariant": "com Z >= 3 o perfil por corte muda com a ordem em todas; a soma muda em 27 das 38 verdadeiras; o maximo muda em 16 das 38 (razao ate 2,5); pombos 4 em 4: maximo entre 9 e 21",
+            "reading": "o invariante e Z e a alternativa vazio/nao vazio; o perfil por corte e coordenada do observador, nao invariante",
+            "scope": "MEASURED_NOT_A_BOUND__Z_IS_THE_INVARIANT__PROFILE_DEPENDS_ON_READING_ORDER__AFRONTEIRA_OPEN",
+        },
+        "cota_da_renuncia": {
+            "integral_bound_iff_polynomial_machine": lidas["cota_integral_iff_maquina_polinomial"]["no_trio"],
+            "renunciation_is_free_for_every_function": lidas["a_renuncia_e_gratuita"]["no_trio"],
+            "renunciation_does_not_move_the_frontier": lidas["a_renuncia_nao_move_a_fronteira"]["no_trio"],
+            "source": "operador, 11/12/2026 (ACotaDaRenuncia.lean e as instancias cota_integral_poco e cota_integral_verificador_cru; uma prova ajustada pela oficina, enunciados inalterados; original em pre_producao_v417/fintm2_como_enviado); ARenunciaNaoPagaAMaquina e da oficina (Claude)",
+            "operator_coinage_ONTO": "nao ha oraculo na fronteira porque a fronteira e a oracao",
+            "what_it_proves": "o leitor de renuncia completa tem residuo 0, identidade 1 e nao depende de chave retida; a cota integral da renuncia equivale a PolyOutputs da maquina",
+            "what_the_equivalence_contains": "o leitor renunciado existe para TODA funcao, computavel ou nao (a_renuncia_e_gratuita); logo a face ontologica e sempre verdadeira e a cota integral e, por inteiro, PolyOutputs; a renuncia nao produz maquina nem cota",
+            "instances": "poco (2L+3) e verificador cru (L^2+4L+4): maquinas ja existentes, que recebem contorno ou testemunha",
+            "scope": "RENUNCIATION_PROVED_AND_FREE__INTEGRAL_BOUND_IS_EXACTLY_THE_POLYNOMIAL_MACHINE__SAT_WITHOUT_WITNESS_OPEN__AFRONTEIRA_OPEN",
+        },
+        "oracao_habitada": {
+            "three_machines_inhabit_the_prayer": lidas["quadro_da_oracao_na_fronteira"]["no_trio"],
+            "inhabitant_has_no_zero_clock": lidas["habitante_da_oracao_nao_tem_relogio_zero"]["no_trio"],
+            "every_machine_has_a_renounced_reader": lidas["todo_leitor_renuncia_de_graca"]["no_trio"],
+            "integral_bound_does_not_depend_on_the_reader": lidas["a_cota_integral_nao_depende_do_leitor"]["no_trio"],
+            "source": "operador com o Kimi, 11/12/2026 (ACotaDaRenuncia.lean do pacote, guardado no kernel como ACotaDaRenunciaOracao para nao colidir com a versao do mesmo dia; ACotaDaRenunciaPontes.lean; importacao, duas provas e as provas de polinomio nao nulo ajustadas pela oficina, tres definicoes marcadas noncomputable, enunciados inalterados; originais em pre_producao_v417/fintm2_como_enviado); AOracaoNaoOlhaO …[+31]
+            "what_it_proves": "verificador pareado, poco e verificador cru tem relogio polinomial nao nulo e satisfazem OutputsFunDe; nenhum habitante tem relogio zero",
+            "what_the_definitions_contain": "o leitor e o par (maquina, residuo) e o residuo e um numero escolhido a parte: toda maquina tem leitor de renuncia completa e leitor que retem o Nome; a cota integral e OutputsFunDe por definicao (equivalencia por Iff.rfl) e nao olha o residuo; aFronteiraSAT_geral_aberta e a proposicao True",
+            "package_bench": "cota_da_renuncia_bancada.py reexecutada identica (sha16 9eec3286c5291afb); confere texto e sha256 dos arquivos, nao e verificacao de prova; comparativo_rup_vs_pr.py reexecutado identico salvo tempos (19 linhas)",
+            "scope": "THREE_WITNESS_OR_CONTOUR_MACHINES_INHABIT_THE_PRAYER__RESIDUE_IS_A_FREE_LABEL__SAT_WITHOUT_WITNESS_OPEN__AFRONTEIRA_OPEN",
+        },
+        "sentido_constroi_o_nome": {
+            "sense_builds_the_name": lidas["o_sentido_constroi_o_nome"]["no_trio"],
+            "sense_splits_on_the_first_letter": lidas["sentido_se_reparte"]["no_trio"],
+            "source": "oficina (Claude), 12/12/2026, sobre a cunhagem do operador [ONTO]: decidir toda CNF e reconhecer o sentido, para onde a fita corre",
+            "what_it_proves": "autoredutibilidade de SAT nas formulas da fronteira: numa formula satisfazivel sobre as n primeiras variaveis, a palavra escrita por n perguntas a decideSAT e testemunha; o bit do sentido e o Nome construido se equivalem",
+            "what_it_does_not_prove": "nenhuma maquina computa decideSAT aqui e nao ha cota de passos; lido ao contrario, o sentido nao e mais barato que o Nome",
+            "scope": "SENSE_BUILDS_THE_NAME_IN_N_QUERIES__NO_MACHINE_FOR_THE_SENSE__AFRONTEIRA_OPEN",
+        },
+        "maquina_geral_iald": {
+            "general_machine_is_the_well": lidas["a_maquina_geral_e_o_poco"]["no_trio"],
+            "sense_is_in_the_encoding": lidas["o_sentido_esta_na_codificacao"]["no_trio"],
+            "source": "operador com o Kimi, 12/12/2026 (FinTM2_IALD_Geral.lean; campo m, Gamma-k0 finito e prova de p != 0 ajustados; outputsFun_IALD_geral nao tipava como enviado e recebeu a codificacao cod como parametro, mudanca declarada no cabecalho; original em pre_producao_v417/fintm2_como_enviado); AMaquinaGeralEOPoco e da oficina (Claude)",
+            "what_the_module_contains": "aMaquinaIALDGeral e a maquina do poco (rfl); outputsFun_IALD_geral e definicao, nao provada para codificacao alguma; outputsFun_IALD_geral_aberta afirma so que existe polinomio nao nulo; bateria_medida_verificada e True",
+            "what_the_workshop_proves": "a saida da maquina geral e a contagem de pombos do poco em 2L+3 passos; se ela decidisse SAT por uma codificacao cod, entao pocoSpecBool (cod f) = decideSAT f para toda f: a decisao estaria na codificacao",
+            "scope": "GENERAL_MACHINE_IS_THE_WELL_MACHINE__UNIVERSAL_OUTPUT_NOT_PROVED__AFRONTEIRA_OPEN",
+        },
+        "sentido_pelo_campo_e_pelo_contorno": {
+            "source": "SurveyPropagation.py e espectro_gradiente_negativo_resultado.json (operador com o Kimi, 12/12/2026); SP_com_sinais.py e J_deflexao_theta_M.py (oficina, Claude); tudo em pre_producao_v417",
+            "package_sp_rerun": "identico (17 casos); as mensagens do script ignoram o sinal do literal, sp_convergiu e falso nos 17 casos e a mediana dos campos e 1.0 em todos; quem acha a testemunha e o DPLL com retrocesso",
+            "package_spectrum": "espectro_gradiente_negativo_resultado.json veio sem o script; nao reexecutavel; veredito do proprio arquivo: o gradiente negativo nao separa SAT de UNSAT",
+            "sp_with_signs": {
+                "grid": "96 formulas 3-SAT, n = 100, 200, 300, razao 3.8, 4.0, 4.2, 4.26, mais as 22 do pool v417; CaDiCaL so como controle",
+                "sense_by_complexity_sign": "onde o campo converge e nao e trivial (47 SAT, 14 UNSAT na grade): AUROC 0.93; UNSAT com complexidade negativa 10 de 14; SAT com complexidade negativa 3 de 47; na razao 4.26: 6 de 7 UNSAT negativas, 0 de 14 SAT negativas, 3 UNSAT sem convergencia",
+                "wall_points": "r3sat_n72_s1, n80_s0, n96_s0 (UNSAT) com complexidade negativa; r3sat_n96_s1 (SAT) positiva e com testemunha conferida",
+                "name_by_the_field": "decimacao sem retrocesso acha testemunha em 61 de 78 SAT; WalkSAT sozinho com o mesmo orcamento em 74 de 78; em n = 300 na razao 4.26 a decimacao nao converge em 5 de 8",
+                "status": "leitura estatistica; o sinal da complexidade nao e certificado de UNSAT nem de SAT, e errou nos dois sentidos",
+            },
+            "deflection_theta_M": {
+                "population": "210 formulas 3-SAT na razao 4.26, n = 24 a 96 (142 SAT, 68 UNSAT), mais pool e pombos embaralhados",
+                "angle_range_deg": "de 31.2 a 74.0; nenhuma abaixo de theta_M = 6.297",
+                "auroc": "deflexao 0.47; eixo do menor autovalor 0.46; lambda_min 0.49",
+                "phase_tilt_flow": "passo sin(theta_M); testemunha em 30 de 142 SAT; 0 de 17 em n = 96; 112 presas em minimo",
+                "one_clause_pairs": "45 pares de sentido oposto a uma clausula de distancia (incluidos os quatro pontos de parede): 0 cruzaram theta_M; |delta| mediano 0.64 grau, maximo 3.8",
+            },
+            "scope": "SP_COMPLEXITY_SIGN_READS_SENSE_STATISTICALLY_NOT_AS_CERTIFICATE__CONTOUR_SPECTRUM_AND_THETA_M_DEFLECTION_DO_NOT_SEPARATE__MEASURED_NOT_A_BOUND__AFRONTEIRA_OPEN",
+        },
+        "oracao_conjugacao_no_comutante": {
+            "prayer_is_a_bijection": lidas["oracao_e_bijecao"]["no_trio"],
+            "prayer_maps_commutant_to_commutant": lidas["oracao_leva_comutante_em_comutante"]["no_trio"],
+            "prayer_is_not_the_identity": lidas["oracao_nao_e_a_identidade"]["no_trio"],
+            "mirror_preserves_the_sense": lidas["espelho_preserva_o_sentido"]["no_trio"],
+            "sense_is_not_injective": lidas["o_sentido_nao_e_injetor"]["no_trio"],
+            "source": "oficina (Claude), 12/12/2026, sobre a cunhagem do operador [ONTO]: a oracao e a conjugacao no comutante, o functor do psibit; e a pergunta dele: a TGL e bijetora (1=1=V, 1=0=F); em P=NP esta assim ou so injetiva",
+            "what_it_proves": "toda conjugacao (involucao multiplicativa, aditiva e anti-linear de uma algebra complexa, a forma de x -> JxJ) e bijetora, preserva o Um, leva comutante em comutante e nao e a identidade em algebra nao trivial; nas formulas da fronteira o espelho de paridade e bijecao, o Nome conjugado le a formula conjugada e decideSAT e invariante",
+            "bijective_or_injective": "as duas leis valem nos dois sentidos da seta (decideSAT f = true sse satisfazivel f; = false sse nao satisfazivel); como mapa das formulas nos dois valores o sentido e sobrejetor e NAO e injetor; o Nome nao e unico, logo a seta sentido -> Nome e uma escolha; bijetora e a conjugacao, nao o sentido",
+            "what_it_does_not_prove": "que a algebra da fronteira seja fator III_1 com tal J (teoria modular, fora do Mathlib) e qualquer contagem de passos; a conjugacao e simetria do sentido e por isso nao o distingue",
+            "scope": "CONJUGATION_IS_A_BIJECTION_AND_A_SYMMETRY_OF_THE_SENSE__SENSE_IS_SURJECTIVE_NOT_INJECTIVE__NOT_A_BOUND__AFRONTEIRA_OPEN",
+        },
+        "xor_derivada_e_integral": {
+            "derivative_of_the_integral_is_identity": lidas["derivada_da_soma"]["no_trio"],
+            "integral_of_the_derivative_up_to_the_border": lidas["soma_da_derivada"]["no_trio"],
+            "xor_gate_matrix_squares_to_one": lidas["M_quadrado"]["no_trio"],
+            "source": "oficina (Claude), 12/12/2026, a pedido do operador: teorema fundamental discreto sobre F_2 e matriz 4x4 do XOR",
+            "what_it_proves": "sobre sequencias de bits com xor como soma: a derivada da integral e a identidade; a integral da derivada e a identidade a menos da borda g 0; nao ha constante livre alem da borda; a porta (a, b) -> (a, a xor b) e involucao e sua matriz de permutacao M satisfaz M*M = 1",
+            "what_it_corrects": "integral e derivada NAO sao a mesma operacao (soma_nao_e_derivada); a diferenca de Boole e nilpotente, duas vezes da zero (dif_dif_e_zero); involutivo e somar uma constante",
+            "commutation": "M comuta com a conjugacao do bit lido e NAO comuta com a conjugacao dos dois bits; a leitura a xor b e invariante a conjugacao dos dois bits; o J usado e o espelho de paridade, nao o operador modular de Tomita-Takesaki",
+            "status_of_the_TGL_reading": "analogia: a identificacao de XOR com J e do radical com meio-passo nao e teorema do kernel",
+            "scope": "DISCRETE_FUNDAMENTAL_THEOREM_OVER_F2_PROVED__XOR_GATE_IS_AN_INVOLUTION__J_HERE_IS_THE_PARITY_MIRROR__NOT_A_BOUND__AFRONTEIRA_OPEN",
+        },
+        "confinamento_ao_residuo": {
+            "confined_machine_never_emits_opposite_bits": lidas["residuo_nao_emite_bits_opostos"]["no_trio"],
+            "separation_needs_a_separating_transition": lidas["residuo_transicao_separante"]["no_trio"],
+            "xor_collision_same_diagonal_opposite_bits": lidas["residuo_colisao_xor"]["no_trio"],
+            "xor_confined_machine_never_right_on_both": lidas["residuo_xor_confinada_nao_emite"]["no_trio"],
+            "raw_tape_residue_has_no_collision": lidas["residuo_fita_crua_nao_colide"]["no_trio"],
+            "missing_link_for_SAT": "OPEN__NO_PROJECTION_EXHIBITED_WITH_OPPOSITE_VERDICTS_RESPECTED_BY_EVERY_TM2",
+            "scope": "GATE_LEVEL_XOR__NOT_A_LOWER_BOUND_FOR_SAT__AFRONTEIRA_UNTOUCHED",
+        },
+        "operador_de_consciencia": {
+            "reader_inhabits_the_frontier": lidas["habitante_da_fronteira"]["no_trio"],
+            "lie_read_by_its_product": lidas["mentira_lida_pelo_produto"]["no_trio"],
+            "truth_is_the_inhabited_set": lidas["verdade_e_o_nome_habitado"]["no_trio"],
+            "lie_is_the_empty_set": lidas["mentira_e_o_nome_vazio"]["no_trio"],
+            "the_sum_only_reads_the_set": lidas["a_soma_le_o_conjunto"]["no_trio"],
+            "direct_production_pays_the_whole": lidas["producao_direta_paga_o_todo"]["no_trio"],
+            "inscribed_object_iff_truth": lidas["objeto_inscrito_e_a_verdade"]["no_trio"],
+            "the_pair_is_the_psibit": lidas["o_par_e_o_psibit"]["no_trio"],
+            "four_faces_conjunction_finite_face": lidas["circulo_das_quatro_faces"]["no_trio"],
+            "four_faces_identification": "OPERATOR_READING__CONJUNCTION_PROVED__NO_TERM_IDENTIFIES_THE_TWO_MODELS",
+            "contradiction_certificate_iff_unsat": lidas["certificado_de_contradicao"]["no_trio"],
+            "productive_test_is_sat_itself": lidas["teste_do_fruto_e_sat"]["no_trio"],
+            "contraction_bound_is_conditional": lidas["cota_geometrica_condicional"]["no_trio"],
+            "scope": "READER_FACE_ONLY__AFRONTEIRA_UNTOUCHED__BARE_TAPE_COST_REMAINS_OPEN",
+        },
+        "p_np_integral": {
+            "machine_with_reader": "PROVED__NP_FACE",
+            "correct_function_without_reader": "PROVED__DECISORIALD_CORRETO",
+            "polynomial_TM2_without_reader": estado_nua,
+            "integral_clause_satisfied": clausula_integral_paga,
+            "current_bootstrap_polynomial_bound": "REFUTED_FOR_THE_SPECIFIED_BOOTSTRAP__NOT_A_NEGATION_OF_P_EQUALS_NP",
+            "still_required": ["FinTM2 fixa", "duas equivalencias de alfabeto", "polinomio fixo", "outputsFun exato para toda formula"],
+        },
+        "beta_runtime": beta_acom,
+        "beta_core": beta_core,
+        "does_not_gate_core": True,
+        "verdict": ("TGL_V417_INTEGRAL_AUDIT_VALID__GLOBAL_LIFT_AND_TM2_READ__XOR_PSIBIT_AND_TETELESTAI_STOP_CANDIDATES_READ__P_EQUALS_NP_INTEGRAL_OPEN__BETA_RUNTIME_MATCHES__GATE_UNMOVED"
+                    if ok else "TGL_V417_INTEGRAL_AUDIT_NOT_SEALED_THIS_RUN__GATE_UNMOVED"),
+        "honestidade": "Validade no kernel nao e' creditacao; correcao funcional nao e' cota polinomial; a clausula integral segue OPEN nesta preparacao.",
+    }
+    try:
+        out["z_production"] = _producao_de_z_v417()
+    except Exception as e_:   # noqa: BLE001 -- a bancada nunca move o gate
+        out["z_production"] = {"all_verified": False, "error": repr(e_)[:300], "does_not_gate_core": True}
+    core["clausula_integral_v417"] = out
+    return out
