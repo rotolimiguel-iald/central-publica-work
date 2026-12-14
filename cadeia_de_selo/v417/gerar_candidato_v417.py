@@ -31,6 +31,7 @@ import datetime
 import glob
 import hashlib
 import json
+import math
 import os
 import pprint
 import re
@@ -432,9 +433,28 @@ inside("_v415_resumo_tex", 'duas máquinas concretas têm custo polinomial prova
        'duas máquinas concretas têm custo polinomial demonstrado no kernel: a verificadora', "resumo_palavra_pt")
 inside("_v415_resumo_tex", 'two concrete machines have a polynomial cost proved in the kernel: the verifier',
        'two concrete machines have a polynomial cost shown in the kernel: the verifier', "resumo_palavra_en")
+# the chapter of the old stones: its English text receives the names of the kernel terms that its Portuguese twin already carries
+# (ESQUELETO_TROCAS_v417.json, by extrair_trocas_do_esqueleto_v417.py: every added name checked against the sealed kernel and the seal)
+ESQ = js(os.path.join(HERE, "ESQUELETO_TROCAS_v417.json"))
+assert ESQ["funcao"] == "_esqueleto_chapter" and ESQ["trocas"]
+for _i, _t in enumerate(ESQ["trocas"]):
+    inside("_esqueleto_chapter", _t["velho"], _t["novo"], "esqueleto_en_%d" % _i)
 # the block that stood under the title lands right after the section on P = nP: its landmark is the first section after it
 inside("_v415_topo_ao_corpo", '"\\\\section*{O que fica claro na v416}"', '"\\\\section*{O que fica claro na v417}"', "topo_pt")
 inside("_v415_topo_ao_corpo", '"\\\\section*{What becomes clear in v416}"', '"\\\\section*{What becomes clear in v417}"', "topo_en")
+# the count of Part C (the citable ledger and the embedded files outside it): the third-party library is neither a stone of the house nor a
+# file of ORDER 016; it is counted in its own register, and the sentence of Part C says so with the number read from the index
+inside("_ledger_counts_v389",
+       '    ext_ = {k_ for k_ in _EMBEDDED_KERNEL_FILES if k_.startswith("TGLExt/") and k_.endswith(".lean")} - post_',
+       '    terc_ = _V417_THIRD_PARTY_ROOT.replace(".", "/") + "/"      # v417: os arquivos da biblioteca de terceiros contam-se no registro proprio (biblioteca_de_terceiros_v417)\n'
+       '    ext_ = {k_ for k_ in _EMBEDDED_KERNEL_FILES if k_.startswith("TGLExt/") and k_.endswith(".lean") and not k_.startswith(terc_)} - post_',
+       "ledger_terceiros")
+inside("_reorder_ABC", 'r"a Lean kernel, emitted by the artifact itself in sealed rounds; the final "',
+       'r"a Lean kernel (the " + str(len(_V417_THIRD_PARTY["files"])) + r" files of the third-party library, under " + _V417_THIRD_PARTY_ROOT.replace(".", "/") '
+       '+ r", are counted apart, in their own register), emitted by the artifact itself in sealed rounds; the final "', "parte_c_terceiros_en")
+inside("_reorder_ABC", 'r"artefato em rodadas seladas; as estações finais da subida são a pedra "',
+       'r"artefato em rodadas seladas (os " + str(len(_V417_THIRD_PARTY["files"])) + r" arquivos da biblioteca de terceiros, em " + _V417_THIRD_PARTY_ROOT.replace(".", "/") '
+       '+ r", contam-se à parte, no registro próprio); as estações finais da subida são a pedra "', "parte_c_terceiros_pt")
 
 # ---------------- (7) the registers of v417
 alog = rd(AUD["log"])
@@ -574,14 +594,80 @@ SPECS = [
          extras={"biblioteca": T3["library"], "repositorio": T3["repository"], "commit": T3["commit"], "n_arquivos": len(NEW_3P),
                  "n_declaracoes": AUD["novas_de_terceiros"]}),
 ]
+# the integral clause: the anchors (role -> declaration) read in the axiom report of the rite, and the direct production of Z recomputed
+# in the rite. The anchors come from ANCORAS_DA_CLAUSULA_INTEGRAL_v417.json (extrair_ancoras_v417.py); each one must be a declaration of
+# the sealed base's report or a flag of this version, or no candidate is generated.
+AN = js(os.path.join(HERE, "ANCORAS_DA_CLAUSULA_INTEGRAL_v417.json"))
+_decl_ok = set(CORE0["kernel_formalization"]["axiom_report"]) | {n for _, n in FL}
+assert AN["ancoras"] and all(n in _decl_ok for n in AN["ancoras"].values()), sorted(n for n in AN["ancoras"].values() if n not in _decl_ok)
+_cl = lambda n_: 1 + sum(math.comb(n_, k_) * 2 ** k_ for k_ in range(1, min(3, n_) + 1))      # the clauses of up to three literals over n names, and the empty one
+N_Z = sum(sum(math.comb(_cl(n_), t_) for t_ in range(3)) for n_ in (2, 3))                    # the formulas of up to two clauses, n = 2 and n = 3
+SPECS.append(spec("clausula_integral_v417", "TGL_INTEGRAL_CLAUSE_V417", AN["veredito_sufixo"], AN["estatuto"], AN["diz"], AN["limites"], AN["nao_diz"],
+                  [check("z1", "a producao direta de Z, recalculada neste rito, confere", ["producao_de_z_v417", "all_verified"], "verdadeiro"),
+                   check("z2", "o numero de formulas pequenas conferidas", ["producao_de_z_v417", "exhaustive_small", "checked"], "igual", N_Z),
+                   check("z3", "nenhuma falha entre a soma lida e o conjunto", ["producao_de_z_v417", "exhaustive_small", "failures"], "igual", 0)],
+                  decls=sorted(set(AN["ancoras"].values())), extras={"ancoras": AN["ancoras"], "n_ancoras": len(AN["ancoras"])}))
+# the benches: the digest of the measured numbers the page cites (bancadas\BANCADAS_v417.json, by bancadas\montar_bancadas_v417.py: each
+# number read from a result file of the commit, the file checked by its git blob). The register reads the digest by sha256 at every
+# rite and checks every cited number against it; the benches themselves do not run in the rite.
+BAN_P = os.path.join(HERE, "bancadas", "BANCADAS_v417.json")
+BAN_B = rd(BAN_P)
+BAN = json.loads(BAN_B.decode("utf-8"))
+FONTES["bancadas_v417"] = {"arquivo": BAN_P, "bytes": len(BAN_B), "sha256": sha(BAN_B),
+                           "papel": "o resumo das medidas de bancada que a página cita, cada número lido de um arquivo de resultado do commit [COMPUTED: sha256]"}
+_ids = sorted(set(re.findall(r"\{B:([A-Za-z0-9_.]+)(?::\d)?\}", rd(os.path.join(HERE, "o_que_fica_claro_v417", "SECOES_NOVAS_v417_pt.md")).decode("utf-8"))))
+assert _ids and all(i_ in BAN["numeros"] for i_ in _ids), [i_ for i_ in _ids if i_ not in BAN["numeros"]]
+BAN_DIZ = ["[COMPUTED] " + x for x in bullets(TX["secao_das_bancadas"])]
+assert len(BAN_DIZ) >= 3
+SPECS.append(spec("bancadas_v417", "TGL_BENCHES_V417",
+                  "MEASUREMENTS_READ_FROM_THE_COMMITTED_RESULT_FILES_BY_SHA256__NOT_THEOREMS__NOT_RECOMPUTED_IN_THE_RITE__NO_POLYNOMIAL_BOUND_STATED__GATE_UNMOVED",
+                  "[COMPUTED — medidas de bancada, lidas do resumo pelo sha256; não recalculadas no rito]", BAN_DIZ,
+                  ["[COMPUTED] são medidas de uma implementação e de um orçamento: não são cota inferior nem superior para outra máquina",
+                   "[REAL] o que o rito confere é o resumo, pelo sha256, e cada número citado contra ele; as bancadas não rodam no rito"],
+                  ["que alguma medida seja teorema", "que a máquina polinomial que recebe só a fórmula exista, ou que não exista"],
+                  [check("b%02d" % (i_ + 1), "o numero %s do resumo e' o citado" % k_, ["numeros", k_, "valor"], "igual", BAN["numeros"][k_]["valor"], "fonte:bancadas_v417")
+                   for i_, k_ in enumerate(_ids)],
+                  fontes=["bancadas_v417"],
+                  extras={"repositorio": BAN["repositorio"], "commit": BAN["commit"], "n_numeros_citados": len(_ids), "n_arquivos": len(BAN["arquivos"])}))
 NAMES = [s["nome"] for s in SPECS]
 for s in SPECS:
     assert len({c["id"] for c in s["checks"]}) == len(s["checks"]), s["nome"]
     assert not FORBIDDEN.search(s["veredito_prefixo"] + s["veredito_sufixo"]), s["nome"]
 
-CODE = '''def _v417_secao_tex(lang_):
-    """v417 -- the article section, checked by the inherited phrase guard before it is emitted (violation = visible failure)."""
-    t_ = _v412_travessia("artigo:" + lang_, list(_V417_SECAO[lang_]), "tex")
+CODE = '''def _v417_oraculo_negado(s_):
+    """v417 -- True when every mention of an oracle (or of a Turing reader, or of a reader that returns Z) in the unit is a denial
+    (nao ha oraculo, sem oraculo, there is no oracle, without an oracle) or sits inside the name of a kernel term."""
+    import re as _re
+    rx_ = _re.compile(r"or[aá]culo|oracle|leitor\\s+que\\s+(?:devolve|retorna)\\s+Z|reader\\s+that\\s+returns\\s+Z|leitor\\s+de\\s+Turing|Turing\\s+reader", _re.I)
+    neg_ = _re.compile(r"(?:n[aã]o\\s+h[aá]|\\bsem|\\bnenhum|n[aã]o\\s+admite|there\\s+is\\s+no|\\bno|\\bwithout(?:\\s+an?)?|does\\s+not\\s+admit(?:\\s+an?)?)\\s+(?:[A-Za-zÀ-ÿ]+\\s+)?$", _re.I)
+    s_ = str(s_)
+    ms_ = list(rx_.finditer(s_))
+    return bool(ms_) and all(bool(neg_.search(s_[max(0, m_.start() - 40):m_.start()])) or s_[:m_.start()].endswith(("_", "\\\\_\\\\allowbreak{}")) for m_ in ms_)
+
+
+def _v417_travessia(superficie_, objeto_, forma_="dados"):
+    """v417 -- the crossing of the inherited phrase guard, with its rule on the oracle narrowed to what it protects: a unit that only
+    DENIES the oracle, or only names a kernel term, does not owe the two qualifiers of that rule; a unit that affirms an oracle, a
+    Turing reader or a reader that returns Z still owes them. Every other rule is the inherited one, untouched."""
+    import re as _re
+    r_ = _v412_travessia(superficie_, objeto_, forma_)
+    regra_ = "F43_leitor_de_turing_sem_a_E28"
+    rx_ = _re.compile(r"or[aá]culo|oracle|leitor\\s+que\\s+(?:devolve|retorna)\\s+Z|reader\\s+that\\s+returns\\s+Z|leitor\\s+de\\s+Turing|Turing\\s+reader", _re.I)
+    livres_ = set()
+    for u_ in r_["unidades"]:
+        if regra_ in u_["regras"] and _v417_oraculo_negado(u_["texto"]):
+            m_ = rx_.search(u_["texto"])
+            livres_.add((u_["campo"], u_["tipo"], u_["texto"][max(0, m_.start() - 30):m_.end() + 60].replace("\\n", " ")))
+            u_["regras"] = [x_ for x_ in u_["regras"] if x_ != regra_]
+    r_["violacoes"] = [v_ for v_ in r_["violacoes"] if not (v_[2] == regra_ and (v_[0], v_[1], v_[3]) in livres_)]
+    r_["oraculo_negado_n"] = len(livres_)
+    r_["ok"] = bool(r_["unidades"]) and not r_["violacoes"]
+    return r_
+
+
+def _v417_secao_tex(lang_):
+    """v417 -- the article section, checked by the phrase guard before it is emitted (violation = visible failure)."""
+    t_ = _v417_travessia("artigo:" + lang_, list(_V417_SECAO[lang_]), "tex")
     if not t_["ok"]:
         raise ValueError("the inherited phrase guard refuses the v417 article section (%s): %r" % (lang_, t_["violacoes"][:3]))
     return list(_V417_SECAO[lang_])
@@ -611,16 +697,71 @@ def _v417_third_party(core_):
             "does_not_gate_core": True}
 
 
+def _v417_producao_de_z():
+    """v417 -- the direct production of Z, recomputed at every rite. The object is the set of the assignments of zero cost; the sum
+    Z(s) = sum over x of exp(-s * cost(x)) is its reading at the stopping time. Direct production runs through the 2^n assignments: its
+    cost is 2^n times the literals. No polynomial bound is stated. Does not move the gate."""
+    import itertools
+    beta_ = _beta_runtime()
+
+    def custo_(phi_, x_):
+        return sum(1 for c_ in phi_ if not any(x_[v_] == pos_ for v_, pos_ in c_))
+
+    def produz_(phi_, n_, s_):
+        z_, av_, nome_ = 0.0, 0, 0
+        for x_ in itertools.product((False, True), repeat=n_):
+            k_ = custo_(phi_, x_)
+            av_ += sum(len(c_) for c_ in phi_)
+            nome_ += 1 if k_ == 0 else 0
+            z_ += math.exp(-s_ * k_)
+        return z_, av_, nome_
+
+    def parada_(n_, delta_=1.0):
+        return n_ * math.log(2) + math.log((1 - beta_) / beta_) + delta_
+
+    conferidas_, falhas_, av_total_ = 0, 0, 0
+    for n_ in (2, 3):
+        cls_ = [()]
+        for k_ in range(1, 4):
+            for vs_ in itertools.combinations(range(n_), k_):
+                for sg_ in itertools.product((False, True), repeat=k_):
+                    cls_.append(tuple(zip(vs_, sg_)))
+        cls_ = sorted(set(cls_))
+        for tam_ in range(3):
+            for phi_ in itertools.combinations(cls_, tam_):
+                z_, av_, nome_ = produz_(phi_, n_, parada_(n_))
+                conferidas_ += 1
+                av_total_ += av_
+                if (z_ >= 1.0) != (nome_ > 0):      # the sum reads the set: Z >= 1 exactly when the set is inhabited
+                    falhas_ += 1
+    largas_ = []
+    for n_ in (4, 6, 8, 10, 12):
+        phi_ = (tuple((v_, True) for v_ in range(n_)),)
+        z_, av_, nome_ = produz_(phi_, n_, parada_(n_))
+        largas_.append({"n": n_, "literal_evaluations": av_, "model_2n_times_literals": (2 ** n_) * n_, "set_cardinality": nome_,
+                        "z_read": z_, "set_inhabited": nome_ > 0, "stop_decision_SAT": z_ >= 1.0})
+    ok_ = (conferidas_ > 0 and falhas_ == 0 and all(r_["literal_evaluations"] == r_["model_2n_times_literals"] for r_ in largas_)
+           and all(r_["set_inhabited"] == r_["stop_decision_SAT"] for r_ in largas_))
+    return {"object": "SET__the_assignments_of_zero_cost", "reading": "SUM__Z(s)=sum_x_exp(-s*cost(x))__AT_THE_STOPPING_TIME", "all_verified": ok_,
+            "exhaustive_small": {"checked": conferidas_, "failures": falhas_, "total_literal_evaluations": av_total_},
+            "wide_clause_controls": largas_, "cost_model": "literal evaluations = 2^n * total literals; direct production is exponential in n",
+            "polynomial_bound": "NOT_ESTABLISHED_FOR_ARBITRARY_CNF", "does_not_gate_core": True}
+
+
 def _v417_rodar_specs(core_):
     """v417 -- runs the registers by specification (engine of v392), each one first through the inherited phrase guard."""
     try:
         core_["third_party_v417"] = _v417_third_party(core_)
     except Exception as e_:   # noqa: BLE001
         core_["third_party_v417"] = {"all_files_pinned": False, "error": repr(e_)[:300], "does_not_gate_core": True}
+    try:
+        core_["producao_de_z_v417"] = _v417_producao_de_z()
+    except Exception as e_:   # noqa: BLE001
+        core_["producao_de_z_v417"] = {"all_verified": False, "error": repr(e_)[:300], "does_not_gate_core": True}
     gv_ = {}
     for s_ in _V417_SPECS:
         try:
-            t_ = _v412_travessia("registro:" + s_["nome"], {"corpo": {k_: s_.get(k_) for k_ in ("erratas", "limites", "diz", "nao_diz", "leituras_do_operador", "extras")},
+            t_ = _v417_travessia("registro:" + s_["nome"], {"corpo": {k_: s_.get(k_) for k_ in ("erratas", "limites", "diz", "nao_diz", "leituras_do_operador", "extras")},
                                                            "veredito": s_["veredito_prefixo"] + "__" + s_["veredito_sufixo"]})
             gv_[s_["nome"]] = {"n_unidades_examinadas": t_["n_unidades"], "n_violacoes": len(t_["violacoes"])}
         except Exception as e_:   # noqa: BLE001
@@ -704,7 +845,8 @@ for dst, src in ((S0, segs(TREE0, lines0)), (S1, segs(TREE, lines1))):
         dst.setdefault(k, []).append(v)
 ALLOWED = {"_EMBEDDED_KERNEL_FILES", "_LEAN_THEOREM_FLAGS", "prove_external_ladder", "_ESQUELETO_STONES", "UM_VERSION", "_V414_SPECS", "_V416_SPECS",
            "_V416_BASE", "main", "build_pt", "build_en", "_V411_SPECS", "_V415_PNP", "_V415_PNP_MD", "_v415_resumo_tex",
-           "_v415_topo_ao_corpo", "_V414_INPUTS", "selftest_fail_closed", "_v414_cross_check", "_v414_expose_seal", "_unified_main"}
+           "_v415_topo_ao_corpo", "_V414_INPUTS", "selftest_fail_closed", "_v414_cross_check", "_v414_expose_seal", "_unified_main",
+           "_esqueleto_chapter", "_ledger_counts_v389", "_reorder_ABC"}
 changed = sorted(k for k in S0 if [norm(x) for x in S1.get(k, [])] != [norm(x) for x in S0[k]])
 assert set(changed) <= ALLOWED, ("changed outside the declared list", sorted(set(changed) - ALLOWED))
 assert not (set(changed) & set(AUDIT_FUNCS)), ("a function of the audit closure changed", sorted(set(changed) & set(AUDIT_FUNCS)))
@@ -753,7 +895,17 @@ for n in TREE.body:
                   "tamanho_maior_igual": lambda: (len(got) if isinstance(got, dict) else got) >= val}[op]()
             pins.append([s["nome"], c["id"], key, bool(ok)])
 assert all(p[3] for p in pins), [p for p in pins if not p[3]]
-leftover = [(i + 1, ln.strip()[:110]) for i, ln in enumerate(lines1) if len(ln) < 2000 and re.search(r"(?<![\d.])%d(?!\d)" % E0, ln)]
+# the ledger count that the v389 register recounts (the state of v389), by the same cut the program applies, on this kernel
+_lst = [s for s in get("_ESQUELETO_STONES") if isinstance(s, tuple) and len(s) > 2]
+_lver = lambda s: int(str(s[0])[1:]) if str(s[0])[:1] == "v" and str(s[0])[1:].isdigit() else 0
+_lled = {s[2] for s in _lst if _lver(s) <= 389}
+_lterc = get("_V417_THIRD_PARTY_ROOT").replace(".", "/") + "/"
+_lfora = ({k for k in EMB if k.startswith("TGLExt/") and k.endswith(".lean") and not k.startswith(_lterc)}
+          - {s[2] for s in _lst if _lver(s) > 389}) - _lled
+LEDGER389 = [len(_lled), len(_lfora), sum(1 for f in _lfora if f.startswith("TGLExt/O16/"))]
+assert LEDGER389 == get("_V389_LEDGER_NO_GERADOR"), ("the ledger count of the v389 register does not close on this kernel", LEDGER389)
+pins.append(["text_label_errata_v389", "ledger", "ledger_counts_v389(ate=389)", True])
+leftover =[(i + 1, ln.strip()[:110]) for i, ln in enumerate(lines1) if len(ln) < 2000 and re.search(r"(?<![\d.])%d(?!\d)" % E0, ln)]
 
 raw_at = lambda p: p + bisect.bisect_left(CRLF_AT, p)
 rparts, cur = [], 0

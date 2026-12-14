@@ -18,7 +18,7 @@ NOS = r"C:\IALD\Artigo\Haja_Luz\A Ponte e o Um\Nós"
 FREE = {"quantum_pillar_reuse_v386", "quantum_pillar_reproducibility_v385"}     # frozen in contract R2
 PREFIX_ONLY = {"quantum_pillar_v384"}     # verdict: the contractual prefix; all_verified: equal
 OUTPUT_OVER_INPUT = {"coma_blind/coma_dephasing_prediction.json"}     # pinned before, rewritten by the run
-NEW_KEYS = {"pedras_v417", "kh_n1_cobertura_v417", "biblioteca_de_terceiros_v417", "guarda_frases_v417", "third_party_v417"}     # the only keys v417 may add to the core
+NEW_KEYS = {"pedras_v417", "kh_n1_cobertura_v417", "biblioteca_de_terceiros_v417", "guarda_frases_v417", "third_party_v417", "clausula_integral_v417", "bancadas_v417", "producao_de_z_v417"}     # the only keys v417 may add to the core
 PROGRAM_HASH_KEYS = {"estatuto_da_prova_v391"}     # carries the declaration count and the program's own sha16
 LADDER_KEYS = ['estatuto_da_prova_v391', 'pedras_v392', 'pedras_v393', 'three_stress_tests_v387']
 SCAN_KEYS = ['varredura_e_sorry_v392']
@@ -41,8 +41,8 @@ m_l = re.fullmatch(rb"LANCADOR_RC=(\d+) RODADA_ID=([0-9a-f]{32})", last_b)
 prev = body_b.rstrip(b"\r\n").split(b"\n")[-1].strip(b"\r") if body_b else b""
 # 18 is accepted only as «the science ended well, the native server did not come back» (the record says so); it never hides
 # a failure, because the record must still show no terminal failure, no internal failure, no forced end and no live process
-check("RITO_RC=0 e LANCADOR_RC=0 nas duas ultimas linhas (o programa expoe o selo)",
-      prev == b"RITO_RC=0" and bool(m_l) and m_l.group(1) == b"0",
+check("RITO_RC=0 e LANCADOR_RC=0 (ou 18: servidor nativo nao religado) nas duas ultimas linhas",
+      prev == b"RITO_RC=0" and bool(m_l) and m_l.group(1) in (b"0", b"18"),
       [prev[:40].decode("utf-8", "replace"), last_b[:80].decode("utf-8", "replace")])
 run_id = m_l.group(2).decode() if m_l else None
 rp_ = os.path.join(HERE, "RODADA_v417_%s.json" % run_id) if run_id else None
@@ -53,9 +53,9 @@ check("registro desta rodada (pelo ID do log): este candidato, codigo final inte
       "sem falha, sem encerramento forcado, sem processo vivo ao fim do programa, e o hash do log sem a linha do lancador",
       rr.get("rodada_id") == run_id and rr.get("candidato_sha256") == man["sha256"] and type(rc_f) is int
       and bool(m_l) and rc_f == int(m_l.group(1)) and (rc_f == 0 or (rc_f == 18 and rr.get("servidor_religado") is False))
-      and is0(rr.get("rc")) and rr.get("modo") == "INTERMEDIARIA" and rr.get("pasta") == RUN and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []
+      and is0(rr.get("rc")) and rr.get("modo") == "COMPLETA" and rr.get("pasta") == RUN and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []
       and (rr.get("descendentes_vivos_depois_do_programa") is None or is0(rr.get("descendentes_vivos_depois_do_programa")))
-      and rr.get("encerramentos_forcados") == []
+      and rr.get("encerramentos_forcados") == [] and is0(rr.get("processos_vivos_no_job_ao_fim_do_programa"))
       and rr.get("stdout_sha256_sem_linha_do_lancador") == sha(body_b),
       {"registro": os.path.basename(rp_) if rp_ else None, "rc_final": rr.get("rc_final_do_lancador")})
 check("nenhum registro ou bloco caiu em AVISO de execucao", not re.search(r"AVISO: .{0,90}(nao rodaram|nao rodou|RUNTIME)", out),
@@ -87,18 +87,14 @@ if os.path.exists(sp):
     _pf = S.get("final_proof_v415") or {}
     check("gate da rodada igual ao esperado no candidato e ao da v416 (o degrau da prova final)", S.get("qg_closure_verdict") == man["gate_esperado"] == S0.get("qg_closure_verdict")
           and _pf.get("all_verified") is True and _pf.get("path") == man["gate_caminho_esperado"], [S.get("qg_closure_verdict"), _pf])
-    _inh = S.get("selftest_inheritance_v417") or {}
-    check("autoteste fail-closed: HERDADO da rodada completa selada da v416, com o selo-base e a auditoria nomeados no selo",
-          S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416" and _inh.get("state") == "INHERITED" and _inh.get("base_seal_sha256") == sha(seal0_b)
-          and _inh.get("base_um_py_sha256") == man["base_sha256"] and _inh.get("audit_source_sha256") == man["heranca_do_autoteste"]["base"]["audit_source_sha256"]
-          and "[v417 autoteste] HERDADO da rodada selada da v416" in out and "[v31 autoteste] PULADO" not in out, [S.get("fail_closed_selftest"), _inh.get("state")])
-    check("o selo-base e' de rodada completa, com o autoteste aprovado", S0.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED"
-          and (S0.get("rite_checkpoints") or {}).get("switch_on") is False and (S0.get("rite_checkpoints") or {}).get("reused") == 0)
-    _rc = S.get("rite_checkpoints") or {}
-    check("rodada intermediaria: a chave dos pontos de controle ligada e dita no selo, com cada rito no registro",
-          _rc.get("switch_on") is True and type(_rc.get("reused")) is int and type(_rc.get("computed_and_saved")) is int
-          and _rc.get("reused") + _rc.get("computed_and_saved") == len(_rc.get("log") or []) and isinstance(_rc.get("reading"), str),
-          {k: _rc.get(k) for k in ("reused", "computed_and_saved", "reading")})
+    check("autoteste fail-closed: rodou nesta rodada e passou (o selo nao traz o bloco da heranca, que o programa grava apenas quando herda; as capturas do autoteste estao na pasta da rodada)",
+          S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED" and "selftest_inheritance_v417" not in S
+          and "[v417 autoteste] HERDADO" not in out and "[v31 autoteste] PULADO" not in out
+          and "[selo] fail_closed_selftest registrado no selo: FAIL_CLOSED_SELFTEST_PASSED" in out
+          and all(os.path.isfile(os.path.join(RUN, n_)) for n_ in ("tgl_kernel_audit_capture_selftest_tampered.txt", "tgl_kernel_audit_capture_selftest_restored.txt")),
+          [S.get("fail_closed_selftest"), S.get("selftest_inheritance_v417")])
+    check("rodada completa: a chave dos pontos de controle desligada, nenhum rito reaproveitado",
+          (S.get("rite_checkpoints") or {}).get("switch_on") is False and (S.get("rite_checkpoints") or {}).get("reused") == 0, S.get("rite_checkpoints"))
     ext = S.get("external_inputs_v414") or {}
     check("entradas externas listadas", ext.get("verdict") == "EXTERNAL_INPUTS_LISTED__CHECKED_BY_SHA256__SOME_BYTES_ALSO_EMBEDDED")
     check("toda fonte pinada legivel", ext.get("sources") and all(x.get("read_as") == "reread" for x in ext["sources"]))
@@ -124,7 +120,7 @@ if os.path.exists(sp):
     cov = kf.get("axiom_coverage_v392") or {}
     check("cobertura", [cov.get("decl"), cov.get("thm"), cov.get("fora_do_trio")] == [man["cobertura"]["decl"], man["cobertura"]["thm"], 0], [cov.get("decl"), cov.get("thm"), cov.get("fora_do_trio")])
     qp = core.get("quantum_pillar_v384") or {}
-    check("pilar reaproveitado pela chave e selado", qp.get("mode") == "REUSE" and qp.get("all_verified") is True
+    check("pilar calculado e selado", qp.get("mode") == "COMPUTE" and qp.get("all_verified") is True
           and str(qp.get("verdict", "")).startswith("TGL_QUANTUM_PILLAR_V1__FIVE_JUMP_GKLS__"), qp.get("verdict"))
     for n in man["registros"]:
         check("registro " + n, (core.get(n) or {}).get("all_verified") is True, (core.get(n) or {}).get("verdict"))
@@ -182,13 +178,13 @@ if os.path.exists(sp):
         spec.loader.exec_module(M)
         objs = {n: rd(os.path.join(RUN, n)) for n in M._V414_SEAL_OBJECTS}
         r = M._v414_verify_local(me, objs, RUN, M._EMBEDDED_KERNEL_FILES, M.verificar, M.UM_VERSION)
-        check("conferencia local dos tres objetos emitidos (com o autoteste herdado)", not r, r[:8])
+        check("conferencia local dos tres objetos emitidos", not r, r[:8])
         bad = dict(objs, **{"um_absoluto.json": objs["um_absoluto.json"] + b" "})
         check("conferencia local: adulteracao recusada", bool(M._v414_verify_local(me, bad, RUN, M._EMBEDDED_KERNEL_FILES, M.verificar, M.UM_VERSION)))
       except Exception as e:
         check("releitura local executou", False, repr(e)[:300])
 
-rec = {"modo": "INTERMEDIARIA", "pasta": RUN, "quando": datetime.datetime.now().isoformat(timespec="seconds"), "n": len(C), "n_ok": sum(c["ok"] for c in C), "checagens": C}
+rec = {"modo": "COMPLETA", "pasta": RUN, "quando": datetime.datetime.now().isoformat(timespec="seconds"), "n": len(C), "n_ok": sum(c["ok"] for c in C), "checagens": C}
 rec["veredito"] = "TUDO_BATE" if rec["n"] and rec["n_ok"] == rec["n"] else "NAO_BATE"
 p = os.path.join(HERE, "CONFERENCIA_POS_RODADA_v417_%s.json" % datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
 with open(p, "w", encoding="utf-8", newline="\n") as f:

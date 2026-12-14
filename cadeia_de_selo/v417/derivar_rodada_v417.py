@@ -2,15 +2,17 @@
 """derivar_rodada_v417.py -- derives the tools of the run of the v417 from the frozen tools of the v416, by anchored substitution (each
 anchor must occur exactly once), and writes every substitution to RODADA_v417_DIFERENCAS.json.
 
-The v417 is sealed by an INTERMEDIATE run (the author's order of 01/12/2026: this version runs the short run only and is published):
-the candidate run for real, from the One to the seal, with
-  1. the kernel already compiled in the sandbox of this version (lake replays);
-  2. the quantum pillar read from its checkpoint by its key (TGL_RITE_CHECKPOINT=1; the pillar's register says the mode); the rites are
-     computed in the run when the folder holds no checkpoint of theirs, and the seal lists what was reused;
-  3. the fail-closed selftest INHERITED from the sealed complete run of the v416 (TGL_SELFTEST_INHERIT=1 and TGL_BASE_SEAL), under the
-     conditions the program itself checks; when a condition fails the selftest runs.
-The program then exposes the seal and ends with code 0. Two folders: C:\\t\\k417\\curta (the rehearsal run, never installed) and
-C:\\t\\k417\\rodada (the run that seals). Derived here, for each folder: the preparer and the checker; and one launcher for both.
+By the author's order of 13/12/2026 (his bytes in work\\cunhagens_13out) the v417 runs the short run first, to know that everything is
+right, and then the COMPLETE run, the one that seals and goes to custody. Two folders, two kinds of run:
+  * C:\\t\\k417\\curta -- the REHEARSAL (never installed): an INTERMEDIATE run, the candidate run for real, from the One to the seal, with
+    the kernel already compiled in the sandbox of this version (lake replays), the quantum pillar read from its checkpoint by its key
+    (TGL_RITE_CHECKPOINT=1; the rites are computed in the run when the folder holds no checkpoint of theirs) and the fail-closed
+    selftest INHERITED from the sealed complete run of the v416 (TGL_SELFTEST_INHERIT=1 and TGL_BASE_SEAL). Launcher: rodada_v417.py
+    --ensaio (derived from the short launcher of the v416); without --ensaio it refuses.
+  * C:\\t\\k417\\rodada -- the run that SEALS: the COMPLETE run (the kernel from zero, the pillar computed on the GPU, the selftest run,
+    no rite reused). Launcher: rodada_completa_v417.py (derived from the complete launcher of the v416: it stops the native model
+    server the house way and restores it, and refuses without the frozen review and the author's word on the page).
+Derived here, for each folder: the preparer and the checker; and the two launchers.
 usage: python -I -B -X utf8 derivar_rodada_v417.py"""
 import hashlib
 import json
@@ -28,14 +30,25 @@ M16_SHA = sha(rd(M16_P))
 _m16 = json.loads(rd(M16_P))
 assert _m16["pasta"] == r"C:\t\k416\rodada" and _m16.get("pronto") and _m16.get("ao_lado")
 INHERITED = "FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416"
+LAUNCH_ORDER_P = os.path.join(os.path.dirname(os.path.dirname(HERE)), "cunhagens_13out",
+                              "OPERADOR_13dez_eu_vou_dormir_rodar_a_versao_completa_de_forma_desassistida_ate_enviar_o_handoff_verbatim.txt")
+LAUNCH_ORDER_SHA = sha(rd(LAUNCH_ORDER_P))      # read from the file, never typed
 
 
-def derive(src_name, dst_name, subs, head):
+def derive(src_name, dst_name, subs, head, renames=()):
     raw = rd(os.path.join(V416, src_name))
     t = raw.decode("utf-8")
     nl = "\r\n" if "\r\n" in t else "\n"
     t = t.replace(nl, "\n")
     rows = []
+    if renames:                     # the names of the version, all at once (each old name through a placeholder, so no name is renamed twice)
+        assert "\x00" not in t
+        for i, (old, new) in enumerate(renames):
+            rows.append({"porque": "the names of the version", "de": old, "para": new, "vezes": t.count(old)})
+            t = t.replace(old, "\x00%d\x00" % i)
+        for i, (old, new) in enumerate(renames):
+            t = t.replace("\x00%d\x00" % i, new)
+        assert "\x00" not in t
     for sub in subs:
         why, old, new = sub[:3]
         n = sub[3] if len(sub) > 3 else 1
@@ -98,17 +111,22 @@ for variante, pasta, sufixo in (("a rodada que sela", r"C:\t\k417\rodada", ""), 
     ], HEAD % "preparar_rodada_v416.py")
 
     # ---------------------------------------------------------------- the checker
-    derive("conferir_pos_rodada_v416.py", "conferir_pos_rodada%s_v417.py" % suf_arq, [
+    # the run that seals is the COMPLETE one: its checker keeps what the checker of the complete run of the v416 requires (the selftest run,
+    # the pillar computed, no rite reused, the job object and the code 18); the rehearsal is the INTERMEDIATE one
+    completa = not sufixo
+    modo = "COMPLETA" if completa else "INTERMEDIARIA"
+    CHK = [
         ("the name", '"""conferir_pos_rodada_v416.py -- the post-run checker (derived from the v415 checker by gerar_conferidor_v416.py)',
          '"""conferir_pos_rodada%s_v417.py -- the post-run checker of %s (derived from the v416 checker by derivar_rodada_v417.py)' % (suf_arq, variante)),
         ("the folder", 'RUN = r"C:\\t\\k416\\rodada"', 'RUN = r"%s"' % pasta),
         ("the only keys the v417 may add to the core",
          'NEW_KEYS = {"pedras_v416", "kh_n1_cobertura_v416", "guarda_frases_v416"}     # the only keys v416 may add to the core',
-         'NEW_KEYS = {"pedras_v417", "kh_n1_cobertura_v417", "biblioteca_de_terceiros_v417", "guarda_frases_v417", "third_party_v417"}     # the only keys v417 may add to the core'),
+         'NEW_KEYS = {"pedras_v417", "kh_n1_cobertura_v417", "biblioteca_de_terceiros_v417", "guarda_frases_v417", "third_party_v417", "clausula_integral_v417", "bancadas_v417", "producao_de_z_v417"}     # the only keys v417 may add to the core'),
         ("the candidate manifest", 'man = json.loads(rd(os.path.join(HERE, "CANDIDATO_v416.json")))', 'man = json.loads(rd(os.path.join(HERE, "CANDIDATO_v417.json")))'),
         ("the stdout", 'out_b = rd(os.path.join(RUN, "rodada_v416_stdout.txt"))', 'out_b = rd(os.path.join(RUN, "rodada_v417_stdout.txt"))'),
         ("the record of the launcher", 'rp_ = os.path.join(HERE, "RODADA_v416_%s.json" % run_id) if run_id else None',
          'rp_ = os.path.join(HERE, "RODADA%s_v417_%%s.json" %% run_id) if run_id else None' % sufixo),
+        None if completa else
         ("the launcher of the intermediate run does not stop the native server (no code 18) and has no job object",
          'check("RITO_RC=0 e LANCADOR_RC=0 (ou 18: servidor nativo nao religado) nas duas ultimas linhas",\n'
          '      prev == b"RITO_RC=0" and bool(m_l) and m_l.group(1) in (b"0", b"18"),',
@@ -116,7 +134,8 @@ for variante, pasta, sufixo in (("a rodada que sela", r"C:\t\k417\rodada", ""), 
          '      prev == b"RITO_RC=0" and bool(m_l) and m_l.group(1) == b"0",'),
         ("the record says which kind of run it was",
          '      and is0(rr.get("rc")) and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []',
-         '      and is0(rr.get("rc")) and rr.get("modo") == "INTERMEDIARIA" and rr.get("pasta") == RUN and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []'),
+         '      and is0(rr.get("rc")) and rr.get("modo") == "%s" and rr.get("pasta") == RUN and rr.get("falha_terminal") == [] and rr.get("falha_interna") == []' % modo),
+        None if completa else
         ("no job object in this launcher",
          '      and rr.get("encerramentos_forcados") == [] and is0(rr.get("processos_vivos_no_job_ao_fim_do_programa"))',
          '      and rr.get("encerramentos_forcados") == []'),
@@ -130,6 +149,18 @@ for variante, pasta, sufixo in (("a rodada que sela", r"C:\t\k417\rodada", ""), 
          '    check("gate dos quatro degraus igual ao da v416", S.get("qg_closure_verdict_four_degrees") == S0.get("qg_closure_verdict_four_degrees"),'),
         ("the gate", '    check("gate da rodada igual ao esperado no candidato e ao da v415 (o degrau da prova final)", S.get("qg_closure_verdict") == man["gate_esperado"] == S0.get("qg_closure_verdict")\n',
          '    check("gate da rodada igual ao esperado no candidato e ao da v416 (o degrau da prova final)", S.get("qg_closure_verdict") == man["gate_esperado"] == S0.get("qg_closure_verdict")\n'),
+        # 14/12 (after the complete run): the program writes the block selftest_inheritance_v417 into the seal ONLY when the selftest is
+        # inherited (um.py: `if _st == _V417_INHERITED`); in a complete run the block is absent. The first form of this check asked for
+        # state == "NOT_ASKED" in the seal, which no complete run of this program can show. What is read now: the verdict PASSED, the
+        # block absent, the line of the seal in the log, no inheritance and no skip said in the log, and the two captures of the selftest.
+        ("the selftest ran in this run: passed, and the seal carries no inheritance block (the program writes it only when it inherits)",
+         '    check("autoteste fail-closed", S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED")',
+         '    check("autoteste fail-closed: rodou nesta rodada e passou (o selo nao traz o bloco da heranca, que o programa grava apenas quando herda; as capturas do autoteste estao na pasta da rodada)",\n'
+         '          S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED" and "selftest_inheritance_v417" not in S\n'
+         '          and "[v417 autoteste] HERDADO" not in out and "[v31 autoteste] PULADO" not in out\n'
+         '          and "[selo] fail_closed_selftest registrado no selo: FAIL_CLOSED_SELFTEST_PASSED" in out\n'
+         '          and all(os.path.isfile(os.path.join(RUN, n_)) for n_ in ("tgl_kernel_audit_capture_selftest_tampered.txt", "tgl_kernel_audit_capture_selftest_restored.txt")),\n'
+         '          [S.get("fail_closed_selftest"), S.get("selftest_inheritance_v417")])') if completa else
         ("the selftest is inherited from the sealed complete run of the base, and the seal names the base seal",
          '    check("autoteste fail-closed", S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED")',
          '    _inh = S.get("selftest_inheritance_v417") or {}\n'
@@ -139,6 +170,10 @@ for variante, pasta, sufixo in (("a rodada que sela", r"C:\t\k417\rodada", ""), 
          '          and "[v417 autoteste] HERDADO da rodada selada da v416" in out and "[v31 autoteste] PULADO" not in out, [S.get("fail_closed_selftest"), _inh.get("state")])\n'
          '    check("o selo-base e\' de rodada completa, com o autoteste aprovado", S0.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED"\n'
          '          and (S0.get("rite_checkpoints") or {}).get("switch_on") is False and (S0.get("rite_checkpoints") or {}).get("reused") == 0)' % INHERITED),
+        ("the complete run: the switch of the checkpoints off, nothing reused",
+         '    check("rodada completa, nenhum rito reaproveitado", (S.get("rite_checkpoints") or {}).get("reused") == 0)',
+         '    check("rodada completa: a chave dos pontos de controle desligada, nenhum rito reaproveitado",\n'
+         '          (S.get("rite_checkpoints") or {}).get("switch_on") is False and (S.get("rite_checkpoints") or {}).get("reused") == 0, S.get("rite_checkpoints"))') if completa else
         ("the switch of the checkpoints is on (the pillar is read by its key) and the seal says what was reused",
          '    check("rodada completa, nenhum rito reaproveitado", (S.get("rite_checkpoints") or {}).get("reused") == 0)',
          '    _rc = S.get("rite_checkpoints") or {}\n'
@@ -147,6 +182,7 @@ for variante, pasta, sufixo in (("a rodada que sela", r"C:\t\k417\rodada", ""), 
          '          and _rc.get("reused") + _rc.get("computed_and_saved") == len(_rc.get("log") or []) and isinstance(_rc.get("reading"), str),\n'
          '          {k: _rc.get(k) for k in ("reused", "computed_and_saved", "reading")})'),
         ("the data manifest of this folder", '"MANIFESTO_DADO_DA_RODADA_v416.json"', '"MANIFESTO_DADO_DA_RODADA%s_v417.json"' % sufixo, 2),
+        None if completa else
         ("the pillar is reused by its key", '    check("pilar calculado e selado", qp.get("mode") == "COMPUTE" and qp.get("all_verified") is True',
          '    check("pilar reaproveitado pela chave e selado", qp.get("mode") == "REUSE" and qp.get("all_verified") is True'),
         ("the files the inherited scan reads grow with the house modules and the third-party files",
@@ -163,13 +199,15 @@ for variante, pasta, sufixo in (("a rodada que sela", r"C:\t\k417\rodada", ""), 
          '          _tp.get("all_files_pinned") is True and _tp.get("n_files_in_the_kernel") == man["n_terceiros"] and _tp.get("n_declarations") == man["novas_de_terceiros"]\n'
          '          and _tp.get("n_outside_the_trio") == 0 and _tp.get("n_flags_on_third_party") == 0 and _tp.get("commit") == man["biblioteca"]["commit"], _tp)\n'
          '    MOVED_OK = {"arquivo_unico_v414"}\n'),
+        None if completa else
         ("the local re-reading accepts the three objects (the inherited state is one of the accepted ones)",
          '        check("conferencia local dos tres objetos emitidos", not r, r[:8])',
          '        check("conferencia local dos tres objetos emitidos (com o autoteste herdado)", not r, r[:8])'),
         ("its own receipt, marked", 'rec = {"quando": datetime.datetime.now().isoformat(timespec="seconds"), "n": len(C)',
-         'rec = {"modo": "INTERMEDIARIA%s", "pasta": RUN, "quando": datetime.datetime.now().isoformat(timespec="seconds"), "n": len(C)' % sufixo),
+         'rec = {"modo": "%s%s", "pasta": RUN, "quando": datetime.datetime.now().isoformat(timespec="seconds"), "n": len(C)' % (modo, sufixo)),
         ("its own receipt name", 'p = os.path.join(HERE, "CONFERENCIA_POS_RODADA_v416_%s.json"', 'p = os.path.join(HERE, "CONFERENCIA_POS_RODADA%s_v417_%%s.json"' % sufixo),
-    ], HEAD % "conferir_pos_rodada_v416.py")
+    ]
+    derive("conferir_pos_rodada_v416.py", "conferir_pos_rodada%s_v417.py" % suf_arq, [x for x in CHK if x is not None], HEAD % "conferir_pos_rodada_v416.py")
 
 # ---------------------------------------------------------------- the launcher (one, for both folders)
 derive("rodada_curta_v416.py", "rodada_v417.py", [
@@ -177,7 +215,8 @@ derive("rodada_curta_v416.py", "rodada_v417.py", [
      '"""rodada_curta_v416.py -- the launcher of the SHORT run of the v416 candidate (operator\'s order of 26/11/2026: after a refused run,\n'
      'fix and run the short version first; the complete run only after the short one passes).\n',
      '"""rodada_v417.py -- the launcher of the INTERMEDIATE run of the v417 candidate (derived from the short launcher of the v416 by\n'
-     'derivar_rodada_v417.py). By the author\'s order of 01/12/2026 the v417 runs the short run only and is published: this run seals.\n'),
+     'derivar_rodada_v417.py). By the author\'s order of 13/12/2026 the v417 is sealed by the complete run (rodada_completa_v417.py), after\n'
+     'this short one says that everything is right: this launcher runs only the rehearsal (--ensaio) and refuses without it.\n'),
     ("what the run reuses and what the program does",
      'The short run is the candidate run for real, from the One to the seal, in C:\\\\t\\\\k416\\\\curta, with three reuses: the kernel compiled\n'
      'by a complete run (the donor), the heavy rites and the quantum pillar read from checkpoints (TGL_RITE_CHECKPOINT=1), and the\n'
@@ -209,7 +248,10 @@ derive("rodada_curta_v416.py", "rodada_v417.py", [
     ("the rehearsal flag", '    ap.add_argument("--so-preparar", action="store_true", help="prepare the folder and check the kernel replay; do not run")',
      '    ap.add_argument("--so-preparar", action="store_true", help="prepare the folder and check the kernel replay; do not run")\n'
      '    ap.add_argument("--ensaio", action="store_true", help="the rehearsal folder C:\\\\t\\\\k417\\\\curta (never installed)")'),
-    ("the candidate manifest", '    can = json.loads(open(os.path.join(HERE, "CANDIDATO_v416.json"), "rb").read())',
+    ("the candidate manifest; the run that seals is the complete one, with its own launcher",
+     '    can = json.loads(open(os.path.join(HERE, "CANDIDATO_v416.json"), "rb").read())',
+     '    if not ENSAIO:\n'
+     '        refuse(20, "the v417 is sealed by the complete run (rodada_completa_v417.py): this launcher runs only the rehearsal (--ensaio)")\n'
      '    can = json.loads(open(os.path.join(HERE, "CANDIDATO_v417.json"), "rb").read())'),
     ("the message", '        refuse(23, "the candidate on disk is not the one of CANDIDATO_v416.json")',
      '        refuse(23, "the candidate on disk is not the one of CANDIDATO_v417.json")\n'
@@ -256,6 +298,40 @@ derive("rodada_curta_v416.py", "rodada_v417.py", [
      '    say("conferidor da rodada")\n'
      '    r = subprocess.run([sys.executable, "-B", "-X", "utf8", os.path.join(HERE, "conferir_pos_rodada_ensaio_v417.py" if ENSAIO else "conferir_pos_rodada_v417.py")], cwd=HERE,'),
 ], HEAD % "rodada_curta_v416.py")
+
+# ---------------------------------------------------------------- the launcher of the complete run (the one that seals)
+derive("rodada_v416.py", "rodada_completa_v417.py", [
+    ("the name and where it comes from",
+     '"""rodada_v417.py -- the single complete run of v417 (derived from the v416 launcher by gerar_lancador_v417.py).',
+     '"""rodada_completa_v417.py -- the single complete run of v417, the run that seals (derived from the complete launcher of the v416 by\n'
+     'derivar_rodada_v417.py; the differences are in RODADA_v417_DIFERENCAS.json).'),
+    ("the usage line", 'usage: python -X utf8 rodada_v417.py --revisao REVISAO_APROVADA_v417.json',
+     'usage: python -X utf8 rodada_completa_v417.py --revisao REVISAO_APROVADA_v417.json'),
+    ("its own name in the launch chain",
+     'CHAIN = ["CANDIDATO_v417.json", "MANIFESTO_DADO_DA_RODADA_v417.json", "rodada_v417.py", "conferir_pos_rodada_v417.py"]',
+     'CHAIN = ["CANDIDATO_v417.json", "MANIFESTO_DADO_DA_RODADA_v417.json", "rodada_completa_v417.py", "conferir_pos_rodada_v417.py"]'),
+    ("its own name in the launch chain (the hash read at the launch)",
+     '           "rodada_v417.py": sha(os.path.join(HERE, "rodada_v417.py")),',
+     '           "rodada_completa_v417.py": sha(os.path.join(HERE, "rodada_completa_v417.py")),'),
+    ("the record says which kind of run it was, where, and which form the author's word had",
+     '    rec = {"rodada_id": run_id, "inicio": datetime.datetime.now().isoformat(timespec="seconds"), "candidato_sha256": s,',
+     '    rec = {"modo": "COMPLETA", "pasta": RUN, "palavra_do_autor": "FORMA_FIXA_1_CONCORDO" if fixed_form else "ORDEM_DE_13_12_2026_RODAR_A_COMPLETA_DESASSISTIDA",\n'
+     '           "rodada_id": run_id, "inicio": datetime.datetime.now().isoformat(timespec="seconds"), "candidato_sha256": s,'),
+    ("the author's order of 13/12/2026 to run the complete version unattended up to the handoff: his own bytes, pinned by the hash read from the file",
+     'MANAGER_VERDICT = "VEREDITO: CERTO_PELA_GERENCIA_POR_ORDEM_DO_AUTOR"',
+     'MANAGER_VERDICT = "VEREDITO: CERTO_PELA_GERENCIA_POR_ORDEM_DO_AUTOR"\n'
+     'AUTHOR_LAUNCH_ORDER_SHA256 = "%s"   # the author\'s order of 13/12/2026 (his own bytes): run the complete version unattended up to the handoff' % LAUNCH_ORDER_SHA),
+    ("the author's word: the fixed form, or his order of 13/12/2026 to run the complete version (given when he could not be asked the fixed form)",
+     '    if not (fixed_form and receipt.get("pergunta") == 1 and receipt.get("decisao") == "CONCORDA" and receipt.get("candidato_sha256") == s\n',
+     '    launch_order = hashlib.sha256(fala).hexdigest() == AUTHOR_LAUNCH_ORDER_SHA256\n'
+     '    word_ok = ((fixed_form and receipt.get("pergunta") == 1 and receipt.get("decisao") == "CONCORDA")\n'
+     '               or (launch_order and receipt.get("pergunta") is None and receipt.get("decisao") == "ORDEM_DE_RODAR_A_COMPLETA_DESASSISTIDA"))\n'
+     '    if not (word_ok and receipt.get("candidato_sha256") == s\n'),
+    ("the message of that refusal",
+     '        refuse(6, "the author\'s answer to question 1 is not «1: concordo» (with or without the space after «1:»), or its receipt is not pinned to this candidate and this page")',
+     '        refuse(6, "the author\'s word is neither «1: concordo» (with or without the space after «1:») nor his order of 13/12/2026 to run the complete "\n'
+     '                  "version (his own bytes), or its receipt is not pinned to this candidate and this page")'),
+], HEAD % "rodada_v416.py", renames=(("v416", "v417"), ("v415", "v416"), ("k416", "k417")))
 
 out = (json.dumps(DIFF, ensure_ascii=False, indent=1) + "\n").encode("utf-8")
 p = os.path.join(HERE, "RODADA_v417_DIFERENCAS.json")

@@ -44,8 +44,9 @@ NOVO = (
     "L.append('- **AS PEDRAS DA v417** `%s`: %s módulos novos da casa no kernel (%s) e %s arquivos de uma biblioteca pública de terceiros, citada e auditada: a igualdade "
     "clássica das duas classes equivale à fronteira, com o teorema de Cook–Levin tomado dessa biblioteca; a fronteira equivale à existência de um leitor de unidade fixa; uma "
     "máquina padrão total, por enumeração; o eco e o zero modular na fita; o veredito lido num dígito na escala de β; o retorno de Jones em números inteiros; e as medidas do "
-    "custo das realizações construídas, que são exponenciais; %s bandeiras novas, escada %s; os registros por especificação, lidos do core: %s. A fronteira segue sem termo. "
-    "Validade no kernel não é creditação; o gate não se move.' % (str(_c417.get('sha256') or 'AUSENTE')[:16], len(_n417) or 'AUSENTE', "
+    "custo das realizações construídas, que são exponenciais; o bit do sentido, a máquina que lê o próprio código, a busca que lê os códigos e o não como relógio; a oração "
+    "de Tomita onde há traço; %s bandeiras novas, escada %s; os registros por especificação, lidos do core: %s. A fronteira segue sem termo. "
+    "Validade no kernel não é creditação; o gate é o da v416, sem mudança de regra.' % (str(_c417.get('sha256') or 'AUSENTE')[:16], len(_n417) or 'AUSENTE', "
     "', '.join('`%s` (%s)' % (m, kh(m)) for m in _n417) or 'AUSENTE', _t417 or 'AUSENTE', _b417, _s417, _r417))   # v417\n")
 novo_src = src[:i] + NOVO + src[i:]
 compile(novo_src, "arvore_da_prova.py", "exec")

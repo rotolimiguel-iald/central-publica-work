@@ -15,13 +15,11 @@ Fail-closed (para na primeira falha, ANTES de qualquer escrita no Nos):
   * recusa -O; nenhum processo um.py nem trabalhador do pilar rodando;
   * a conferencia pos-rodada: a mais nova CONFERENCIA_POS_RODADA_v417_*.json diz TUDO_BATE, todas as checagens ok, e a sua primeira checagem traz
     a mesma linha LANCADOR_RC=.. RODADA_ID=.. que fecha o stdout desta rodada; foi gravada depois do selo e do stdout da rodada;
-  * o registro do lancador: RODADA_v417_<id>.json e' deste candidato, da rodada intermediaria (nunca do ensaio), codigo 0, sem falha, e pina o
+  * o registro do lancador: RODADA_v417_<id>.json e' deste candidato, codigo 0 (ou 18 com o servidor nativo nao religado), sem falha, e pina o
     stdout sem a linha do lancador e o selo-base da v416 que esta' no Nos;
   * o selo da rodada diz um_version v417, pina o um.py do CANDIDATO_v417.json (sha256 e bytes), pina o MESMO conjunto de arquivos do selo da v416,
     cada pino bate com o disco da rodada (recalculado aqui), o hash formal e' o previsto, o gate dos quatro degraus e' o da v416, o gate da
-    rodada e' o esperado no CANDIDATO (o degrau da prova final, com o seu registro verificado) e a rodada foi a INTERMEDIARIA que a v417 pede: a chave
-    dos pontos de controle ligada, NENHUM rito reaproveitado, o pilar reaproveitado pela chave e verificado, e o autoteste HERDADO da rodada completa
-    selada da v416, com o selo-base que esta' no Nos nomeado no selo;
+    rodada e' o esperado no CANDIDATO (o degrau da prova final, com o seu registro verificado) e a rodada foi completa;
   * o Nos ainda guarda a v416 selada: selo v416, um.py com o pino do selo == CANDIDATO.base_sha256, todo arquivo pinado pelo selo da v416 com o
     sha do selo, e o kernel do Nos == o manifesto pinado pelo selo da v416, arquivo por arquivo;
   * o kernel da rodada == o manifesto novo, arquivo por arquivo (entradas == CANDIDATO.entradas_do_hash); os modulos NOVOS nao estao no Nos;
@@ -78,14 +76,14 @@ cut = out_b.rstrip(b"\r\n").rfind(b"\n") + 1
 body_b, last_b = out_b[:cut], out_b[cut:].strip(b"\r\n")
 m_l = re.fullmatch(rb"LANCADOR_RC=(\d+) RODADA_ID=([0-9a-f]{32})", last_b)
 prev = body_b.rstrip(b"\r\n").split(b"\n")[-1].strip(b"\r") if body_b else b""
-assert m_l and prev == b"RITO_RC=0" and m_l.group(1) == b"0", ("o stdout da rodada nao fecha com RITO_RC=0 e LANCADOR_RC=0", prev[:40], last_b[:80])
+assert m_l and prev == b"RITO_RC=0" and m_l.group(1) in (b"0", b"18"), ("o stdout da rodada nao fecha com RITO_RC=0 e LANCADOR_RC=0/18", prev[:40], last_b[:80])
 RUN_ID = m_l.group(2).decode()
 RR_P = os.path.join(E2, "RODADA_%s_%s.json" % (V, RUN_ID)); RR = jl(RR_P)
 rc_f = RR.get("rc_final_do_lancador")
 assert RR.get("rodada_id") == RUN_ID and RR.get("candidato_sha256") == CM["sha256"] and type(rc_f) is int and rc_f == int(m_l.group(1)) \
-    and rc_f == 0 and is0(RR.get("rc")) and RR.get("falha_terminal") == [] and RR.get("modo") == "INTERMEDIARIA" \
-    and (ENSAIO or (RR.get("ensaio") is False and os.path.normcase(str(RR.get("pasta"))) == os.path.normcase(RUN_REAL))) \
-    and RR.get("falha_interna") == [] and RR.get("encerramentos_forcados") == [] \
+    and (rc_f == 0 or (rc_f == 18 and RR.get("servidor_religado") is False)) and is0(RR.get("rc")) and RR.get("falha_terminal") == [] \
+    and RR.get("modo") == "COMPLETA" and (ENSAIO or os.path.normcase(str(RR.get("pasta"))) == os.path.normcase(RUN_REAL)) \
+    and RR.get("falha_interna") == [] and RR.get("encerramentos_forcados") == [] and is0(RR.get("processos_vivos_no_job_ao_fim_do_programa")) \
     and RR.get("stdout_sha256_sem_linha_do_lancador") == h256(body_b), ("o registro do lancador nao e' o desta rodada limpa", os.path.basename(RR_P))
 # --- a conferencia pos-rodada: a mais nova, TUDO_BATE, ligada a esta rodada
 _cf = sorted(glob.glob(os.path.join(E2, "CONFERENCIA_POS_RODADA_%s_*.json" % V)))
@@ -108,22 +106,17 @@ _div = [n for n, h in sorted(S["sha256"].items()) if not os.path.isfile(os.path.
 assert not _div, ("o selo da rodada nao pina o disco da rodada", _div)
 assert S.get("formal_source_hash") == CM["hash_formal_previsto"], ("hash formal diferente do previsto", S.get("formal_source_hash"))
 _rcp = S.get("rite_checkpoints") or {}
-assert _rcp.get("switch_on") is True and _rcp.get("reused") == 0 and type(_rcp.get("computed_and_saved")) is int and _rcp["computed_and_saved"] == len(_rcp.get("log") or []) > 0, \
-    ("a rodada intermediaria reaproveitou algum rito, ou nao registrou os ritos calculados -- nao instalo", {k_: _rcp.get(k_) for k_ in ("switch_on", "reused", "computed_and_saved")})
-_inh = S.get("selftest_inheritance_v417") or {}
-assert S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416" and _inh.get("state") == "INHERITED" and _inh.get("base_um_py_sha256") == CM["base_sha256"] \
-    and _inh.get("audit_source_sha256") == CM["heranca_do_autoteste"]["base"]["audit_source_sha256"], \
-    ("o autoteste nao e' o herdado da rodada completa selada da base, com a auditoria do candidato -- nao instalo", S.get("fail_closed_selftest"), _inh.get("state"))
+assert _rcp.get("reused") == 0 and _rcp.get("switch_on") is False, ("a rodada nao foi completa (rito reaproveitado)", _rcp)
+assert S.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED", "o autoteste fail-closed nao passou"
+_inh = S.get("selftest_inheritance_v417")     # 14/12: the program writes this block only when the selftest is inherited; a complete run has none
+assert _inh is None, ("o selo traz o bloco da heranca do autoteste: a rodada nao e a completa -- nao instalo", _inh)
 _qp = (jl(os.path.join(RUN, "um_absoluto.json")).get("core") or {}).get("quantum_pillar_v384") or {}
-assert _qp.get("mode") == "REUSE" and _qp.get("all_verified") is True, ("o pilar nao e' o reaproveitado pela chave e verificado -- nao instalo", _qp.get("mode"))
+assert _qp.get("mode") == "COMPUTE" and _qp.get("all_verified") is True, ("o pilar nao foi calculado e verificado nesta rodada -- nao instalo", _qp.get("mode"))
 # --- trava de origem: o Nos ainda e' a v416 selada
 um = os.path.join(NOS, "um.py"); raw0 = rb(um)
 SP_NOS = os.path.join(NOS, "um_absoluto_selo.json"); seal0_b = rb(SP_NOS); selo0 = json.loads(seal0_b)
 assert selo0.get("um_version") == VB and selo0["sha256"]["um.py"] == h256(raw0) == CM["base_sha256"], ("o Nos nao guarda a %s selada do CANDIDATO" % VB, h16(raw0))
 assert isinstance(RR.get("selo_v416_sha256"), str) and h256(seal0_b) == RR["selo_v416_sha256"], "o selo do Nos nao e' o selo-base pinado no lancamento"
-assert _inh.get("base_seal_sha256") == h256(seal0_b) and selo0.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED" \
-    and (selo0.get("rite_checkpoints") or {}).get("switch_on") is False and (selo0.get("rite_checkpoints") or {}).get("reused") == 0, \
-    "o selo-base nomeado no selo da rodada nao e' o do Nos, ou o selo do Nos nao e' de rodada completa com o autoteste aprovado -- nao instalo"
 assert set(S["sha256"]) == set(selo0["sha256"]), ("o selo da rodada nao pina o mesmo conjunto da %s" % VB, sorted(set(S["sha256"]) ^ set(selo0["sha256"])))
 assert S.get("qg_closure_verdict_four_degrees") == selo0.get("qg_closure_verdict_four_degrees") == CM["gate_quatro_degraus"] and S.get("qg_closure_verdict") == selo0.get("qg_closure_verdict"), "O GATE OU OS QUATRO DEGRAUS MUDARAM EM RELACAO A BASE -- nao instalo"
 _pf = S.get("final_proof_v415") or {}
@@ -245,9 +238,9 @@ rec["kernel"] = {"modulos_novos_v417": {"fonte": "manifesto selado da rodada men
                  "fora_do_manifesto_novo_intocados": K_FORA}
 rec["selo_v416_pina"] = {"n_arquivos": len(selo0["sha256"]), "arquivos": sorted(selo0["sha256"])}
 rec["acompanhantes"] = ACOMP
-rec["rodada_intermediaria"] = {"rite_checkpoints": {k_: _rcp.get(k_) for k_ in ("switch_on", "reused", "computed_and_saved", "reading")},
-                               "pilar": {"mode": _qp.get("mode"), "all_verified": _qp.get("all_verified")},
-                               "autoteste": S.get("fail_closed_selftest"), "heranca": _inh}
+rec["rodada_completa"] = {"rite_checkpoints": {k_: _rcp.get(k_) for k_ in ("switch_on", "reused", "computed_and_saved", "reading")},
+                          "pilar": {"mode": _qp.get("mode"), "all_verified": _qp.get("all_verified")},
+                          "autoteste": S.get("fail_closed_selftest"), "heranca": _inh}
 REC_P = os.path.join(REG, "APLICADO_AO_CANONICO_%s.json" % ts)
 
 

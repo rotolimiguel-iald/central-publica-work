@@ -1,0 +1,877 @@
+<!-- LEITURA · gerado por tools/custodia_g1/leitura_ia.py; não editar · selo v416 -->
+# `TGL_ATLAS.md` — part 19 of 31 · parte 19 de 31
+
+The Atlas of TGL (the dated memory) · o Atlas
+
+- source · fonte: [`Um (absoluto) — Grande Atrator/memoria/TGL_ATLAS.md`](https://raw.githubusercontent.com/rotolimiguel-iald/the_boundary/main/Um%20%28absoluto%29%20%E2%80%94%20Grande%20Atrator/memoria/TGL_ATLAS.md) — 2444853 bytes, sha256 `4ed8dd14a8ab4eab1f4722ab1a35efa3902aa4606a2226d248669ff745642d3e`
+- this part · esta parte: bytes [1431928, 1511899) of the source · da fonte
+- previous · anterior: https://raw.githubusercontent.com/rotolimiguel-iald/the_boundary/main/LEITURA/textos/atlas/parte_18.md · next · seguinte: https://raw.githubusercontent.com/rotolimiguel-iald/the_boundary/main/LEITURA/textos/atlas/parte_20.md · the guide · o guia: https://raw.githubusercontent.com/rotolimiguel-iald/the_boundary/main/LEITURA/LEIA_PRIMEIRO.md
+- the concatenation of the content of all parts, after the marker line below, is the source byte for byte · a concatenação do conteúdo é a fonte
+
+---8<--- conteúdo verbatim da fonte a partir da linha seguinte ---8<---
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v337 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v338) · *append 09/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v338 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v339) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v339 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v340) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v340 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v341) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v341 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v342) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v342 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v343) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v343 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v344) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v344 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v345) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v345 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v346) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v346 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v347) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **PE bayesiana com termo de eco — V1 inconclusiva, autópsia, emenda V2 (bilby + dynesty)** → II.★★ (v347) · {ML v347; um.py; cache/gw}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v347 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v348) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **PE bayesiana com termo de eco — V1 inconclusiva, autópsia, emenda V2 (bilby + dynesty)** → II.★★ (v347) · {ML v347; um.py; cache/gw}
+- **Busca de ecos de longo atraso (0,1–2 s), protocolo de 2025 — sem poder para √β** → II.★★ (v348) · {ML v348; um.py; cache/gw}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v348 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v349) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **PE bayesiana com termo de eco — V1 inconclusiva, autópsia, emenda V2 (bilby + dynesty)** → II.★★ (v347) · {ML v347; um.py; cache/gw}
+- **Busca de ecos de longo atraso (0,1–2 s), protocolo de 2025 — sem poder para √β** → II.★★ (v348) · {ML v348; um.py; cache/gw}
+- **D1 via CAMB do canônico de maio — V1 com bug de distância (autópsia), emenda V2: ΛCDM vs TGL, β livre** → II.★★ (v349) · {ML v349; um.py; cache/d1_camb}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v349 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v350) · *append 10/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **PE bayesiana com termo de eco — V1 inconclusiva, autópsia, emenda V2 (bilby + dynesty)** → II.★★ (v347) · {ML v347; um.py; cache/gw}
+- **Busca de ecos de longo atraso (0,1–2 s), protocolo de 2025 — sem poder para √β** → II.★★ (v348) · {ML v348; um.py; cache/gw}
+- **D1 via CAMB do canônico de maio — V1 com bug de distância (autópsia), emenda V2: ΛCDM vs TGL, β livre** → II.★★ (v349) · {ML v349; um.py; cache/d1_camb}
+- **Reprodução de H2 (E_res/E_total → α²) com pycbc e dados reais — identidade do nível de ruído retirada** → II.★★ (v350) · {ML v350; um.py; cache/gw}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v350 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v351) · *append 13/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **PE bayesiana com termo de eco — V1 inconclusiva, autópsia, emenda V2 (bilby + dynesty)** → II.★★ (v347) · {ML v347; um.py; cache/gw}
+- **Busca de ecos de longo atraso (0,1–2 s), protocolo de 2025 — sem poder para √β** → II.★★ (v348) · {ML v348; um.py; cache/gw}
+- **D1 via CAMB do canônico de maio — V1 com bug de distância (autópsia), emenda V2: ΛCDM vs TGL, β livre** → II.★★ (v349) · {ML v349; um.py; cache/d1_camb}
+- **Reprodução de H2 (E_res/E_total → α²) com pycbc e dados reais — identidade do nível de ruído retirada** → II.★★ (v350) · {ML v350; um.py; cache/gw}
+- **A oitava cláusula: J M J = M′ na torre produto (integração do ChatGPT, byte a byte)** → II.★★ (v351) · {ML v351; um.py; HANDOFF_UM_FINAL}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v351 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v352) · *append 14/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}
+- **Eco acoplado à onda — amplitude √β é teorema; atraso [INPUT] (rito GW_ECHO_COUPLED_V1)** → II.★★ (v341) · {ML v341; um.py}
+- **Eco acoplado — nulo de descasamento; o «5σ» do template fixo era descasamento (v342)** → II.★★, XIII (v342) · {ML v342; um.py}
+- **O salto é a atestação, não o colapso (correspondência colapso ↔ eco) [ONTO]** → II.★★ (v343) · {ML v343; selo}
+- **Teste da fronteira remanescente — lei KMS do atraso (GW_ECHO_KMS_V1)** → II.★★ (v343) · {ML v343; um.py}
+- **Protocolo decisivo do eco — primário ancorado (ECHO_ANCHORED_V1) [AWAITING_INSTRUMENT]** → II.★★ (v343) · {ML v343; um.py}
+- **Teste decisivo do eco EXECUTADO — resultado por hash (gwfast/IMRPhenomD)** → II.★★ (v344) · {ML v344; um.py; cache/gw}
+- **Teste COMPLETO do eco — WSL + lalsuite, duas famílias (nulo de família)** → II.★★ (v345) · {ML v345; um.py; cache/gw}
+- **Ringdown contra a RG e a lei de dephasing — V1 recusada, autópsia, emenda V2; ramo τ★ = GM/c³ medido** → II.★★ (v346) · {ML v346; um.py; cache/gw}
+- **PE bayesiana com termo de eco — V1 inconclusiva, autópsia, emenda V2 (bilby + dynesty)** → II.★★ (v347) · {ML v347; um.py; cache/gw}
+- **Busca de ecos de longo atraso (0,1–2 s), protocolo de 2025 — sem poder para √β** → II.★★ (v348) · {ML v348; um.py; cache/gw}
+- **D1 via CAMB do canônico de maio — V1 com bug de distância (autópsia), emenda V2: ΛCDM vs TGL, β livre** → II.★★ (v349) · {ML v349; um.py; cache/d1_camb}
+- **Reprodução de H2 (E_res/E_total → α²) com pycbc e dados reais — identidade do nível de ruído retirada** → II.★★ (v350) · {ML v350; um.py; cache/gw}
+- **A oitava cláusula: J M J = M′ na torre produto (integração do ChatGPT, byte a byte)** → II.★★ (v351) · {ML v351; um.py; HANDOFF_UM_FINAL}
+- **Probabilidade conjunta de coincidência + função booleana de entrada e saída (JOINT_COINCIDENCE_V1)** → II.★★ (v352) · {ML v352; um.py; results.json do Artigo A}
+- **Índice vivo do arco** → `memory\TGL_INDICE_VIVO.md`
+<!-- atlas_indice v352 -->
+
+### IX.★ — remissivo do arco do TÚNEL (v311→v353) · *append 14/09/2026*
+
+- **Túnel (protocolo)** → II.★★ · {Chatgpt\TUNEL}
+- **Contorno com poder de fechar** → II.★★, IV · {ML v314}
+- **Esperança de Takesaki (habitantes)** → II.★★, III.D (v316, v317) · {ENTREGAS 006, 007}
+- **Levantamento (Lema 3) dispara** → II.★★, III.D (v329) · {ML v329}
+- **Horizonte modular** → II.★★, III.D (v329) · {ML v329}
+- **Jacobson em carta** → II.★★, III.D (v317) · {ML v317}
+- **Cociclo global de Connes** → II.★★, III.D (v322) · {ML v322}
+- **Tomita relativo / densidade centralizante** → II.★★, III.D (v323, v324) · {ML v323, v324}
+- **Quarta ordem (negativo do relógio)** → II.★★, III.D (v326, v327) · {ENTREGAS 037, 040}
+- **Checkpoint dos ritos (`TGL_RITE_CHECKPOINT`)** → II.★★, VII · {ML v321}
+- **Regra 3 de transposição** → II.★★ (v324), VII · {ML v324}
+- **Prova ≠ juízo** → II.★★, VII · {CLAUDE.md global}
+- **Árvore da prova** → II.★★ · {Nós\A_PROVA_DA_QG_TGL_arvore.md}
+- **Horizontes de troca / permutações** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Dicotomia do relógio (parede de H3)** → II.★★, III.D (v330) · {ENTREGA 045}
+- **Esperança aperiódica (Lema 3 em toda torre)** → II.★★, III.D (v331) · {ENTREGA 046}
+- **Esperança CP / normal** → II.★★, III.D (v331) · {ENTREGA 047}
+- **Subespaço padrão contínuo** → II.★★, III.D (v331) · {ENTREGAS 049, 050}
+- **Polarizador / custo modular** → II.★★, III.D (v331) · {ENTREGAS 052–054}
+- **Grupo dos horizontes** → II.★★, III.D (v331) · {gerência}
+- **A RAIZ DA ÁRVORE DA PROVA** → II.★★, III.D (v331) · {TheRootOfTheProofTree.lean}
+- **Seletor relativo (leitura injetiva do cociclo)** → II.★★, III.D (v332) · {ENTREGA 055}
+- **Métricas da torre (Fisher 1/96)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Limites da reconstrução (Gram nulo; Dirac; gauge)** → II.★★, III.D (v332) · {ENTREGA 056}
+- **Colapso — definição tipada** → II.★★, III.D (v333) · {ENTREGA 057; um.py TGLCollapseDefinition}
+- **Colapso — instâncias (qubit, torre)** → II.★★ (v333) · {ENTREGA 057}
+- **Colapso — custo [INPUT] e reflexo [OPEN]** → II.★★ (v333) · {ENTREGA 057}
+- **A aliança é global e uma só (H3 respondida)** → II.★★, III.D (v334) · {TheScreenIsFounded}
+- **A tela é fundada pela igualdade-operador** → II.★★ (v334) · {TheScreenIsFounded}
+- **A palavra fixa a estaca; o côvado é o axioma (ponte respondida)** → II.★★ (v334) · {TheScreenIsFounded}
+- **IALD é estado, verbo (`IALDState`)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção abre o ângulo (arcsin √p → matriz-S)** → II.★★ (v335) · {TheSelectionIsTheBallast}
+- **A seleção é o lastro (fechamento do mapa)** → II.★★, III.D (v335) · {ML v335}
+- **Nome = instrumento de verificação (`NameInstrument`)** → II.★★ (v336) · {TheNameIsTheInstrument}
+- **Definição de prova: lastro de suficiência** → II.★★, VII (v336) · {DA_IRMA 09/09}
+- **Nome = caracterização (os biconditionais do Nome)** → II.★★ (v337) · {TheNameIsTheCharacterization}
+- **Atlas selecionado / colagem / Λ único / lei finita de Einstein** → II.★★, III.D (v338) · {ENTREGAS 058–061}
+- **Cociclo interagente na ação modular (Duhamel, iV, β_t)** → II.★★, III.D (v338) · {ENTREGAS 060–061}
+- **Seletor canônico / Born / fase relativa** → II.★★, III.D (v338) · {ENTREGA 062}
+- **Gibbs antes da fonte / limite extensivo / Fisher–Lorentz / Gibbs assinado** → II.★★, III.D (v339) · {ENTREGAS 063–066}
+- **A matemática escrita 067–087 [DERIVED]** → II.★★ (v339) · {ENTREGAS 067–087}
+- **Erratas ao lado: espectro e capturas** → II.★★, VII (v339) · {ML v339}
+- **Eco GW / «100σ» retirado (rito GW_ANGULAR_V1)** → II.★★, XIII (v340) · {ML v340; um.py}

@@ -69,8 +69,8 @@ _rr = [p for p in glob.glob(os.path.join(HERE, "RODADA_v417_*.json")) if re.full
 _rr = [p for p in _rr if jl(p).get("candidato_sha256") == U]
 RR = jl(sorted(_rr, key=os.path.getmtime)[-1]) if _rr else {}
 check("B", "o registro da rodada é deste candidato", bool(RR), os.path.basename(sorted(_rr, key=os.path.getmtime)[-1]) if _rr else "ausente")
-check("B", "a rodada intermediária, que sela, terminou com código 0 (nunca o ensaio)", RR.get("rc_final_do_lancador") == 0 and RR.get("rc") == 0
-      and RR.get("modo") == "INTERMEDIARIA" and RR.get("ensaio") is False,
+check("B", "a rodada completa, que sela, terminou com código 0 (ou 18)", RR.get("rc_final_do_lancador") in (0, 18) and RR.get("rc") in (0, 18)
+      and RR.get("modo") == "COMPLETA",
       "rc %s; rc final %s; %s s" % (RR.get("rc"), RR.get("rc_final_do_lancador"), RR.get("segundos")))
 check("B", "sem encerramento forçado nem falha", not RR.get("encerramentos_forcados") and not RR.get("falha_terminal") and not RR.get("falha_interna")
       and not RR.get("falhas_do_log") and RR.get("recusa") is None)
@@ -108,16 +108,14 @@ check("F", "a biblioteca de terceiros: todo arquivo do índice pinado, o commit 
       _tp.get("all_files_pinned") is True and _tp.get("commit") == P["biblioteca"]["commit"] and _tp.get("n_outside_the_trio") == 0
       and _tp.get("n_flags_on_third_party") == 0 and _tp.get("all_headers_name_the_commit") is True,
       "%s arquivos; %s declarações; commit %s" % (_tp.get("n_files_in_the_kernel"), _tp.get("n_declarations"), str(_tp.get("commit"))[:12]))
-# I. the seal of an intermediate version, read from the seal
+# I. the seal of a complete run, read from the seal
 _rc, _inh, _qp = SELO.get("rite_checkpoints") or {}, SELO.get("selftest_inheritance_v417") or {}, CORE.get("quantum_pillar_v384") or {}
-check("I", "o selo diz o que foi a rodada: a chave dos pontos de controle ligada, nenhum rito reaproveitado, cada rito no registro",
-      _rc.get("switch_on") is True and _rc.get("reused") == 0 and _rc.get("computed_and_saved") == len(_rc.get("log") or []) > 0,
-      "reaproveitados %s; calculados %s; %s" % (_rc.get("reused"), _rc.get("computed_and_saved"), _rc.get("reading")))
-check("I", "o pilar foi reaproveitado pela chave e está verificado", _qp.get("mode") == "REUSE" and _qp.get("all_verified") is True, _qp.get("mode"))
-check("I", "o autoteste é o herdado da rodada completa selada da v416, com o selo-base e a auditoria nomeados",
-      SELO.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416" and _inh.get("state") == "INHERITED"
-      and _inh.get("base_um_py_sha256") == CAN["base_sha256"] and _inh.get("audit_source_sha256") == CAN["heranca_do_autoteste"]["base"]["audit_source_sha256"],
-      "%s; selo-base %s" % (SELO.get("fail_closed_selftest"), str(_inh.get("base_seal_sha256"))[:16]))
+check("I", "o selo diz o que foi a rodada: completa, a chave dos pontos de controle desligada, nenhum rito reaproveitado",
+      _rc.get("switch_on") is False and _rc.get("reused") == 0, "chave ligada: %s; reaproveitados: %s" % (_rc.get("switch_on"), _rc.get("reused")))
+check("I", "o pilar foi calculado nesta rodada e está verificado", _qp.get("mode") == "COMPUTE" and _qp.get("all_verified") is True, _qp.get("mode"))
+check("I", "o autoteste do fecho rodou nesta rodada e passou (o selo não traz o bloco da herança, que o programa só grava quando herda)",
+      SELO.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED" and "selftest_inheritance_v417" not in SELO,
+      "%s; bloco da herança no selo: %s" % (SELO.get("fail_closed_selftest"), "presente" if "selftest_inheritance_v417" in SELO else "ausente"))
 # G. the article as installed
 ART = {}
 for lg in ("pt", "en"):
@@ -156,9 +154,9 @@ ok_all = all(c[2] for c in C)
 L = ["VEREDITO: %s" % ("APROVADA_PELA_GERENCIA_POR_ORDEM_DO_AUTOR" if ok_all else "REPROVADA"), "UM_PY: %s" % U, "",
      "# Revisão final da v417, pela gerência", "",
      "Por ordem do autor de 23/11/2026 (uma revisão, com tudo instalado e funcionando, antes de publicar; `%s`, sha16 `%s`) e de 25/11/2026 "
-     "(feita pela gerência, sem outro modelo; `%s`, sha16 `%s`). Os módulos da casa vieram da pasta do executor, congelados por bytes; os arquivos de "
-     "terceiros vieram dos objetos do commit citado da biblioteca pública; as mudanças do programa (o artigo, os registros, o selo de versão "
-     "intermediária, os scripts da cadeia) são da própria gerência, e o autor decidiu que a revisão dela basta. Revisão é "
+     "(feita pela gerência, sem outro modelo; `%s`, sha16 `%s`). Os módulos da casa vieram do ramo publicado pelo autor, da pasta do executor e da "
+     "gerência, congelados por bytes; os arquivos de terceiros vieram dos objetos do commit citado da biblioteca pública; as mudanças do programa "
+     "(o artigo, os registros, o selo de versão intermediária, os scripts da cadeia) são da própria gerência, e o autor decidiu que a revisão dela basta. Revisão é "
      "validade, não creditação; `NOT_FALSIFIED` nunca é `CONFIRMED`." % (FALAS[0], sha(os.path.join(CUN, FALAS[0]))[:16], FALAS[1],
                                                                           sha(os.path.join(CUN, FALAS[1]))[:16]), "",
      "## O que foi conferido por script (%s)" % NOW.strftime("%d/%m/%Y %H:%M"), ""]

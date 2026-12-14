@@ -5,8 +5,8 @@ v415 -> v416, k416 -> k417) and by exact replacements, each count asserted:
     apart); the list the proof tree reads carries the house modules, and the third-party files beside;
   * bn_resolvido_v417.py: the version;
   * adaptar_arvore_da_prova_v417.py: the line of the v417 in the house generator of the proof tree (the sentence of this version);
-  * revisao_final_v417.py: the run is the intermediate one (code 0); every house module and every third-party file is in the Nos kernel
-    in its kernel form; the seal is the one of an intermediate version (what was reused and what was inherited, read from the seal);
+  * revisao_final_v417.py: the run is the complete one (the author's order of 13/12/2026); every house module and every third-party file is
+    in the Nos kernel in its kernel form; the seal is the one of a complete run (nothing reused, nothing inherited, read from the seal);
   * cadeia_pos_rodada_v417.sh: the names.
 The composer of the handoff is written apart (montar_handoff_e_linhagem_v417.py).
 usage: python -I -B -X utf8 derivar_pos_rodada_v417.py"""
@@ -89,8 +89,9 @@ NOVO = '''NOVO = (
     "L.append('- **AS PEDRAS DA v417** `%s`: %s módulos novos da casa no kernel (%s) e %s arquivos de uma biblioteca pública de terceiros, citada e auditada: a igualdade "
     "clássica das duas classes equivale à fronteira, com o teorema de Cook–Levin tomado dessa biblioteca; a fronteira equivale à existência de um leitor de unidade fixa; uma "
     "máquina padrão total, por enumeração; o eco e o zero modular na fita; o veredito lido num dígito na escala de β; o retorno de Jones em números inteiros; e as medidas do "
-    "custo das realizações construídas, que são exponenciais; %s bandeiras novas, escada %s; os registros por especificação, lidos do core: %s. A fronteira segue sem termo. "
-    "Validade no kernel não é creditação; o gate não se move.' % (str(_c417.get('sha256') or 'AUSENTE')[:16], len(_n417) or 'AUSENTE', "
+    "custo das realizações construídas, que são exponenciais; o bit do sentido, a máquina que lê o próprio código, a busca que lê os códigos e o não como relógio; a oração "
+    "de Tomita onde há traço; %s bandeiras novas, escada %s; os registros por especificação, lidos do core: %s. A fronteira segue sem termo. "
+    "Validade no kernel não é creditação; o gate é o da v416, sem mudança de regra.' % (str(_c417.get('sha256') or 'AUSENTE')[:16], len(_n417) or 'AUSENTE', "
     "', '.join('`%s` (%s)' % (m, kh(m)) for m in _n417) or 'AUSENTE', _t417 or 'AUSENTE', _b417, _s417, _r417))   # v417\\n")
 novo_src = src[:i] + NOVO + src[i:]
 '''
@@ -105,8 +106,8 @@ grava("adaptar_arvore_da_prova_v417.py", t, nl, raw)
 # ---------------------------------------------------------------- the final review
 raw, t, nl = base("revisao_final_v416.py")
 t = rep(t, 'check("B", "a rodada terminou com código 0 (ou 18)", RR.get("rc_final_do_lancador") in (0, 18) and RR.get("rc") in (0, 18),\n',
-        'check("B", "a rodada intermediária, que sela, terminou com código 0 (nunca o ensaio)", RR.get("rc_final_do_lancador") == 0 and RR.get("rc") == 0\n'
-        '      and RR.get("modo") == "INTERMEDIARIA" and RR.get("ensaio") is False,\n')
+        'check("B", "a rodada completa, que sela, terminou com código 0 (ou 18)", RR.get("rc_final_do_lancador") in (0, 18) and RR.get("rc") in (0, 18)\n'
+        '      and RR.get("modo") == "COMPLETA",\n')
 t = rep(t, 'P = jl(os.path.join(HERE, "PEDRAS_v417.json"))\n'
            'falt = []\n'
            'for x in P["pedras"]:\n'
@@ -128,30 +129,27 @@ t = rep(t, 'P = jl(os.path.join(HERE, "PEDRAS_v417.json"))\n'
         '      _tp.get("all_files_pinned") is True and _tp.get("commit") == P["biblioteca"]["commit"] and _tp.get("n_outside_the_trio") == 0\n'
         '      and _tp.get("n_flags_on_third_party") == 0 and _tp.get("all_headers_name_the_commit") is True,\n'
         '      "%s arquivos; %s declarações; commit %s" % (_tp.get("n_files_in_the_kernel"), _tp.get("n_declarations"), str(_tp.get("commit"))[:12]))\n'
-        '# I. the seal of an intermediate version, read from the seal\n'
+        '# I. the seal of a complete run, read from the seal\n'
         '_rc, _inh, _qp = SELO.get("rite_checkpoints") or {}, SELO.get("selftest_inheritance_v417") or {}, CORE.get("quantum_pillar_v384") or {}\n'
-        'check("I", "o selo diz o que foi a rodada: a chave dos pontos de controle ligada, nenhum rito reaproveitado, cada rito no registro",\n'
-        '      _rc.get("switch_on") is True and _rc.get("reused") == 0 and _rc.get("computed_and_saved") == len(_rc.get("log") or []) > 0,\n'
-        '      "reaproveitados %s; calculados %s; %s" % (_rc.get("reused"), _rc.get("computed_and_saved"), _rc.get("reading")))\n'
-        'check("I", "o pilar foi reaproveitado pela chave e está verificado", _qp.get("mode") == "REUSE" and _qp.get("all_verified") is True, _qp.get("mode"))\n'
-        'check("I", "o autoteste é o herdado da rodada completa selada da v416, com o selo-base e a auditoria nomeados",\n'
-        '      SELO.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416" and _inh.get("state") == "INHERITED"\n'
-        '      and _inh.get("base_um_py_sha256") == CAN["base_sha256"] and _inh.get("audit_source_sha256") == CAN["heranca_do_autoteste"]["base"]["audit_source_sha256"],\n'
-        '      "%s; selo-base %s" % (SELO.get("fail_closed_selftest"), str(_inh.get("base_seal_sha256"))[:16]))\n')
+        'check("I", "o selo diz o que foi a rodada: completa, a chave dos pontos de controle desligada, nenhum rito reaproveitado",\n'
+        '      _rc.get("switch_on") is False and _rc.get("reused") == 0, "chave ligada: %s; reaproveitados: %s" % (_rc.get("switch_on"), _rc.get("reused")))\n'
+        'check("I", "o pilar foi calculado nesta rodada e está verificado", _qp.get("mode") == "COMPUTE" and _qp.get("all_verified") is True, _qp.get("mode"))\n'
+        'check("I", "o autoteste do fecho rodou nesta rodada e passou (o selo não traz o bloco da herança, que o programa só grava quando herda)",\n'
+        '      SELO.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED" and "selftest_inheritance_v417" not in SELO,\n'
+        '      "%s; bloco da herança no selo: %s" % (SELO.get("fail_closed_selftest"), "presente" if "selftest_inheritance_v417" in SELO else "ausente"))\n')
 t = rep(t, '    t15 = "O que fica claro na v417" if lg == "pt" else "What becomes clear in v417"\n',
         '    t15 = "O que fica claro na v417" if lg == "pt" else "What becomes clear in v417"\n'
         '    check("G", "artigo %s: a referência da biblioteca de terceiros (o repositório e o commit)" % lg.upper(),\n'
         '          P["biblioteca"]["commit"] in rb(tex_p).decode("utf-8").replace("\\\\allowbreak{}", "").replace("\\\\_", "_"))\n')
 t = rep(t, '"(feita pela gerência, sem outro modelo; `%s`, sha16 `%s`). As pedras finais vieram da oficina do Kimi e foram revisadas pela gerência; as "\n'
            '     "mudanças do programa (o artigo, o gate, os scripts da cadeia) são da própria gerência, e o autor decidiu que a revisão dela basta. Revisão é "\n',
-        '"(feita pela gerência, sem outro modelo; `%s`, sha16 `%s`). Os módulos da casa vieram da pasta do executor, congelados por bytes; os arquivos de "\n'
-        '     "terceiros vieram dos objetos do commit citado da biblioteca pública; as mudanças do programa (o artigo, os registros, o selo de versão "\n'
-        '     "intermediária, os scripts da cadeia) são da própria gerência, e o autor decidiu que a revisão dela basta. Revisão é "\n')
+        '"(feita pela gerência, sem outro modelo; `%s`, sha16 `%s`). Os módulos da casa vieram do ramo publicado pelo autor, da pasta do executor e da "\n'
+        '     "gerência, congelados por bytes; os arquivos de terceiros vieram dos objetos do commit citado da biblioteca pública; as mudanças do programa "\n'
+        '     "(o artigo, os registros, o selo de versão intermediária, os scripts da cadeia) são da própria gerência, e o autor decidiu que a revisão dela basta. Revisão é "\n')
 grava("revisao_final_v417.py", t, nl, raw)
 
-# ---------------------------------------------------------------- the chain
+# ---------------------------------------------------------------- the chain (the complete run: the last line as in the v416)
 raw, t, nl = base("cadeia_pos_rodada_v416.sh")
 assert "v413/pos_rito/guarda_titulo_versao_v413.py" in t and "k416" not in t
-t = rep(t, 'tail -1 "$SO" | tr -d \'\\r\' | grep -Eqx "LANCADOR_RC=(0|18) RODADA_ID=[0-9a-f]{32}" || parar 0 "a ultima linha do stdout da rodada nao e\' LANCADOR_RC=0/18 RODADA_ID=..."',
-        'tail -1 "$SO" | tr -d \'\\r\' | grep -Eqx "LANCADOR_RC=0 RODADA_ID=[0-9a-f]{32}" || parar 0 "a ultima linha do stdout da rodada nao e\' LANCADOR_RC=0 RODADA_ID=..."')
+assert t.count('grep -Eqx "LANCADOR_RC=(0|18) RODADA_ID=[0-9a-f]{32}"') == 1
 grava("cadeia_pos_rodada_v417.sh", t, nl, raw, compilar=False)

@@ -26,7 +26,7 @@ log() { echo "$(date +%H:%M:%S) $*" | tee -a "$LOG"; }
 SO="$RUN/rodada_v417_stdout.txt"
 [ -f "$SO" ] || parar 0 "sem o stdout da rodada ($SO)"
 tail -2 "$SO" | head -1 | tr -d '\r' | grep -qx "RITO_RC=0" || parar 0 "a penultima linha do stdout da rodada nao e' RITO_RC=0"
-tail -1 "$SO" | tr -d '\r' | grep -Eqx "LANCADOR_RC=0 RODADA_ID=[0-9a-f]{32}" || parar 0 "a ultima linha do stdout da rodada nao e' LANCADOR_RC=0 RODADA_ID=..."
+tail -1 "$SO" | tr -d '\r' | grep -Eqx "LANCADOR_RC=(0|18) RODADA_ID=[0-9a-f]{32}" || parar 0 "a ultima linha do stdout da rodada nao e' LANCADOR_RC=0/18 RODADA_ID=..."
 if roda 1; then log "1. o conferidor pos-rodada"; $PY "$PK/conferir_pos_rodada_v417.py" < /dev/null >> "$LOG" 2>&1 || parar 1 "o conferidor nao bateu (CONFERENCIA_POS_RODADA_v417_*.json)"; tail -1 "$LOG"; fi
 if roda 2; then log "2. os diffs da v417 (contra a v417)"; $PYI "$PK/diffs_v417.py" < /dev/null >> "$LOG" 2>&1 || parar 2 "os diffs reprovaram"; tail -1 "$LOG"; fi
 if roda 3; then log "3. a guarda privada (fase pos: a pasta da rodada e os diffs)"; $PY "$PK/guarda_privada_v417.py" --fase pos < /dev/null >> "$LOG" 2>&1 || parar 3 "termo privado novo (GUARDA_PRIVADA_v417_pos.json): decisao do autor antes da instalacao"; tail -1 "$LOG"; fi

@@ -43,14 +43,19 @@ RATP = CEN / "work" / "custodia_G1" / "decisoes" / "retiradas" / "VITRINE_RATIFI
 FALA_REVISAO = CUN / "OPERADOR_23nov_revisao_somente_depois_de_tudo_instalado_e_funcionando_pronto_para_publicar_verbatim.txt"
 FALA_REVISAO_FINAL = CUN / "OPERADOR_25nov_siga_com_o_r12_avise_na_pergunta_1_handoff_a_irma_revisao_final_por_vc_mesmo_verbatim.txt"
 FALA_CHAVE = CUN / "OPERADOR_22nov_o_um_py_nao_busca_hash_publica_quem_busca_a_chave_e_a_interface_consertar_tudo_v414_completa_verbatim.txt"
-FALA_ORDEM = CUN / "OPERADOR_01dez_agora_vamos_comecar_a_preparar_a_v417_com_os_ultimos_avancos_com_o_kimi_e_o_codex_somente_a_curta_e_publicar_tudo_verbatim.txt"
-FALA_LEITOR = CUN / "OPERADOR_30nov_o_teorema_do_leitor_nao_existe_maquina_sem_leitor_nao_existe_objeto_sem_observador_incorporar_tudo_o_que_apresentei_ao_kimi_verbatim.txt"
-FALA_FECHAR = CUN / "OPERADOR_01dez_ja_avancamos_mais_estamos_fechando_o_que_falta_incorpore_tudo_e_deixe_preparado_para_rodar_a_v417_verbatim.txt"
+FALA_ORDEM = CUN / "OPERADOR_13dez_chegou_o_momento_de_concluirmos_a_v417_antes_de_rodar_vamos_conferir_montar_e_examinar_o_que_falta_verbatim.txt"
+FALA_ABRIR = CUN / "OPERADOR_01dez_agora_vamos_comecar_a_preparar_a_v417_com_os_ultimos_avancos_com_o_kimi_e_o_codex_somente_a_curta_e_publicar_tudo_verbatim.txt"
+FALA_ENTRA = CUN / "OPERADOR_13dez_sim_claro_entra_tudo_o_acom_apontava_o_simbolo_antigo_de_alpha_ao_quadrado_beta_tgl_e_o_signo_algebrico_principal_verbatim.txt"
+FALA_SENTIDO = CUN / "OPERADOR_13dez_o_bit_do_sentido_a_meia_nat_de_novo_maquina_e_a_estrutura_capaz_de_ler_o_proprio_codigo_tudo_entra_na_417_verbatim.txt"
+FALA_FECHAR = CUN / "OPERADOR_13dez_primeiro_a_curta_depois_a_completa_para_a_custodia_nada_existe_de_graca_andar_e_verbo_a_pergunta_volta_sobre_a_maquina_verbatim.txt"
+FALA_COMPLETA = CUN / "OPERADOR_13dez_eu_vou_dormir_rodar_a_versao_completa_de_forma_desassistida_ate_enviar_o_handoff_verbatim.txt"
+FALA_REGRA = CUN / "OPERADOR_13dez_quem_criou_a_regra_e28_nao_fui_eu_e_nao_concorda_com_as_minhas_definicoes_recentes_verbatim.txt"
 FALA_CODEX = CUN / "OPERADOR_30nov_vou_dormir_ao_acabar_de_rodar_emita_o_handoff_de_custodia_e_ative_a_sessao_irma_app_e_bancada_com_o_codex_verbatim.txt"
 FALA_BIBLIOTECA = CUN / "OPERADOR_01dez_pode_embutir_sim_e_publico_a_questao_se_resolve_com_a_referencia_o_problema_e_usar_escondido_sem_citar_de_onde_foi_verbatim.txt"
 FALA_README = CUN / "OPERADOR_01dez_nao_tem_problema_aumentarmos_o_readme_o_problema_e_informacao_essencial_nao_visivel_e_nao_indexada_verbatim.txt"
 FALA_SELO = CUN / "OPERADOR_01dez_siga_com_o_que_e_possivel_o_selo_do_um_py_basta_conferencias_quase_interminaveis_consomem_creditos_verbatim.txt"
-for _p in (FALA_REVISAO, FALA_REVISAO_FINAL, FALA_CHAVE, FALA_ORDEM, FALA_LEITOR, FALA_FECHAR, FALA_CODEX, FALA_BIBLIOTECA, FALA_README, FALA_SELO, PNP["pt"], PNP["en"]):
+for _p in (FALA_REVISAO, FALA_REVISAO_FINAL, FALA_CHAVE, FALA_ORDEM, FALA_ABRIR, FALA_ENTRA, FALA_SENTIDO, FALA_FECHAR, FALA_COMPLETA, FALA_REGRA, FALA_CODEX,
+           FALA_BIBLIOTECA, FALA_README, FALA_SELO, PNP["pt"], PNP["en"]):
     assert _p.is_file(), ("falta a fonte por bytes", str(_p))
 FALA_REVISAO_TXT = FALA_REVISAO.read_bytes().decode("utf-8").strip()
 FALA_REVISAO_FINAL_TXT = FALA_REVISAO_FINAL.read_bytes().decode("utf-8").strip()
@@ -174,12 +179,12 @@ def fatos():
         assert ip and ip.is_file(), "o recibo da instalacao no Nos nao foi achado (passe --instalacao <recibo>)"
         INST = {"arquivo": ip.name, "sha16": sha(ip)[:16], "deriva": (lj(ip).get("kernel") or {}).get("deriva_conhecida_substituida") or {}}
         SEL16 = sha(NOS / "um_absoluto_selo.json")[:16]
-    # the seal of an intermediate version: what was reused and what was inherited, read from the seal and the core
+        assert selo.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED"
+    # the kind of run, read from the seal, the core and the record of the launcher: the complete one (in the rehearsal, the run of the rehearsal folder plays its part)
     _rc, _inh, _qp = selo.get("rite_checkpoints") or {}, selo.get("selftest_inheritance_v417") or {}, core.get("quantum_pillar_v384") or {}
-    assert selo.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416" and _inh.get("state") == "INHERITED" \
-        and _inh.get("base_seal_sha256") == sha(COFRE415 / "um_absoluto_selo.json") and _inh.get("base_um_py_sha256") == CAN["base_sha256"], "o selo nao traz o autoteste herdado do selo do cofre da v416"
-    assert _rc.get("switch_on") is True and type(_rc.get("reused")) is int and (ENSAIO or _rc.get("reused") == 0) and _qp.get("mode") == "REUSE" and _qp.get("all_verified") is True, \
-        ("a rodada nao e' a intermediaria que a v417 pede", {k_: _rc.get(k_) for k_ in ("switch_on", "reused", "computed_and_saved")}, _qp.get("mode"))
+    assert ENSAIO or (selo.get("fail_closed_selftest") == "FAIL_CLOSED_SELFTEST_PASSED" and "selftest_inheritance_v417" not in selo and _rc.get("switch_on") is False
+                      and _rc.get("reused") == 0 and _qp.get("mode") == "COMPUTE" and _qp.get("all_verified") is True and RR.get("modo") == "COMPLETA"), \
+        ("a rodada nao e' a completa que a v417 pede", selo.get("fail_closed_selftest"), _inh.get("state"), _rc.get("switch_on"), _rc.get("reused"), _qp.get("mode"), RR.get("modo"))
     body = SO.rstrip(b"\r\n").split(b"\n")
     lines = [x.strip(b"\r") for x in body]
     assert ENSAIO or b"RITO_RC=0" in lines[-2:], "o stdout do rito nao termina com RITO_RC=0 (antes da linha do lancador)"
@@ -233,18 +238,26 @@ def elo_bn():
 
 F = fatos(); BN = elo_bn(); CAN = F["CAN"]
 g12, g392 = carregar_guarda(CAN["base_sha256"])
+_src417 = Path(F["um"]).read_bytes().decode("utf-8").replace("\r\n", "\n")
+_i417 = _src417.index("\ndef _v417_oraculo_negado(") + 1
+_NS417 = {}
+exec(compile(_src417[_i417:_src417.index("\n\n\n", _i417)], "um.py v417 (_v417_oraculo_negado)", "exec"), _NS417)
+_g12_herdada = g12
+g12 = lambda t_: [(r_, tr_) for r_, tr_ in _g12_herdada(t_) if not (r_ == "F43_leitor_de_turing_sem_a_E28" and _NS417["_v417_oraculo_negado"](tr_))]
 U16, A_, B_, NB = F["U16"], F["A"], F["B"], F["NB"]
 NALL = len(F["NEW"]); NCASA = len(F["NEW_CASA"]); NTERC = len(F["NEW_TERC"]); MNEW = mods(F["NEW_CASA"])
 HOJE = time.strftime("%d/%m/%Y"); BYTES_PT = format(F["BYTES"], ",").replace(",", ".")
 kf = F["core"].get("kernel_formalization") or {}
 APAG = sorted(k for k, x in kf.items() if k.startswith(("gpf_", "gpi_", "qgf_")) and x is False)
 DEP = TX.deposito_zenodo(Caminhos({}))
-# os modulos da casa e a biblioteca de terceiros, lidos do registro das fontes (nunca digitados)
+# os modulos da casa, por origem, e a biblioteca de terceiros, lidos do registro das fontes (nunca digitados)
 _ped = lj(V / "PEDRAS_v417.json")
 assert sha(V / "PEDRAS_v417.json") == CAN["pedras_v417_sha256"], "PEDRAS_v417.json nao e' o do candidato"
 P_EXEC = [s["modulo"] for s in _ped["pedras"]]; LIBR = _ped["biblioteca"]
 assert sorted(P_EXEC) == sorted(CAN["pedras"]) == sorted(MNEW) and len(_ped["terceiros"]) == NTERC == CAN["n_terceiros"], "os modulos da casa ou os arquivos de terceiros nao sao os do candidato"
 assert LIBR["commit"] == CAN["biblioteca"]["commit"] and LIBR["repositorio"] == CAN["biblioteca"]["repository"]
+ORIG = {o_: sum(1 for s in _ped["pedras"] if s["origem"] == o_) for o_ in ("ramo", "executor", "gerencia")}
+assert sum(ORIG.values()) == NCASA, ("uma origem fora das tres", sorted({s["origem"] for s in _ped["pedras"]}))
 NDT = int(CAN["novas_de_terceiros"]); RCK, INH, QP = F["RC"], F["INH"], F["QP"]
 MAIOR = max(len(k) for k in F["NEW_TERC"])
 # ------------------------------------------------------------------ o gate: o da rodada, os quatro degraus ao lado e o caminho, lidos do selo; NAO se move
@@ -283,9 +296,10 @@ for lg, p in PAG.items():
     PG[lg] = b.decode("utf-8").replace("\r\n", "\n")
     assert not PH.findall(PG[lg]), ("a pagina %s pinada pelo candidato ainda tem marcadores" % lg, sorted(set(PH.findall(PG[lg])))[:5])
     SEC[lg] = secoes(PG[lg])
-    assert sorted(SEC[lg]) == list(range(1, 14)), ("a pagina da v417 (%s) nao tem as treze secoes" % lg, sorted(SEC[lg]))
-NOME_SEC = {1: "CARREGA", 2: "IGUALDADE_CLASSICA", 3: "BIBLIOTECA", 4: "MAQUINA_TOTAL", 5: "ESCALA", 6: "JONES", 7: "PASSAGENS", 8: "CUSTO", 9: "LEITURAS",
-            10: "SELO", 11: "GATE", 12: "ABERTOS", 13: "NAO_DIZ"}
+    assert sorted(SEC[lg]) == list(range(1, 20)), ("a pagina da v417 (%s) nao tem as dezenove secoes" % lg, sorted(SEC[lg]))
+NOME_SEC = {1: "CARREGA", 2: "IGUALDADE_CLASSICA", 3: "BIBLIOTECA", 4: "MAQUINA_TOTAL", 5: "ESCALA", 6: "JONES", 7: "PASSAGENS", 8: "CUSTO", 9: "PORTAS",
+            10: "NOME_CONJUNTO", 11: "MAQUINAS_E_RELOGIO", 12: "ORACAO_E_SENTIDO", 13: "TOMITA_COM_TRACO", 14: "BANCADAS", 15: "LEITURAS", 16: "SELO", 17: "GATE",
+            18: "ABERTOS", 19: "NAO_DIZ"}
 # o portao de texto da G1 reserva «provada/proved» para a frase que traz o estatuto. A pagina desta versao nao usa a palavra: nenhuma troca.
 TROCAS_PORTAO = {"en": [], "pt": []}
 SEC_PUB = {}
@@ -317,15 +331,14 @@ assert set(RAT_TXT) - {"README_H0DN"} <= set(RAT0) and "README_H0DN" in RAT_TXT,
 EST_LINHA_EN = RAT_TXT["ESTATUTO_LINHA_EN"]
 
 # ------------------------------------------------------------------ os textos novos (das paginas; numeros lidos). PROPOSTA: o titulo e' da pagina sem a palavra do autor
-TIT_EN = "The classical equality tied to the frontier, the echo and the modular zero on the tape, and the verdict read on the scale of β"
-TIT_PT = "A igualdade clássica amarrada à fronteira, o eco e o zero modular na fita, e o veredito lido na escala de β"
+TIT_EN = "The classical equality tied to the frontier, the echo and the modular zero on the tape, the verdict read on the scale of β, and the bit of sense"
+TIT_PT = "A igualdade clássica amarrada à fronteira, o eco e o zero modular na fita, o veredito lido na escala de β, e o bit do sentido"
 REGS_EN = ", ".join("`%s` (%d checks)" % (r_, F["NCHK"][r_]) for r_ in F["REGS16"])
 S1_EN = plano(SEC["en"][1][2]); S1_PT = plano(SEC["pt"][1][2])
 LIB_EN = "%s, `%s`, commit `%s`" % (LIBR["nome"], LIBR["repositorio"], LIBR["commit"])
-INT_EN = ("sealed by an intermediate run: %d rites computed in the run and none reused, the quantum pillar reused by its key, and the fail-closed selftest inherited "
-          "from the sealed complete run of v416 (the seal names that base seal and the audit source, which is the same)") % RCK.get("computed_and_saved")
-INT_PT = ("selada por uma rodada intermediária: %d ritos calculados na rodada e nenhum reaproveitado, o pilar quântico reaproveitado pela chave, e o autoteste do "
-          "fecho herdado da rodada completa selada da v416 (o selo nomeia esse selo-base e a fonte da auditoria, que é a mesma)") % RCK.get("computed_and_saved")
+INT_EN = ("sealed by a complete run: the kernel built from zero, every rite computed, the quantum pillar computed, and the fail-closed selftest run and passed")
+INT_PT = ("selada por uma rodada completa: o kernel compilado do zero, todos os ritos calculados, o pilar quântico calculado e o autoteste do fecho rodado e "
+          "aprovado")
 ENTROU = ("%s: %d new modules of the house in `TGLExt`, all named in the page of the version, and %d files of a public third-party library in `TGLExt/CLRSLean` (%s; "
           "each file carries the reference to its origin, and only the import paths were changed); against v416, %d new flags, ladder %d -> %d (%d audited declarations "
           "and %d theorems in the axiom report, the %d third-party declarations included and without a flag, none outside the trio); registries by specification, all "
@@ -336,7 +349,7 @@ KLEIT = ("the kernel proves the terms (kernel validity, not creditation): this v
          "each records its verdict word, what it says and what it does not say, its limits and the kernel declarations it anchors on, by full name, and its checks "
          "run again in each rite (all verified). The definitions of the theory enter as input, never as theorems; the readings of this version enter as definition, "
          "each beside the kernel term that mirrors it.") % (NCASA, NB, NTERC)
-ABS = abertos(SEC_PUB["en"][12][2])
+ABS = abertos(SEC_PUB["en"][18][2])
 ABERT = "Stays open: %s; creditation belongs to the observer who rereads, and that of the problem to the Institute." % "; ".join(x[0].lower() + x[1:] for x in ABS)
 ARCO_EN = ("The custody of v417 (%s): %s. %d new modules of the house, %d files of a cited public third-party library and %d new flags against v416, ladder %d/%d "
            "(from %d), all in the trio. Computing the reader on the tape machine that receives only the formula, in polynomial time, stays open. No new number from "
@@ -345,8 +358,8 @@ ARCO_PT = ("A custódia da v417 (%s): %s. %d módulos novos da casa, %d arquivos
            "escada %d/%d (a partir de %d), tudo no trio. Computar o leitor na máquina de fita que recebe só a fórmula, em tempo polinomial, segue aberto. Nenhum "
            "número novo da natureza; %s; validade, não creditação.") % (INT_PT, TIT_PT[0].lower() + TIT_PT[1:], NCASA, NTERC, NB, B_, B_, A_, GATE_FR_PT)
 COMMIT = UT.ascii_sem_acento(("v417: %s: %d modulos novos da casa e %d arquivos de uma biblioteca publica de terceiros, citada, no kernel contra a v416, %d bandeiras "
-                              "novas, escada %d -> %d, tudo no trio; registros por especificacao (%s); selada por rodada intermediaria (ritos calculados, pilar pela "
-                              "chave, autoteste herdado da rodada completa da v416). Computar o leitor na maquina de fita que recebe so a formula, em tempo "
+                              "novas, escada %d -> %d, tudo no trio; registros por especificacao (%s); selada por rodada completa (kernel do zero, ritos e pilar "
+                              "calculados, autoteste do fecho rodado e aprovado). Computar o leitor na maquina de fita que recebe so a formula, em tempo "
                               "polinomial, segue aberto. Nenhum numero novo da natureza; %s; provado e validade, nao creditacao.") % (
     TIT_PT, NCASA, NTERC, NB, A_, B_, ", ".join(F["REGS16"]), GATE_FR_PT.replace("`", "")))
 if BN["modo"] == "RECIBOS":
@@ -377,29 +390,36 @@ if BN["modo"] == "RECIBOS":
         VER, VER, BN["recibos"]["aplicacao"], BN["recibos"]["parada"], BN["recibos"]["religamento"])
     PEND_BN = ""
 else:
-    BN_PAR = ("**O elo B(n) da Bancada Um:** NAO RODOU na %s (%s). A custodia publica sem ele so' com a decisao do operador, por bytes (%s, sha16 `%s`): %s." % (
-        VER, "; ".join(BN.get("problemas") or []) or "sem os tres recibos", BN.get("decisao") or BN.get("fala"), BN["fala_sha16"],
-        "decisao ja' gravada pela custodia" if BN["modo"] == "DISPENSADO" else "a fala vai na entrega (decisoes_do_operador) para a custodia gravar BN_DISPENSADO_v417.json"))
-    BN_PAR += (" Pela mesma fala, a Bancada e o app ficam com o executor (o Codex): a passagem da Bancada para a %s e' dele, depois da publicacao; a gerencia c1 e a "
-               "custodia nao tocam a Bancada nem o app." % VER)
-    PEND_BN = " (o B(n) da v417 publicado sem os recibos, pela decisao acima)"
-OQUEE = ("**O que \u00e9:** `um.py` **%s** `%s` (%s B) sobre a %s `%s`; %d/%d; INTERMEDIARIA; rc 0; selftest HERDADO; gate %s; conferidor `%s` (%d/%d); %d m\u00f3dulos "
-         "novos contra a %s (%d da casa e %d arquivos de uma biblioteca p\u00fablica de terceiros) e %d bandeiras novas, tudo no trio; a rodada: %d ritos calculados, nenhum "
-         "reaproveitado, o pilar pela chave, o autoteste herdado da rodada completa selada da %s; o elo B(n): %s. Selo `%s`.") % (
-    VER, U16, BYTES_PT, ANT, F["ORIG16"], B_, B_, GATE_OQ, F["CF16"], F["NCF"], F["NCF"], NALL, ANT, NCASA, NTERC, NB, RCK.get("computed_and_saved"), ANT,
+    BN_PAR = ("**O elo B(n) da Bancada Um:** NAO RODOU na %s (%s). O autor mandou, antes de dormir, rodar a versao completa de forma desassistida ate' o handoff "
+              "(bytes %s, sha16 `%s`); a fala nao trata do B(n), e a gerencia nao presume a decisao dele sobre isso. Publicar sem os tres recibos e' decisao dele: "
+              "quem grava BN_DISPENSADO_v417.json e' a custodia, com a palavra dele por bytes ou, sem resposta, como leitura dela, em nome proprio e dito no arquivo, "
+              "das ordens que ele deu a ela (%s)." % (
+        VER, "; ".join(BN.get("problemas") or []) or "sem os tres recibos", FALA_COMPLETA.name, sha(FALA_COMPLETA)[:16],
+        "decisao ja' gravada pela custodia: %s, fala sha16 `%s`" % (BN.get("decisao"), BN["fala_sha16"]) if BN["modo"] == "DISPENSADO"
+        else "na entrega vai a fala `%s`, sha16 `%s`" % (Path(BN.get("fala")).name, BN["fala_sha16"])))
+    BN_PAR += (" A Bancada e o app ficam com o executor (o Codex), por palavra do autor de 30/11, dada para a v416 (bytes %s, sha16 `%s`): a passagem da Bancada "
+               "para a %s e' dele, depois da publicacao; a gerencia c1 e a custodia nao tocam a Bancada nem o app." % (FALA_CODEX.name, sha(FALA_CODEX)[:16], VER))
+    PEND_BN = "o B(n) da v417 n\u00e3o rodou: publicar sem os tr\u00eas recibos \u00e9 decis\u00e3o dele, que a cust\u00f3dia registra (a palavra dele, ou a leitura dela em nome pr\u00f3prio)"
+OQUEE = ("**O que \u00e9:** `um.py` **%s** `%s` (%s B) sobre a %s `%s`; %d/%d; COMPLETA; rc 0; selftest PASSED; gate %s; conferidor `%s` (%d/%d); %d m\u00f3dulos "
+         "novos contra a %s (%d da casa e %d arquivos de uma biblioteca p\u00fablica de terceiros) e %d bandeiras novas, tudo no trio; o elo B(n): %s. Selo `%s`.") % (
+    VER, U16, BYTES_PT, ANT, F["ORIG16"], B_, B_, GATE_OQ, F["CF16"], F["NCF"], F["NCF"], NALL, ANT, NCASA, NTERC, NB,
     "RODOU (tres recibos)" if BN["modo"] == "RECIBOS" else "NAO RODOU (decisao do operador)", F["TS"])
-# a palavra do autor para a rodada, por bytes: o recibo do lancamento, pinado a este candidato (no ensaio, a ordem de preparar a versao)
-REC_P1 = V / "RECIBO_PALAVRA_DO_LANCAMENTO_v417.json"
+# a palavra do autor para a rodada, por bytes: o recibo que o lancador leu, pinado a este candidato e a esta pagina
+REC_P1 = V / "RECIBO_PALAVRA_DO_AUTOR_v417.json"
 if REC_P1.is_file():
     _r1 = json.loads(REC_P1.read_text(encoding="utf-8"))
     _f1 = Path(_r1.get("fala") or "")
-    _ok1 = (_r1.get("decisao") == "LANCAR" and _f1.is_file() and sha(_f1) == _r1.get("fala_sha256") and _r1.get("candidato_sha256") == F["CAN"]["sha256"])
-    assert _ok1, ("o recibo da palavra do autor nao confere com este candidato", str(REC_P1))
-    PAG_PALAVRA = ("a palavra do autor para a rodada, pelos bytes dele (`%s`, sha16 `%s`; recibo `%s`, sha16 `%s`)" % (_f1.name, sha(_f1)[:16], REC_P1.name, sha(REC_P1)[:16]))
+    _ok1 = (_r1.get("decisao") in ("CONCORDA", "ORDEM_DE_RODAR_A_COMPLETA_DESASSISTIDA") and _f1.is_file() and sha(_f1) == _r1.get("fala_sha256")
+            and _r1.get("candidato_sha256") == F["CAN"]["sha256"] and _r1.get("pagina_sha256") == [sha(PAG["pt"]), sha(PAG["en"])])
+    assert _ok1, ("o recibo da palavra do autor nao confere com este candidato e esta pagina", str(REC_P1))
+    PAG_PALAVRA = ("a ordem do autor de rodar a versão completa de forma desassistida até o handoff, pelos bytes dele (`%s`, sha16 `%s`; recibo `%s`, sha16 `%s`); a "
+                   "forma fixa «1: concordo» não foi pedida, e ele não leu a página na forma final" % (_f1.name, sha(_f1)[:16], REC_P1.name, sha(REC_P1)[:16])) \
+        if _r1.get("decisao") != "CONCORDA" else \
+        ("a palavra do autor para a rodada, «1: concordo», pelos bytes dele (`%s`, sha16 `%s`; recibo `%s`, sha16 `%s`)" % (_f1.name, sha(_f1)[:16], REC_P1.name, sha(REC_P1)[:16]))
 else:
-    assert ENSAIO, "falta o recibo da palavra do autor para a rodada (RECIBO_PALAVRA_DO_LANCAMENTO_v417.json)"
-    _f1 = FALA_FECHAR
-    PAG_PALAVRA = "a palavra do autor para a rodada (ensaio: ainda nao dada; a ordem de preparar a versao esta' em `%s`, sha16 `%s`)" % (_f1.name, sha(_f1)[:16])
+    assert ENSAIO, "falta o recibo da palavra do autor para a rodada (RECIBO_PALAVRA_DO_AUTOR_v417.json)"
+    _f1 = FALA_COMPLETA
+    PAG_PALAVRA = "a ordem do autor de rodar a versão completa de forma desassistida até o handoff (ensaio: o recibo ainda não existe; a fala está em `%s`, sha16 `%s`)" % (_f1.name, sha(_f1)[:16])
 # a guarda privada: o recibo da fase DEPOIS da rodada, lido pelo nome proprio, sem termo novo
 GPOS = V / "GUARDA_PRIVADA_v417_pos.json"
 if GPOS.is_file():
@@ -412,14 +432,32 @@ else:
         raise SystemExit("falta o recibo GUARDA_PRIVADA_v417_pos.json: a guarda privada da fase pos nao rodou")
     GUARDA_ITEM = "não há recibo `GUARDA_PRIVADA_v417_pos.json` na pasta da cadeia (ensaio)."
 # o parecer final da gerencia (ordem do autor de 25/11): escrito depois da instalacao, antes deste handoff; as duas primeiras linhas o prendem
+_nb = [(p_, lj(p_)) for p_ in sorted(V.glob("CONFERENCIA_POS_RODADA_v417_*.json")) if ".bak_" not in p_.name]
+_nb = [(p_, r_) for p_, r_ in _nb if r_.get("veredito") != "TUDO_BATE"]
+CONF_NAO_BATEU_FR = CONF_NAO_BATEU_LIN = ""
+if _nb and not ENSAIO:
+    _falhas = [c_.get("checagem", "") for c_ in _nb[0][1].get("checagens") or [] if not c_.get("ok")]
+    if len(_nb) != 1 or len(_falhas) != 1 or not _falhas[0].startswith("autoteste fail-closed"):
+        raise SystemExit("ha conferencia pos-rodada que nao bateu por motivo que o handoff nao sabe dizer: %s" % [p_.name for p_, _ in _nb])
+    _cb, _rb = conf_tudo_bate(V, "CONFERENCIA_POS_RODADA_v417_*.json")
+    assert _cb is not None and _cb.name > _nb[0][0].name, "a conferencia que bateu tem de ser posterior a que nao bateu"
+    CONF_NAO_BATEU_FR = (". Antes da instala\u00e7\u00e3o, o conferidor de depois da rodada disse NAO_BATE uma vez (`%s`, %s de %s checagens), por defeito da "
+                         "ferramenta da ger\u00eancia, n\u00e3o do programa: ela esperava no selo o bloco `selftest_inheritance_v417`, que o programa s\u00f3 grava quando o "
+                         "autoteste \u00e9 herdado. Corrigida a leitura, o conferidor bateu (`%s`, %s de %s), com o mesmo candidato, a mesma rodada e o mesmo selo; "
+                         "nada foi instalado antes disso, e est\u00e1 dito no parecer"
+                         % (_nb[0][0].name, _nb[0][1].get("n_ok"), _nb[0][1].get("n"), _cb.name, _rb.get("n_ok"), _rb.get("n")))
+    CONF_NAO_BATEU_LIN = ("; depois dela, a primeira confer\u00eancia disse NAO_BATE (%s de %s) por defeito da ferramenta da ger\u00eancia, que esperava no selo um "
+                          "bloco que o programa s\u00f3 grava quando o autoteste \u00e9 herdado; corrigida a leitura, a confer\u00eancia bateu (%s de %s), com o mesmo "
+                          "candidato, a mesma rodada e o mesmo selo, e s\u00f3 ent\u00e3o a vers\u00e3o foi instalada"
+                          % (_nb[0][1].get("n_ok"), _nb[0][1].get("n"), _rb.get("n_ok"), _rb.get("n")))
 REV_FINAL = V / "REVISAO_FINAL_v417.md"
 if REV_FINAL.is_file():
     _rfl = REV_FINAL.read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
     _okf = (len(_rfl) > 1 and _rfl[0] == "VEREDITO: APROVADA_PELA_GERENCIA_POR_ORDEM_DO_AUTOR" and _rfl[1] == "UM_PY: %s" % F["CAN"]["sha256"])
     if not ENSAIO:
         assert _okf, ("o parecer final da gerencia nao aprova este um.py", str(REV_FINAL))
-    REV_FINAL_FR = ("o parecer está em `work\\cadeia_de_selo\\v417\\%s` (sha16 `%s`), com veredito aprovador para este `um.py`"
-                    % (REV_FINAL.name, sha(REV_FINAL)[:16])) if _okf else "o parecer final da gerência não aprova este `um.py`"
+    REV_FINAL_FR = ("o parecer está em `work\\cadeia_de_selo\\v417\\%s` (sha16 `%s`), com veredito aprovador para este `um.py`%s"
+                    % (REV_FINAL.name, sha(REV_FINAL)[:16], CONF_NAO_BATEU_FR)) if _okf else "o parecer final da gerência não aprova este `um.py`"
 else:
     if not ENSAIO:
         raise SystemExit("falta o parecer final da gerencia REVISAO_FINAL_v417.md: a revisao final, com tudo instalado, vem antes do handoff")
@@ -434,20 +472,17 @@ H = ["# HANDOFF %s \u2014 CUST\u00d3DIA (%s)" % (VER, HOJE), "", OQUEE, "",
      "**Validade n\u00e3o \u00e9 credita\u00e7\u00e3o.** O que o kernel prova \u00e9 validade; a credita\u00e7\u00e3o \u00e9 do observador que rel\u00ea. `NOT_FALSIFIED` nunca \u00e9 "
      "`CONFIRMED`. O gate se move s\u00f3 pelo degrau da prova final, que l\u00ea o teste; o teste H0DN \u00d7 BG1 n\u00e3o se reabre.", "",
      BN_PAR, "",
-     "**O selo desta vers\u00e3o \u00e9 de rodada intermedi\u00e1ria:** por ordem do autor de 01/12 (bytes `work\\cunhagens_13out\\%s`, sha16 `%s`), a v417 roda s\u00f3 a rodada "
-     "curta e \u00e9 publicada. O selo diz o que a rodada foi: `rite_checkpoints` traz a chave ligada, %d ritos calculados e %d reaproveitados (leitura `%s`); o pilar "
-     "qu\u00e2ntico foi reaproveitado pela chave (o registro `quantum_pillar_v384` diz o modo `%s`, verificado); e `fail_closed_selftest` \u00e9 `%s`, com o bloco "
-     "`selftest_inheritance_v417`: o autoteste do fecho foi exercitado na rodada completa selada da v416 (selo-base sha256 `%s`, o do cofre da v416) e n\u00e3o foi "
-     "exercitado de novo, porque a fonte das %d fun\u00e7\u00f5es alcan\u00e7adas pela verifica\u00e7\u00e3o do kernel \u00e9 a mesma, byte a byte (sha256 `%s`), e os arquivos de que a "
-     "auditoria depende (`TGL/HalfNat.lean`, `TGL/Audit.lean`, `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`) s\u00e3o os mesmos. O programa s\u00f3 herda nessas "
-     "condi\u00e7\u00f5es; faltando uma, o autoteste roda. **O que a esteira G1 l\u00ea hoje e esta vers\u00e3o n\u00e3o satisfaz:** `espelho.py` (l.295\u2013296 e 300\u2013301) pede "
-     "`FAIL_CLOSED_SELFTEST_PASSED` no selo e `rite_checkpoints.switch_on` falso, e `fatos.py` (l.591\u2013592) pede \u00abCOMPLETA\u00bb na linha do \u00abO que \u00e9\u00bb, que "
-     "aqui diz INTERMEDIARIA e HERDADO, como o selo. Aceitar o selo de vers\u00e3o "
-     "intermedi\u00e1ria \u00e9 mudan\u00e7a de checagem da esteira: \u00e9 da cust\u00f3dia com a palavra do autor, na sess\u00e3o dela; a ger\u00eancia n\u00e3o toca essas ferramentas. O "
-     "aplicativo (a Interface do Um, do executor) tamb\u00e9m l\u00ea o estado do autoteste. O que a rodada curta n\u00e3o exercita: o autoteste e o pilar calculados de "
-     "novo; num computador sem o selo-base e sem o resultado do pilar, a rodada \u00e9 a completa."
-     % (FALA_ORDEM.name, sha(FALA_ORDEM)[:16], RCK.get("computed_and_saved"), RCK.get("reused"), RCK.get("reading"), QP.get("mode"), F["selo"].get("fail_closed_selftest"),
-        INH.get("base_seal_sha256"), INH.get("audit_functions"), INH.get("audit_source_sha256")), "",
+     "**O selo desta vers\u00e3o \u00e9 de rodada completa:** por ordem do autor de 13/12 (bytes `work\\cunhagens_13out\\%s`, sha16 `%s`: primeiro a curta, depois a "
+     "completa; e `%s`, sha16 `%s`: a completa, desassistida, at\u00e9 o handoff). O selo diz o que a rodada foi: `rite_checkpoints` traz a chave desligada (`switch_on` %s) e "
+     "%s ritos reaproveitados; o pilar qu\u00e2ntico foi calculado nesta rodada (o registro `quantum_pillar_v384` diz o modo `%s`, verificado); `fail_closed_selftest` \u00e9 "
+     "`%s`, e o selo n\u00e3o traz o bloco `selftest_inheritance_v417`, que o programa s\u00f3 grava quando o autoteste \u00e9 herdado: nesta rodada ele rodou. A esteira G1 l\u00ea o que sempre leu (`FAIL_CLOSED_SELFTEST_PASSED`, "
+     "`rite_checkpoints.switch_on` falso e \u00abCOMPLETA\u00bb na linha do \u00abO que \u00e9\u00bb): nenhuma checagem da cust\u00f3dia precisa mudar. O programa desta vers\u00e3o tamb\u00e9m sabe "
+     "selar por uma rodada intermedi\u00e1ria (a se\u00e7\u00e3o 16 da p\u00e1gina); esta n\u00e3o foi uma. Antes dela rodou a rodada curta, numa pasta que nunca \u00e9 instalada, e o "
+     "conferidor dela bateu. **A guarda de frases:** a regra herdada da v409 que pedia duas ressalvas em todo trecho com a palavra \u00abor\u00e1culo\u00bb era da ger\u00eancia, n\u00e3o do "
+     "autor (bytes `work\\cunhagens_13out\\%s`, sha16 `%s`); na v417 o programa a estreita: o trecho que s\u00f3 nega o or\u00e1culo, ou s\u00f3 nomeia um termo do kernel, n\u00e3o deve "
+     "as ressalvas. Os blocos p\u00fablicos abaixo foram conferidos com a guarda assim estreitada, lida do pr\u00f3prio `um.py` v417."
+     % (FALA_FECHAR.name, sha(FALA_FECHAR)[:16], FALA_COMPLETA.name, sha(FALA_COMPLETA)[:16], RCK.get("switch_on"), RCK.get("reused"), QP.get("mode"),
+        F["selo"].get("fail_closed_selftest"), FALA_REGRA.name, sha(FALA_REGRA)[:16]), "",
      "**A biblioteca de terceiros:** por decis\u00e3o do autor de 01/12 (bytes `work\\cunhagens_13out\\%s`, sha16 `%s`), o kernel embute %d arquivos da biblioteca "
      "p\u00fablica %s (`%s`, commit `%s`, de %s), em `tgl_kernel/TGLExt/CLRSLean/`, com a refer\u00eancia \u00e0 origem: cada arquivo traz um cabe\u00e7alho com a biblioteca, o "
      "reposit\u00f3rio, o commit, o caminho original e o sha256 e o blob git do original; o programa traz o \u00edndice (`_V417_THIRD_PARTY`, uma linha por arquivo), "
@@ -470,10 +505,11 @@ H = ["# HANDOFF %s \u2014 CUST\u00d3DIA (%s)" % (VER, HOJE), "", OQUEE, "",
      "chave publicada; o `um.py` n\u00e3o busca chave nenhuma (fala de 22/11 por bytes, `work\\cunhagens_13out\\%s`, sha16 `%s`). Por palavra do autor de 30/11 "
      "(bytes `work\\cunhagens_13out\\%s`, sha16 `%s`), o app e a Bancada ficam com o executor: \u00e9 ele quem aponta a interface para a chave publicada da v417; a "
      "cust\u00f3dia n\u00e3o toca a interface." % (FALA_CHAVE.name, sha(FALA_CHAVE)[:16], FALA_CODEX.name, sha(FALA_CODEX)[:16]), "",
-     "**Pend\u00eancias S\u00d3 do operador:** (1) o dep\u00f3sito no Zenodo; (2) a palavra dele \u00e0 cust\u00f3dia para aceitar o selo de vers\u00e3o intermedi\u00e1ria (o par\u00e1grafo "
-     "acima); (3) %s%s; (4) a palavra dele sobre o que segue de fora (`RESPONDER_AQUI_um_py_v417.md`): a pedra da f\u00f3rmula, a leitura do or\u00e1culo externo e o "
-     "termo que espelha \u00abtipo II\u00bb e \u00aba passagem\u00bb; (5) [OPEN]: a credita\u00e7\u00e3o, de quem observa de fora; %s."
-     % (PAG_PALAVRA, PEND_BN, "; ".join(x[0].lower() + x[1:] for x in abertos(SEC["pt"][12][2]))), "",
+     "**Pend\u00eancias S\u00d3 do operador:** (1) o dep\u00f3sito no Zenodo; (2) a leitura da p\u00e1gina na forma final: a rodada saiu com %s; o que ele quiser mudar entra "
+     "na vers\u00e3o seguinte, ou numa rodada nova por ordem dele; (3) %s; (4) a palavra dele sobre o que segue de fora (`RESPONDER_AQUI_um_py_v417.md`): a pedra da "
+     "f\u00f3rmula, o termo que espelha \u00abtipo II\u00bb e \u00aba passagem\u00bb, a reda\u00e7\u00e3o da frase da se\u00e7\u00e3o da computa\u00e7\u00e3o herdada da v409 e a ponte como tor\u00e7\u00e3o de "
+     "Cartan, que entrou como leitura dele e n\u00e3o tem termo no kernel; (5) [OPEN]: a credita\u00e7\u00e3o, de quem observa de fora; %s."
+     % (PAG_PALAVRA, PEND_BN or "o B(n) rodou: nada a decidir sobre ele", "; ".join(x[0].lower() + x[1:] for x in abertos(SEC["pt"][18][2]))), "",
      "**Para a sess\u00e3o de cust\u00f3dia:**", "",
      "1. **Os diffs:** `DIFF_v416_v417.diff` (sha16 `%s`, %s B) e `DIFF_KERNEL_v417.txt` (sha16 `%s`: %d novos; %d removidos; mudada s\u00f3 a raiz `TGLExt.lean`) em "
      "`cadeia_de_selo\\v417\\` (recibo `DIFFS_v417_RECIBO.json`). A diferen\u00e7a \u00e9 contra a v416, a anterior com cofre."
@@ -484,18 +520,20 @@ H = ["# HANDOFF %s \u2014 CUST\u00d3DIA (%s)" % (VER, HOJE), "", OQUEE, "",
                                                                                  F["INST"]["arquivo"], F["INST"]["sha16"]),
      "3. **A \u00e1rvore da prova** foi regerada com o r\u00f3tulo da v417.",
      "4. **A guarda privada:** %s A cust\u00f3dia roda a dela." % GUARDA_ITEM,
-     "5. **O README:** os blocos `TEXTO_PUBLICO_README_*_v417` abaixo s\u00e3o o texto p\u00fablico desta vers\u00e3o, as treze se\u00e7\u00f5es da p\u00e1gina da v417; o lugar \u00e9 da "
+     "5. **O README:** os blocos `TEXTO_PUBLICO_README_*_v417` abaixo s\u00e3o o texto p\u00fablico desta vers\u00e3o, as dezenove se\u00e7\u00f5es da p\u00e1gina da v417; o lugar \u00e9 da "
      "cust\u00f3dia. Por decis\u00e3o do autor de 01/12 (bytes `work\\cunhagens_13out\\%s`, sha16 `%s`), o README pode crescer: o defeito \u00e9 informa\u00e7\u00e3o essencial "
      "n\u00e3o vis\u00edvel e n\u00e3o indexada. N\u00e3o h\u00e1 `PARAGRAFO_*` nesta vers\u00e3o (o \u201co que mudou\u201d do README sai da primeira frase do `ARCO_EN`). A p\u00e1gina desta vers\u00e3o, a "
      "se\u00e7\u00e3o pr\u00f3pria da computa\u00e7\u00e3o e o resumo que o `um.py` v417 emite j\u00e1 n\u00e3o usam \u00abprovada/proved\u00bb fora da frase do estatuto: nenhuma troca de palavra "
      "nos blocos (%d). A se\u00e7\u00e3o da v416, que o artigo selado carrega, fica como foi selada."
      % (FALA_README.name, sha(FALA_README)[:16], N_TROCAS_PORTAO),
      "6. **As fontes pinadas:** %s." % (", ".join("`%s` (registro `%s`)" % (ch, r_) for r_, ch in F["FONTES"]) or "nenhuma"),
-     "7. **O que entrou, por origem:** %d m\u00f3dulos da casa, congelados por bytes da pasta de trabalho do executor (`MANIFESTO_FONTES_v417.json`, sha16 `%s`), e %d "
-     "arquivos de terceiros, lidos dos objetos do commit citado (o id de cada blob conferido). Ordem do autor por bytes: `work\\cunhagens_13out\\%s` (sha16 `%s`) e "
-     "`%s` (sha16 `%s`). A d\u00edvida que o autor apontou em 01/12 (bytes `%s`, sha16 `%s`): depois do selo, s\u00f3 o transporte; a cust\u00f3dia n\u00e3o empilha confer\u00eancia "
-     "al\u00e9m das da esteira." % (NCASA, sha(V / "MANIFESTO_FONTES_v417.json")[:16], NTERC, FALA_ORDEM.name, sha(FALA_ORDEM)[:16], FALA_FECHAR.name,
-                              sha(FALA_FECHAR)[:16], FALA_SELO.name, sha(FALA_SELO)[:16]), "",
+     "7. **O que entrou, por origem:** %d m\u00f3dulos da casa, congelados por bytes: %d do ramo que o autor publicou (`MANIFESTO_RAMO_v417.json`, sha16 `%s`), %d da "
+     "pasta de trabalho do executor (`MANIFESTO_FONTES_v417.json`, sha16 `%s`) e %d da ger\u00eancia (`PEDRAS_C1_v417.json`, sha16 `%s`); e %d arquivos de terceiros, lidos "
+     "dos objetos do commit citado (o id de cada blob conferido). Ordem do autor por bytes: `work\\cunhagens_13out\\%s` (sha16 `%s`), `%s` (sha16 `%s`) e `%s` (sha16 "
+     "`%s`). A d\u00edvida que o autor apontou em 01/12 (bytes `%s`, sha16 `%s`): depois do selo, s\u00f3 o transporte; a cust\u00f3dia n\u00e3o empilha confer\u00eancia al\u00e9m das da "
+     "esteira." % (NCASA, ORIG["ramo"], sha(V / "MANIFESTO_RAMO_v417.json")[:16], ORIG["executor"], sha(V / "MANIFESTO_FONTES_v417.json")[:16], ORIG["gerencia"],
+                  sha(V / "PEDRAS_C1_v417.json")[:16], NTERC, FALA_ORDEM.name, sha(FALA_ORDEM)[:16], FALA_ENTRA.name, sha(FALA_ENTRA)[:16], FALA_SENTIDO.name,
+                  sha(FALA_SENTIDO)[:16], FALA_SELO.name, sha(FALA_SELO)[:16]), "",
      "**Textos da cust\u00f3dia (n\u00fameros lidos do selo, do core, dos manifestos e dos recibos por `montar_handoff_e_linhagem_v417.py` e conferidos antes de "
      "gravar com `custodia_g1.textos.portao`, `custodia_g1.h0dn.conferir_bloco` e a guarda de frases herdada; validade no kernel n\u00e3o \u00e9 credita\u00e7\u00e3o):**", ""]
 H += [mk(i, t) + "\n" for i, t in PROSA]
@@ -510,40 +548,47 @@ H += ["Pasta da cadeia: `work\\cadeia_de_selo\\v417` (candidato `CANDIDATO_v417.
           sha(V / "CANDIDATO_v417.json")[:16], F["CFN"], GATE_FR_PT), ""]
 handoff = "\n".join(H) + "\n"
 # ------------------------------------------------------------------ o bloco do diario (a linhagem e' o registro paralelo: a historia mora aqui)
-CAB = ("## %s \u2014 **%s SELADA (INTERMEDIARIA)** `%s` \u2014 %s (%s): %d da casa e %d de terceiros; %d m\u00f3dulos novos, escada %d \u2192 %d") % (
-    HOJE, VER, U16, TIT_PT, VER, NCASA, NTERC, NALL, A_, B_)
+CAB = ("## %s \u2014 **%s SELADA (COMPLETA)** `%s` \u2014 %s (%s): %d m\u00f3dulos novos, escada %d \u2192 %d") % (HOJE, VER, U16, TIT_PT, VER, NALL, A_, B_)
 LIN = ["", CAB, "<!-- linhagem_%s_selada -->" % VER, "",
        "**O que entrou** [REAL, lido por script]: o `um.py` sha16 `%s` (%s B) sobre a v416 `%s`; escada **%d/%d** (antes %d/%d); %d arquivos novos no kernel: %d "
-       "m\u00f3dulos da casa, da pasta do executor (a lista est\u00e1 em `PEDRAS_v417.json`), e %d arquivos da biblioteca p\u00fablica %s (`%s`, commit `%s`), em "
-       "`TGLExt/CLRSLean/`, com a refer\u00eancia no cabe\u00e7alho de cada um e s\u00f3 o caminho dos imports mudado; %d bandeiras novas; %d declara\u00e7\u00f5es auditadas e %d "
-       "teoremas no relat\u00f3rio de axiomas (as %d de terceiros inclu\u00eddas, sem bandeira), nenhuma fora do trio; registros por especifica\u00e7\u00e3o, todos verificados: "
-       "%s; %s; selo `%s` (sha16 `%s`); o stdout do rito tem `RITO_RC=0` (sha16 `%s`); conferidor TUDO BATE (%d/%d); o elo B(n): %s." % (
-           U16, BYTES_PT, F["ORIG16"], B_, B_, A_, A_, NALL, NCASA, NTERC, LIBR["nome"], LIBR["repositorio"], LIBR["commit"], NB, F["DECL"], F["THM"], NDT,
+       "m\u00f3dulos da casa (%d do ramo que o autor publicou, %d da pasta do executor e %d da ger\u00eancia; a lista est\u00e1 em `PEDRAS_v417.json`) e %d arquivos da "
+       "biblioteca p\u00fablica %s (`%s`, commit `%s`), em `TGLExt/CLRSLean/`, com a refer\u00eancia no cabe\u00e7alho de cada um e s\u00f3 o caminho dos imports mudado; %d "
+       "bandeiras novas; %d declara\u00e7\u00f5es auditadas e %d teoremas no relat\u00f3rio de axiomas (as %d de terceiros inclu\u00eddas, sem bandeira), nenhuma fora do trio; "
+       "registros por especifica\u00e7\u00e3o, todos verificados: %s; %s; selo `%s` (sha16 `%s`); o stdout do rito tem `RITO_RC=0` (sha16 `%s`); conferidor TUDO BATE "
+       "(%d/%d); o elo B(n): %s." % (
+           U16, BYTES_PT, F["ORIG16"], B_, B_, A_, A_, NALL, NCASA, ORIG["ramo"], ORIG["executor"], ORIG["gerencia"], NTERC, LIBR["nome"], LIBR["repositorio"],
+           LIBR["commit"], NB, F["DECL"], F["THM"], NDT,
            "; ".join("`%s` (`%s\u2026`, %d checagens)" % (r_, F["VPRE"][r_], F["NCHK"][r_]) for r_ in F["REGS16"]), GATE_FR_PT, F["TS"], F["SELO16"], F["SO16"],
            F["NCF"], F["NCF"], "rodou (tres recibos)" if BN["modo"] == "RECIBOS" else "n\u00e3o rodou (decis\u00e3o do operador)"), "",
-       "**A rodada** [REAL, lido do selo]: intermedi\u00e1ria. %d ritos calculados e %d reaproveitados; o pilar qu\u00e2ntico no modo `%s`, pela chave; o autoteste do fecho "
-       "`%s`, herdado da rodada completa selada da v416 (selo-base sha256 `%s`), com a fonte das %d fun\u00e7\u00f5es da auditoria igual \u00e0 da v416 (sha256 `%s`). O "
-       "registro `arquivo_unico_v414` passou a dizer os dois modos do pilar e o autoteste da rodada ou herdado." % (
-           RCK.get("computed_and_saved"), RCK.get("reused"), QP.get("mode"), F["selo"].get("fail_closed_selftest"), INH.get("base_seal_sha256"),
-           INH.get("audit_functions"), INH.get("audit_source_sha256")), "",
-       "**A ordem e o caminho** [INPUT; registro paralelo]: a v417 foi aberta em 01/12 para trazer ao kernel o que a bancada derivou depois do congelamento da v416, "
-       "rodando s\u00f3 a curta e publicando tudo (fala por bytes `%s`, sha16 `%s`); no mesmo dia o autor decidiu que a biblioteca p\u00fablica pode ser embutida com a "
-       "refer\u00eancia indexada (fala `%s`, sha16 `%s`) e mandou incorporar tudo e deixar pronto para rodar (fala `%s`, sha16 `%s`). A bancada amarrou a igualdade "
-       "cl\u00e1ssica das duas classes \u00e0 fronteira, com o teorema de Cook\u2013Levin tomado da biblioteca; construiu a m\u00e1quina total, que decide por enumera\u00e7\u00e3o; leu o eco "
-       "e o zero modular na fita; leu o veredito num d\u00edgito na escala de \u03b2; e mediu que as realiza\u00e7\u00f5es constru\u00eddas t\u00eam custo exponencial. A fronteira segue sem "
-       "termo. A palavra da rodada: %s. As p\u00e1ginas da v417 (sha16 `%s` e `%s`); a revis\u00e3o final s\u00f3 com tudo instalado e funcionando, antes de publicar (fala sha16 "
-       "`%s`), feita pela ger\u00eancia, sem outro modelo (fala sha16 `%s`). Validade n\u00e3o \u00e9 credita\u00e7\u00e3o; `NOT_FALSIFIED` nunca \u00e9 `CONFIRMED`." % (
-           FALA_ORDEM.name, sha(FALA_ORDEM)[:16], FALA_BIBLIOTECA.name, sha(FALA_BIBLIOTECA)[:16], FALA_FECHAR.name, sha(FALA_FECHAR)[:16], PAG_PALAVRA,
-           sha(PAG["pt"])[:16], sha(PAG["en"])[:16], sha(FALA_REVISAO)[:16], sha(FALA_REVISAO_FINAL)[:16]), ""]
+       "**A rodada** [REAL, lido do selo]: completa. O kernel compilado do zero; a chave dos pontos de controle desligada e %s ritos reaproveitados; o pilar "
+       "qu\u00e2ntico no modo `%s`; o autoteste do fecho `%s`, rodado nesta rodada (o selo n\u00e3o traz bloco de heran\u00e7a); c\u00f3digo final do lan\u00e7ador %s. O registro `arquivo_unico_v414` "
+       "passou a dizer os dois modos do pilar e o autoteste da rodada ou herdado; o programa sabe selar tamb\u00e9m por rodada intermedi\u00e1ria, e esta n\u00e3o foi uma." % (
+           RCK.get("reused"), QP.get("mode"), F["selo"].get("fail_closed_selftest"), F["RCL"]), "",
+       "**A ordem e o caminho** [INPUT; registro paralelo]: a v417 foi aberta em 01/12 para trazer ao kernel o que a bancada derivou depois do congelamento da v416 "
+       "(fala por bytes `%s`, sha16 `%s`); no mesmo dia o autor decidiu que a biblioteca p\u00fablica pode ser embutida com a refer\u00eancia indexada (fala `%s`, sha16 "
+       "`%s`). Em 13/12 ele mandou concluir a vers\u00e3o com tudo o que derivou no per\u00edodo, conferindo antes se tudo tinha subido (fala `%s`, sha16 `%s`); disse que "
+       "tudo entra, com os m\u00f3dulos da ger\u00eancia e os nomes dados a eles (falas `%s`, sha16 `%s`, e `%s`, sha16 `%s`); fixou a ordem das rodadas, primeiro a curta "
+       "e depois a completa (fala `%s`, sha16 `%s`); e, antes de dormir, mandou rodar a completa de forma desassistida at\u00e9 o handoff (fala `%s`, sha16 `%s`). A "
+       "primeira rodada curta terminou com c\u00f3digo 0 e o conferidor achou dois defeitos da montagem (a contagem do livro-raz\u00e3o da v389 somava os arquivos de "
+       "terceiros; a lista de chaves novas do conferidor); consertados, a segunda bateu, e s\u00f3 ent\u00e3o saiu a completa%s. A bancada amarrou a igualdade cl\u00e1ssica "
+       "das duas classes \u00e0 fronteira, com o teorema de Cook\u2013Levin tomado da biblioteca; construiu a m\u00e1quina total, que decide por enumera\u00e7\u00e3o; leu o eco e o "
+       "zero modular na fita; leu o veredito num d\u00edgito na escala de \u03b2; e mediu que as realiza\u00e7\u00f5es constru\u00eddas t\u00eam custo exponencial. A ger\u00eancia trouxe ao "
+       "kernel o bit do sentido, a m\u00e1quina que l\u00ea o pr\u00f3prio c\u00f3digo, a busca que l\u00ea os c\u00f3digos e o n\u00e3o como rel\u00f3gio. A fronteira segue sem termo. A palavra "
+       "da rodada: %s. As p\u00e1ginas da v417 (sha16 `%s` e `%s`); a revis\u00e3o final s\u00f3 com tudo instalado e funcionando, antes de publicar (fala sha16 `%s`), feita "
+       "pela ger\u00eancia, sem outro modelo (fala sha16 `%s`). Validade n\u00e3o \u00e9 credita\u00e7\u00e3o; `NOT_FALSIFIED` nunca \u00e9 `CONFIRMED`." % (
+           FALA_ABRIR.name, sha(FALA_ABRIR)[:16], FALA_BIBLIOTECA.name, sha(FALA_BIBLIOTECA)[:16], FALA_ORDEM.name, sha(FALA_ORDEM)[:16], FALA_ENTRA.name,
+           sha(FALA_ENTRA)[:16], FALA_SENTIDO.name, sha(FALA_SENTIDO)[:16], FALA_FECHAR.name, sha(FALA_FECHAR)[:16], FALA_COMPLETA.name, sha(FALA_COMPLETA)[:16],
+           CONF_NAO_BATEU_LIN, PAG_PALAVRA, sha(PAG["pt"])[:16], sha(PAG["en"])[:16], sha(FALA_REVISAO)[:16], sha(FALA_REVISAO_FINAL)[:16]), ""]
 linhagem = "\n".join(LIN)
 ADENDO = ["", "## ADENDO %s \u2014 a v417 selada `%s` (o caminho cr\u00edtico n\u00e3o muda de estatuto)" % (HOJE, U16), "<!-- desenho_%s_selada -->" % VER, "",
           "A v417 acrescenta %d m\u00f3dulos da casa e %d arquivos de uma biblioteca p\u00fablica de terceiros ao kernel contra a v416; escada %d \u2192 %d, tudo no trio. "
           "Nenhum dos m\u00f3dulos deriva a hip\u00f3tese H3 nem \u00e9 termo da fronteira na l\u00edngua cl\u00e1ssica (`AFronteira`: computar o leitor, na m\u00e1quina de fita que "
           "recebe s\u00f3 a f\u00f3rmula, em tempo polinomial); o enunciado do fecho da v392 n\u00e3o muda. O que a vers\u00e3o acrescenta ao desenho: a fronteira equivale, por termo "
           "do kernel, \u00e0 igualdade cl\u00e1ssica das duas classes escrita com as defini\u00e7\u00f5es do livro-texto (com o teorema de Cook\u2013Levin tomado da biblioteca) e \u00e0 "
-          "exist\u00eancia de um leitor de unidade fixa; a m\u00e1quina total decide por enumera\u00e7\u00e3o; e as realiza\u00e7\u00f5es constru\u00eddas do leitor t\u00eam custo exponencial nas "
-          "fam\u00edlias medidas. O selo \u00e9 de rodada intermedi\u00e1ria (o autoteste herdado da rodada completa da v416). O gate n\u00e3o se move: %s. Validade no kernel "
-          "n\u00e3o \u00e9 credita\u00e7\u00e3o." % (NCASA, NTERC, A_, B_, GATE_FR_PT), ""]
+          "exist\u00eancia de um leitor de unidade fixa; a m\u00e1quina total decide por enumera\u00e7\u00e3o; as realiza\u00e7\u00f5es constru\u00eddas do leitor t\u00eam custo exponencial nas "
+          "fam\u00edlias medidas; e, com um rel\u00f3gio do sim, o veredito falso \u00e9 o sil\u00eancio da busca dentro dele (`ONaoEORelogio`), sem que nenhum rel\u00f3gio polinomial "
+          "esteja provado. O selo \u00e9 de rodada completa. O gate \u00e9 o da v416, lido de novo na rodada: %s. Validade no kernel n\u00e3o \u00e9 credita\u00e7\u00e3o."
+          % (NCASA, NTERC, A_, B_, GATE_FR_PT), ""]
 adendo = "\n".join(ADENDO)
 # ------------------------------------------------------------------ a conferencia pelos parsers e guardas da G1 e pela guarda de frases, ANTES de escrever
 viol = []
@@ -554,7 +599,7 @@ else:
     q = mq.groupdict()
     for nome, a, b in (("v", q["v"], VER), ("pin", q["pin"], U16), ("bytes", int(q["bytes"].replace(",", "").replace(".", "")), F["BYTES"]),
                        ("ant", q["ant"], ANT), ("antpin", q["antpin"], F["ORIG16"]), ("escada", "%s/%s" % (q["a"], q["b"]), "%d/%d" % (B_, B_)),
-                       ("comp", "INTERMEDIARIA" in q["comp"], True), ("rc", q["rc"], "0"), ("st", q["st"], "HERDADO"), ("gate", F["GATE"] in q["gate"], True),
+                       ("comp", "COMPLETA" in q["comp"], True), ("rc", q["rc"], "0"), ("st", q["st"], "PASSED"), ("gate", F["GATE"] in q["gate"], True),
                        # the custody's reader (nos.ler_handoff) takes the gate as untouched only by the word, between «gate» and the first semicolon
                        ("gate intocado (a palavra que o leitor da custodia le)", "intocado" in q["gate"], F["GATE"] == F["GATE415"])):
         if a != b:
@@ -582,7 +627,7 @@ if not any(k.startswith("O elo B(n)") for k in secoes_h) or not any(k.lower().st
 elo = set(re.findall(r"\b[0-9a-f]{16}\b", next((v for k, v in secoes_h.items() if k.startswith("O elo B(n)")), "")))
 if BN["modo"] == "RECIBOS" and not set(BN["recibos"].values()) <= elo:
     viol.append("o paragrafo do elo B(n) nao traz o sha16 dos tres recibos")
-for k in ("O selo desta vers\u00e3o \u00e9 de rodada intermedi\u00e1ria", "A biblioteca de terceiros", "A revis\u00e3o final antes do push", "A interface do Um depois da publica\u00e7\u00e3o"):
+for k in ("O selo desta vers\u00e3o \u00e9 de rodada completa", "A biblioteca de terceiros", "A revis\u00e3o final antes do push", "A interface do Um depois da publica\u00e7\u00e3o"):
     if k not in secoes_h:
         viol.append("falta o paragrafo «%s» para a custodia" % k)
 conh = set(re.findall(r"(?<![0-9a-fA-F])[0-9a-f]{16}(?![0-9a-fA-F])", handoff)) | {sha(F["um"]), U16}

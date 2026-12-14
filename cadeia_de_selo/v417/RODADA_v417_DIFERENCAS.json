@@ -99,7 +99,7 @@
  "conferir_pos_rodada_v417.py": {
   "derivado_de": "v416\\conferir_pos_rodada_v416.py",
   "fonte_sha256": "0aacaaf6f8c4dae6f538167978de31e01998ed862565dfd62d338fdfb53bb816",
-  "sha256": "cbab937311c88a0d1fa513a5c2263abdd59b5bfa647338c372293af565eb6940",
+  "sha256": "a6c6fccc17ddd928512df6361ea69b21fa2ff4123eb7f48ff32246ceed8df0ac",
   "substituicoes": [
    {
     "porque": "the name",
@@ -116,7 +116,7 @@
    {
     "porque": "the only keys the v417 may add to the core",
     "de": "NEW_KEYS = {\"pedras_v416\", \"kh_n1_cobertura_v416\", \"guarda_frases_v416\"}     # the only keys v416 may add to the core",
-    "para": "NEW_KEYS = {\"pedras_v417\", \"kh_n1_cobertura_v417\", \"biblioteca_de_terceiros_v417\", \"guarda_frases_v417\", \"third_party_v417\"}     # the only keys v417 may add to the core",
+    "para": "NEW_KEYS = {\"pedras_v417\", \"kh_n1_cobertura_v417\", \"biblioteca_de_terceiros_v417\", \"guarda_frases_v417\", \"third_party_v417\", \"clausula_integral_v417\", \"bancadas_v417\", \"producao_de_z_v417\"}     # the only keys v417 may add to the core",
     "vezes": 1
    },
    {
@@ -138,21 +138,9 @@
     "vezes": 1
    },
    {
-    "porque": "the launcher of the intermediate run does not stop the native server (no code 18) and has no job object",
-    "de": "check(\"RITO_RC=0 e LANCADOR_RC=0 (ou 18: servidor nativo nao religado) nas duas ultimas linhas\",\n      prev == b\"RITO_RC=0\" and bool(m_l) and m_l.group(1) in (b\"0\", b\"18\"),",
-    "para": "check(\"RITO_RC=0 e LANCADOR_RC=0 nas duas ultimas linhas (o programa expoe o selo)\",\n      prev == b\"RITO_RC=0\" and bool(m_l) and m_l.group(1) == b\"0\",",
-    "vezes": 1
-   },
-   {
     "porque": "the record says which kind of run it was",
     "de": "      and is0(rr.get(\"rc\")) and rr.get(\"falha_terminal\") == [] and rr.get(\"falha_interna\") == []",
-    "para": "      and is0(rr.get(\"rc\")) and rr.get(\"modo\") == \"INTERMEDIARIA\" and rr.get(\"pasta\") == RUN and rr.get(\"falha_terminal\") == [] and rr.get(\"falha_interna\") == []",
-    "vezes": 1
-   },
-   {
-    "porque": "no job object in this launcher",
-    "de": "      and rr.get(\"encerramentos_forcados\") == [] and is0(rr.get(\"processos_vivos_no_job_ao_fim_do_programa\"))",
-    "para": "      and rr.get(\"encerramentos_forcados\") == []",
+    "para": "      and is0(rr.get(\"rc\")) and rr.get(\"modo\") == \"COMPLETA\" and rr.get(\"pasta\") == RUN and rr.get(\"falha_terminal\") == [] and rr.get(\"falha_interna\") == []",
     "vezes": 1
    },
    {
@@ -192,15 +180,15 @@
     "vezes": 1
    },
    {
-    "porque": "the selftest is inherited from the sealed complete run of the base, and the seal names the base seal",
+    "porque": "the selftest ran in this run: passed, and the seal carries no inheritance block (the program writes it only when it inherits)",
     "de": "    check(\"autoteste fail-closed\", S.get(\"fail_closed_selftest\") == \"FAIL_CLOSED_SELFTEST_PASSED\")",
-    "para": "    _inh = S.get(\"selftest_inheritance_v417\") or {}\n    check(\"autoteste fail-closed: HERDADO da rodada completa selada da v416, com o selo-base e a auditoria nomeados no selo\",\n          S.get(\"fail_closed_selftest\") == \"FAIL_CLOSED_SELFTEST_INHERITED_FROM_SEALED_V416\" and _inh.get(\"state\") == \"INHERITED\" and _inh.get(\"base_seal_sha256\") == sha(seal0_b)\n          and _inh.get(\"base_um_py_sha256\") == man[\"base_sha256\"] and _inh.get(\"audit_source_sha256\") == man[\"heranca_do_autoteste\"][\"base\"][\"audit_source_sha256\"]\n          and \"[v417 autoteste] HERDADO da rodada selada da v416\" in out and \"[v31 autoteste] PULADO\" not in out, [S.get(\"fail_closed_selftest\"), _inh.get(\"state\")])\n    check(\"o selo-base e' de rodada completa, com o autoteste aprovado\", S0.get(\"fail_closed_selftest\") == \"FAIL_CLOSED_SELFTEST_PASSED\"\n          and (S0.get(\"rite_checkpoints\") or {}).get(\"switch_on\") is False and (S0.get(\"rite_checkpoints\") or {}).get(\"reused\") == 0)",
+    "para": "    check(\"autoteste fail-closed: rodou nesta rodada e passou (o selo nao traz o bloco da heranca, que o programa grava apenas quando herda; as capturas do autoteste estao na pasta da rodada)\",\n          S.get(\"fail_closed_selftest\") == \"FAIL_CLOSED_SELFTEST_PASSED\" and \"selftest_inheritance_v417\" not in S\n          and \"[v417 autoteste] HERDADO\" not in out and \"[v31 autoteste] PULADO\" not in out\n          and \"[selo] fail_closed_selftest registrado no selo: FAIL_CLOSED_SELFTEST_PASSED\" in out\n          and all(os.path.isfile(os.path.join(RUN, n_)) for n_ in (\"tgl_kernel_audit_capture_selftest_tampered.txt\", \"tgl_kernel_audit_capture_selftest_restored.txt\")),\n          [S.get(\"fail_closed_selftest\"), S.get(\"selftest_inheritance_v417\")])",
     "vezes": 1
    },
    {
-    "porque": "the switch of the checkpoints is on (the pillar is read by its key) and the seal says what was reused",
+    "porque": "the complete run: the switch of the checkpoints off, nothing reused",
     "de": "    check(\"rodada completa, nenhum rito reaproveitado\", (S.get(\"rite_checkpoints\") or {}).get(\"reused\") == 0)",
-    "para": "    _rc = S.get(\"rite_checkpoints\") or {}\n    check(\"rodada intermediaria: a chave dos pontos de controle ligada e dita no selo, com cada rito no registro\",\n          _rc.get(\"switch_on\") is True and type(_rc.get(\"reused\")) is int and type(_rc.get(\"computed_and_saved\")) is int\n          and _rc.get(\"reused\") + _rc.get(\"computed_and_saved\") == len(_rc.get(\"log\") or []) and isinstance(_rc.get(\"reading\"), str),\n          {k: _rc.get(k) for k in (\"reused\", \"computed_and_saved\", \"reading\")})",
+    "para": "    check(\"rodada completa: a chave dos pontos de controle desligada, nenhum rito reaproveitado\",\n          (S.get(\"rite_checkpoints\") or {}).get(\"switch_on\") is False and (S.get(\"rite_checkpoints\") or {}).get(\"reused\") == 0, S.get(\"rite_checkpoints\"))",
     "vezes": 1
    },
    {
@@ -208,12 +196,6 @@
     "de": "\"MANIFESTO_DADO_DA_RODADA_v416.json\"",
     "para": "\"MANIFESTO_DADO_DA_RODADA_v417.json\"",
     "vezes": 2
-   },
-   {
-    "porque": "the pillar is reused by its key",
-    "de": "    check(\"pilar calculado e selado\", qp.get(\"mode\") == \"COMPUTE\" and qp.get(\"all_verified\") is True",
-    "para": "    check(\"pilar reaproveitado pela chave e selado\", qp.get(\"mode\") == \"REUSE\" and qp.get(\"all_verified\") is True",
-    "vezes": 1
    },
    {
     "porque": "the files the inherited scan reads grow with the house modules and the third-party files",
@@ -228,15 +210,9 @@
     "vezes": 1
    },
    {
-    "porque": "the local re-reading accepts the three objects (the inherited state is one of the accepted ones)",
-    "de": "        check(\"conferencia local dos tres objetos emitidos\", not r, r[:8])",
-    "para": "        check(\"conferencia local dos tres objetos emitidos (com o autoteste herdado)\", not r, r[:8])",
-    "vezes": 1
-   },
-   {
     "porque": "its own receipt, marked",
     "de": "rec = {\"quando\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"n\": len(C)",
-    "para": "rec = {\"modo\": \"INTERMEDIARIA\", \"pasta\": RUN, \"quando\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"n\": len(C)",
+    "para": "rec = {\"modo\": \"COMPLETA\", \"pasta\": RUN, \"quando\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"n\": len(C)",
     "vezes": 1
    },
    {
@@ -347,7 +323,7 @@
  "conferir_pos_rodada_ensaio_v417.py": {
   "derivado_de": "v416\\conferir_pos_rodada_v416.py",
   "fonte_sha256": "0aacaaf6f8c4dae6f538167978de31e01998ed862565dfd62d338fdfb53bb816",
-  "sha256": "7a291c697d9a376c409fe2ea54d094f09ffa009b5b3e837d95018ad615afb96b",
+  "sha256": "74dec15d8c013cf3f9f57b33b4736eb4f6f9da01caf345536115620dcf8ab8bf",
   "substituicoes": [
    {
     "porque": "the name",
@@ -364,7 +340,7 @@
    {
     "porque": "the only keys the v417 may add to the core",
     "de": "NEW_KEYS = {\"pedras_v416\", \"kh_n1_cobertura_v416\", \"guarda_frases_v416\"}     # the only keys v416 may add to the core",
-    "para": "NEW_KEYS = {\"pedras_v417\", \"kh_n1_cobertura_v417\", \"biblioteca_de_terceiros_v417\", \"guarda_frases_v417\", \"third_party_v417\"}     # the only keys v417 may add to the core",
+    "para": "NEW_KEYS = {\"pedras_v417\", \"kh_n1_cobertura_v417\", \"biblioteca_de_terceiros_v417\", \"guarda_frases_v417\", \"third_party_v417\", \"clausula_integral_v417\", \"bancadas_v417\", \"producao_de_z_v417\"}     # the only keys v417 may add to the core",
     "vezes": 1
    },
    {
@@ -498,12 +474,12 @@
  "rodada_v417.py": {
   "derivado_de": "v416\\rodada_curta_v416.py",
   "fonte_sha256": "03b1eac91d57f01862a95bd3d8764886d8b72c2d56fade9ee0b642b73954d35d",
-  "sha256": "9b6cba64132c24d4996e3c0c75e4a49b85fb9fc760bdda1faf29decf61a68fbb",
+  "sha256": "45fbd349bc1a1808bf32192793f21ff81a8469e352aa5e428961f378f919bb4a",
   "substituicoes": [
    {
     "porque": "what it is",
     "de": "\"\"\"rodada_curta_v416.py -- the launcher of the SHORT run of the v416 candidate (operator's order of 26/11/2026: after a refused run,\nfix and run the short version first; the complete run only after the short one passes).\n",
-    "para": "\"\"\"rodada_v417.py -- the launcher of the INTERMEDIATE run of the v417 candidate (derived from the short launcher of the v416 by\nderivar_rodada_v417.py). By the author's order of 01/12/2026 the v417 runs the short run only and is published: this run seals.\n",
+    "para": "\"\"\"rodada_v417.py -- the launcher of the INTERMEDIATE run of the v417 candidate (derived from the short launcher of the v416 by\nderivar_rodada_v417.py). By the author's order of 13/12/2026 the v417 is sealed by the complete run (rodada_completa_v417.py), after\nthis short one says that everything is right: this launcher runs only the rehearsal (--ensaio) and refuses without it.\n",
     "vezes": 1
    },
    {
@@ -549,9 +525,9 @@
     "vezes": 1
    },
    {
-    "porque": "the candidate manifest",
+    "porque": "the candidate manifest; the run that seals is the complete one, with its own launcher",
     "de": "    can = json.loads(open(os.path.join(HERE, \"CANDIDATO_v416.json\"), \"rb\").read())",
-    "para": "    can = json.loads(open(os.path.join(HERE, \"CANDIDATO_v417.json\"), \"rb\").read())",
+    "para": "    if not ENSAIO:\n        refuse(20, \"the v417 is sealed by the complete run (rodada_completa_v417.py): this launcher runs only the rehearsal (--ensaio)\")\n    can = json.loads(open(os.path.join(HERE, \"CANDIDATO_v417.json\"), \"rb\").read())",
     "vezes": 1
    },
    {
@@ -618,6 +594,79 @@
     "porque": "the checker of this folder",
     "de": "    say(\"conferidor da rodada curta\")\n    r = subprocess.run([sys.executable, \"-B\", \"-X\", \"utf8\", os.path.join(HERE, \"conferir_rodada_curta_v416.py\")], cwd=HERE,",
     "para": "    say(\"conferidor da rodada\")\n    r = subprocess.run([sys.executable, \"-B\", \"-X\", \"utf8\", os.path.join(HERE, \"conferir_pos_rodada_ensaio_v417.py\" if ENSAIO else \"conferir_pos_rodada_v417.py\")], cwd=HERE,",
+    "vezes": 1
+   }
+  ]
+ },
+ "rodada_completa_v417.py": {
+  "derivado_de": "v416\\rodada_v416.py",
+  "fonte_sha256": "db1f048df185ab00e7aff70f13d83efa4291a79db63b46c162bfdb869e2083b0",
+  "sha256": "7d60275384e087b1c1df886840d55ab339f22c53b2d864b674b169a635302b00",
+  "substituicoes": [
+   {
+    "porque": "the names of the version",
+    "de": "v416",
+    "para": "v417",
+    "vezes": 36
+   },
+   {
+    "porque": "the names of the version",
+    "de": "v415",
+    "para": "v416",
+    "vezes": 15
+   },
+   {
+    "porque": "the names of the version",
+    "de": "k416",
+    "para": "k417",
+    "vezes": 3
+   },
+   {
+    "porque": "the name and where it comes from",
+    "de": "\"\"\"rodada_v417.py -- the single complete run of v417 (derived from the v416 launcher by gerar_lancador_v417.py).",
+    "para": "\"\"\"rodada_completa_v417.py -- the single complete run of v417, the run that seals (derived from the complete launcher of the v416 by\nderivar_rodada_v417.py; the differences are in RODADA_v417_DIFERENCAS.json).",
+    "vezes": 1
+   },
+   {
+    "porque": "the usage line",
+    "de": "usage: python -X utf8 rodada_v417.py --revisao REVISAO_APROVADA_v417.json",
+    "para": "usage: python -X utf8 rodada_completa_v417.py --revisao REVISAO_APROVADA_v417.json",
+    "vezes": 1
+   },
+   {
+    "porque": "its own name in the launch chain",
+    "de": "CHAIN = [\"CANDIDATO_v417.json\", \"MANIFESTO_DADO_DA_RODADA_v417.json\", \"rodada_v417.py\", \"conferir_pos_rodada_v417.py\"]",
+    "para": "CHAIN = [\"CANDIDATO_v417.json\", \"MANIFESTO_DADO_DA_RODADA_v417.json\", \"rodada_completa_v417.py\", \"conferir_pos_rodada_v417.py\"]",
+    "vezes": 1
+   },
+   {
+    "porque": "its own name in the launch chain (the hash read at the launch)",
+    "de": "           \"rodada_v417.py\": sha(os.path.join(HERE, \"rodada_v417.py\")),",
+    "para": "           \"rodada_completa_v417.py\": sha(os.path.join(HERE, \"rodada_completa_v417.py\")),",
+    "vezes": 1
+   },
+   {
+    "porque": "the record says which kind of run it was, where, and which form the author's word had",
+    "de": "    rec = {\"rodada_id\": run_id, \"inicio\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"candidato_sha256\": s,",
+    "para": "    rec = {\"modo\": \"COMPLETA\", \"pasta\": RUN, \"palavra_do_autor\": \"FORMA_FIXA_1_CONCORDO\" if fixed_form else \"ORDEM_DE_13_12_2026_RODAR_A_COMPLETA_DESASSISTIDA\",\n           \"rodada_id\": run_id, \"inicio\": datetime.datetime.now().isoformat(timespec=\"seconds\"), \"candidato_sha256\": s,",
+    "vezes": 1
+   },
+   {
+    "porque": "the author's order of 13/12/2026 to run the complete version unattended up to the handoff: his own bytes, pinned by the hash read from the file",
+    "de": "MANAGER_VERDICT = \"VEREDITO: CERTO_PELA_GERENCIA_POR_ORDEM_DO_AUTOR\"",
+    "para": "MANAGER_VERDICT = \"VEREDITO: CERTO_PELA_GERENCIA_POR_ORDEM_DO_AUTOR\"\nAUTHOR_LAUNCH_ORDER_SHA256 = \"82a0aa8e3225f3ee4c8b73102815dbcf856b276f2658f2617db3cfcd5485ec7a\"   # the author's order of 13/12/2026 (his own bytes): run the complete version unattended up to the handoff",
+    "vezes": 1
+   },
+   {
+    "porque": "the author's word: the fixed form, or his order of 13/12/2026 to run the complete version (given when he could not be asked the fixed form)",
+    "de": "    if not (fixed_form and receipt.get(\"pergunta\") == 1 and receipt.get(\"decisao\") == \"CONCORDA\" and receipt.get(\"candidato_sha256\") == s\n",
+    "para": "    launch_order = hashlib.sha256(fala).hexdigest() == AUTHOR_LAUNCH_ORDER_SHA256\n    word_ok = ((fixed_form and receipt.get(\"pergunta\") == 1 and receipt.get(\"decisao\") == \"CONCORDA\")\n               or (launch_order and receipt.get(\"pergunta\") is None and receipt.get(\"decisao\") == \"ORDEM_DE_RODAR_A_COMPLETA_DESASSISTIDA\"))\n    if not (word_ok and receipt.get(\"candidato_sha256\") == s\n",
+    "vezes": 1
+   },
+   {
+    "porque": "the message of that refusal",
+    "de": "        refuse(6, \"the author's answer to question 1 is not «1: concordo» (with or without the space after «1:»), or its receipt is not pinned to this candidate and this page\")",
+    "para": "        refuse(6, \"the author's word is neither «1: concordo» (with or without the space after «1:») nor his order of 13/12/2026 to run the complete \"\n                  \"version (his own bytes), or its receipt is not pinned to this candidate and this page\")",
     "vezes": 1
    }
   ]

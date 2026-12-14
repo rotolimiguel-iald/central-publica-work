@@ -1,0 +1,7 @@
+# Revalidação da Bancada para v417
+
+1. Preservar as duas instalações com pré-selo ausente. O registro CADEIA.json confere os hashes das cópias contra os instaladores. A validação oficial R3.7 também abre os backups nos caminhos efetivamente registrados. Essa leitura dos originais ficou fora deste ensaio.
+2. Resolver a recusa N1k em revisão do gerador/verificador para os módulos afetados, com critério auditável, ou apresentar evidências que satisfaçam a regra vigente. Regenerar recibo e critérios contra a base v416 e a cobertura independente do candidato e repetir T17 sobre a cópia selada. Preservar os dois negativos.
+3. Para alvo v417 o R3.7 exige recibo pré-selo admitido com identidade da Bancada e salto de B22/v415 até a base v416, cadeia pinada e alvo consecutivo v417. Uma cadeia até v417 serve ao próximo selo v418. A gerência deve admitir expressamente a recuperação tardia ou uma rota revisada e registrar seus pinos e a decisão do operador. O pedido 1769 tratava de v416.
+4. Na unidade autorizada, reconferir identidade e caminhos de produção, pinos do B22, programa, selo, manifesto do kernel, bateria, cadeia e recibos. Fazer ensaio oficial em saída nova permitida. Após êxito, c1 emite SINCRONIZACAO_BANCADA vinculada a este ensaio e à v417.
+5. Com o evento conferido, custodiar backup e plano de reversão por hash, drenar/parar, aplicar, religar e conferir o contrato servido. Arquivar separadamente os recibos oficiais de parada, aplicação e religamento. Esta entrega termina no ensaio local.
