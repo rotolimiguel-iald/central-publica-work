@@ -1,0 +1,103 @@
+// Isolated controllers. Bind the two unchanged transport imports to the baseline.
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+const [s,a]=process.argv.slice(2);
+const read=(p,n)=>fs.readFileSync(path.join(p,'app',n),'utf8');
+const url=n=>pathToFileURL(path.join(a,'app',n)).href;
+const source=read(s,'iald.js');
+const slice=(start,end)=>{
+ const i=source.indexOf(start),j=source.indexOf(end,i);
+ assert(i>=0&&j>i);
+ return source.slice(i,j);
+};
+const owner='a'.repeat(64),other='b'.repeat(64),report={};
+const reading=slice('const readingPilot = (','function guardar(chave');
+const element=()=>({children:[],style:{removeProperty(){}},setAttribute(){},removeAttribute(){},toggleAttribute(){},addEventListener(){},removeEventListener(){},append(){},appendChild(){},remove(){},before(){},hidden:false});
+const canvas=element();
+const dom={documentElement:{hasAttribute:()=>false},getElementById:id=>id==='conversa-interna'?canvas:element(),addEventListener(){},removeEventListener(){}};
+let grant=true,probes=0;
+const ui=new Function('document','el','fetchIALD','backgroundOwner',
+"const window={}, S={}, conversationScroll=null, artifactAccessUI=null, DEMO=false, tokenApp=()=>'', portaoNecessario=()=>false, backgroundHidden=()=>false, ownerPrivateActive=()=>false;"+
+reading+";return {readingPilot,stableReadingPrefix}")(dom,element,async()=>{
+ probes++;
+ return Response.json(grant?{enabled:true,features:['client']}:{enabled:false,features:[]});
+},other);
+await ui.readingPilot.authorize();
+report.grantWithoutServerAccount=ui.readingPilot.active();
+grant=false;
+await ui.readingPilot.authorize();
+report.afterDisabledOnSamePage={active:ui.readingPilot.active(),probes};
+ui.readingPilot.reset();
+await ui.readingPilot.authorize();
+assert(!ui.readingPilot.active());
+report.singleParagraphVisible=ui.stableReadingPrefix('texto '.repeat(1000)).length;
+assert.equal(ui.stableReadingPrefix("first\n\nsecond"),"first\n");
+const codec=await import(url('chat_wire_codec.mjs'));
+const transport=await import(url('iald_transport.mjs'));
+const pilotRaw=read(s,'iald_pilot_wire.mjs').replace("'./chat_wire_codec.mjs'",JSON.stringify(url('chat_wire_codec.mjs')));
+const pilotWire=await import("data:text/javascript;base64,"+Buffer.from(pilotRaw).toString('base64'));
+const factory=new Function('loadByteTransport','pilotWire',slice('const TERMINAL_JOB_STATUSES','// Account-scoped durable JSON')+
+ slice('const THINK_MAX_TOKENS','// Called only after a complete stream').replace("import('./iald_pilot_wire.mjs')","Promise.resolve(pilotWire)")+
+ ';return createDurableChatJobs')(async()=>transport,pilotWire);
+const session={account:owner,transport:{protocol:codec.PROTOCOL,codec:codec.CODEC,query:codec.QUERY,bases:false},
+ wire:{protocol:pilotWire.PROTOCOL,profile:pilotWire.PROFILE,ttl:900,block_bytes:524288,bases:[]}};
+report.codec=await codec.codecAvailable();
+const payload={iald_conv:'conv',iald_mode:'think',stream:true,messages:[{role:'user',content:[{type:'image_url',image_url:{url:'data:image/png;base64,'+Buffer.alloc(200000,11).toString('base64')}}]}]};
+const bytes=Buffer.alloc(200000);
+let seed=555;
+for(let i=0;i<bytes.length;i++){ seed=(Math.imul(seed,1664525)+1013904223)>>>0;bytes[i]=seed>>>24; }
+payload.messages[0].content[0].image_url.url='data:image/png;base64,'+bytes.toString('base64');
+async function run(mode){
+ let plan=0,blocks=0,posts=0,lookups=0,newBlocked=false;
+ const db=new Map();
+ const storage={getItem:k=>db.get(k)??null,setItem:(k,v)=>db.set(k,v)};
+ const mock=async(route,opts)=>{
+  if(route==='/api/chat-jobs/session')return Response.json(session);
+  if(route==='/api/iald/pilot')return Response.json({enabled:true,features:['wire']});
+  if(route.endsWith('/plan')){
+    plan++;
+    const input=JSON.parse(new TextDecoder().decode(opts.body));
+    return Response.json({...input,slots:input.items.map(item=>({...item,ref:'X'.repeat(32),ttl_ms:900000,have:[],complete:false}))});
+  }
+  if(route.endsWith('/block')){
+    blocks++;
+    if(mode==='block')return Response.json({error:'wire_denied',no_dispatch_this_submission:true,automatic_retry:false},{status:403});
+    const buffer=Buffer.from(opts.body),header=JSON.parse(buffer.subarray(4,4+buffer.readUInt32BE(0)));
+    return Response.json({...header,complete:true});
+  }
+  if(route==='/api/chat-jobs' && opts.method==='POST'){
+   posts++;
+   const wire=JSON.parse(new TextDecoder().decode(opts.body));
+   assert.equal(wire.iald_transport.protocol,session.wire.protocol);
+   return Response.json({code:'reference_unavailable',no_dispatch_this_submission:true,automatic_retry:false},{status:410});
+  }
+  if(route==='/api/chat-jobs')return Response.json({account:owner,jobs:[]});
+  if(route.startsWith('/api/chat-jobs/')){lookups++;return Response.json({error:'absent'},{status:404});}
+  throw Error('Unexpected mock path');
+ };
+ const jobs=factory({request:mock,storage});jobs.setOwner(owner);
+ let job=await jobs.begin(payload);
+ const failures=[];
+ for(let i=0;i<2;i++){
+  try{await jobs.stream(job).next();}catch(e){failures.push({http:e.httpStatus,pending:e.pending,terminal:!!e.terminal,noRetry:!!e.noRetry});}
+  [job]=await jobs.discover(()=>true);
+ }
+ try{await jobs.begin(payload);}catch(e){newBlocked=!!e.pending;}
+ return {plan,blocks,posts,lookups,newBlocked,pending:jobs.pending().length,attempted:job?.attempted,failures};
+}
+report.refusal=await run('final');
+report.block=await run('block');
+
+const docPart=new Function("const bytes=s=>new TextEncoder().encode(s);"+
+  pilotRaw.slice(pilotRaw.indexOf('function documentPart'),pilotRaw.indexOf('function imagePart'))+
+  ';return documentPart')();
+const doc=name=>'\n\n[ARQUIVO: '+name+']\n'+'x'.repeat(5000)+'\n[FIM]\n';
+const simple=doc('sample1'),combo=simple+doc('sample2');
+assert.equal(docPart(simple+'\nquestion').tail,'\nquestion');
+assert.equal(docPart(combo+'\nquestion').tail,'\nquestion');
+assert.equal(docPart(simple+'\nquestion\n[FIM]\nextra'),undefined);
+assert.equal(docPart('words'),undefined);
+report.rc2Documents={single:true,adjacent:true,ambiguousFooterRejected:true,plainIgnored:true};
+console.log(JSON.stringify(report));

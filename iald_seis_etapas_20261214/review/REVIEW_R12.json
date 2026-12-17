@@ -1,0 +1,202 @@
+{
+  "verdict": "BLOCK",
+  "blocking": [
+    "R12-01",
+    "R12-02"
+  ],
+  "task_id": "deploy",
+  "unit": "F9.APP_SEIS_ETAPAS_20261214",
+  "reviewer": "codex-iald-seis-etapas-reviewer-r5",
+  "candidate": "R12",
+  "plan_sha256": "0c076c1e29662f24c305b14c698501c13a61621cf5b1ad7906ef3be792d0044d",
+  "installer_sha256": "4be8b64a2b1b12432576cb4b7861c41f583c6c3a99968580cc4959f2e84bb20a",
+  "verifier_sha256": "113dc422b39ef97e3467fad302bad0e3ac74d7da668791565fe5f4b4d34a1197",
+  "basis": {
+    "checked_rows": 18,
+    "single_change": "iald_web_server.py",
+    "installed_sha256": "655dbadbf3a929935a10aa20ef6546d1358a2a07a11550e5465d1cae79c4450c",
+    "stage_sha256": "9b022c8944cec2289dfeaed042d982ab3bf948e063b291a56184f6703ecb0a1f",
+    "only_changed_function": "_capture_science",
+    "lines": [
+      5647,
+      5670
+    ],
+    "same_bytes_outside_function": true,
+    "unchanged_science_identity": true,
+    "previous_plan_sha256": "bfde36ba12e827ed73c0b7297e20b5b2575b7fae1854af3392bcf29ef3c77733",
+    "helper_sha256": "0984050c1678331260e1183730da3945156eb95e71c80454d287371070c2bd5d"
+  },
+  "references": {
+    "integration/pilot_install_r7.py": "da4484e74cdaf7d302870a39acacfa906f6de68877983cad07c9519aa3c82af7",
+    "rc11/INSTALLED.json": "a74152e8b61a295a6747212620a7b887cdec02d231d37a9ab30b98abf185480d",
+    "review/REVIEW_R11.json": "8e8a2ee3d1402ca004ee62bbb12f4e66ffeb903a7a596e3c8a13682d8c3fc743",
+    "r12/test.py": "be07ae6539078d22b6ec249a3da6d8807c469fa761f9a00938e355a8bcaa09ef",
+    "r12/TIMING.json": "eca36217814d9f13bdc55b86b1430d0368df591b2cdc7496af795ae2658e95d1",
+    "r12/stage/iald_chat_jobs.py": "b30572d4e545a94f5d9281ed4366e78f924199fbd1cc7e1cbb47c12ff0e10a64",
+    "r12/stage/iald_pilot.py": "d7d087998760dda1097ea5bb71be9dbb768676a95ba02746824805f80a1e9f59",
+    "r12/stage/iald_science_snapshot.py": "3b978ad55580efa7979554f683474e25716490b428f9ad632411a7ed9616c4e7"
+  },
+  "timing_seconds": {
+    "base": [
+      34.62335,
+      34.36492
+    ],
+    "candidate": [
+      34.47264,
+      0.00031
+    ]
+  },
+  "preflight": {
+    "reference": "SESSION_REFERENCE.json",
+    "operation": "project/check",
+    "projection_sha256": "6d82d2e5f5b3643ea525753b1b002246da7217eea07875f13b454e50fd25a8b2",
+    "lease_matches": true,
+    "claim_sha256": "6391125d880618bfd06c342670120049e21b333f07b35f06d6a3d96301eb58c7",
+    "revision": 29,
+    "task": "deploy",
+    "ready": true,
+    "scope": "Consulta do lease do integrador em CLAIM_deploy.json. Revisor independente, sem transição ou aceite."
+  },
+  "scope": "Delta de engenharia da RC11 instalada para R12, restrito a _capture_science no servidor web. Revisão em cópias, SHA-256 do único servidor instalado solicitado, recibos e testes sintéticos isolados.",
+  "findings": [
+    {
+      "id": "R12-01",
+      "risk": "Pinagem incorreta em troca transitória do ponteiro",
+      "blocking": true,
+      "where": "r12/stage/iald_web_server.py 5655–5670 e iald_science_snapshot.py 71–82, 136–160",
+      "evidence": "[REAL] Dois ponteiros e manifestos sintéticos consistentes. A leitura externa vê A. ScienceSnapshot.capture lê B e confere B. A leitura externa volta a ver A. O cache guarda o objeto B sob A e o entrega outra vez ao reler A. check() confere a identidade interna do objeto. A comparação dos extremos não liga esse objeto ao manifesto indicado por A.",
+      "impact": "[DERIVED] Uma atualização revertida durante a captura pode manter no POST uma versão diferente da identificada pelo ponteiro. A janela exige duas mudanças. Não se observou esse evento em produção.",
+      "fix": "Antes de publicar ou reutilizar a captura, conferir snapshot.manifest_sha256 e o caminho resolvido de snapshot.manifest_path contra science_snapshot.sha256 e science_snapshot.path do ponteiro lido, além da identidade selecionada quando presente. Preferir vincular a captura aos bytes exatos do ponteiro por digest calculado na leitura interna, incluindo os vínculos de pacotes. Divergência deve recusar sem preencher o cache. Adicionar o controle A, B, B, A, A a test.py."
+    },
+    {
+      "id": "R12-02",
+      "risk": "Reúso entre requisições com contexto de aplicação compartilhado",
+      "blocking": true,
+      "where": "r12/stage/iald_web_server.py 5651–5656, 5669 e r12/test.py 43–59",
+      "evidence": "[REAL] Em Flask 3.0.3, com um app.app_context() envolvendo dois test_request_context POST distintos, o segundo POST com o mesmo ID recebeu o mesmo objeto. Com outro ID, o segundo POST levantou ValueError por encontrar a entrada anterior em g. Contextos separados e dois workers paralelos ficaram isolados.",
+      "impact": "[DERIVED] O escopo estrito de um POST depende da duração do contexto de aplicação. O fluxo comum cria uma thread por job, deduplica IDs e revalida a geração em iald_chat_jobs.py 179–185, 209–212 e 469–480. O ensaio compartilhado é um caso de limite. Não demonstra acesso de outra conta.",
+      "fix": "Guardar a entrada em request.environ sob chave interna exclusiva ou associá-la à instância concreta da requisição, preservando checagem de titular, autorização, ID e ponteiro. Uma nova requisição deve iniciar sem entrada. Troca de ID no mesmo POST deve continuar a falhar. Cobrir dois POSTs com o mesmo contexto de aplicação e IDs iguais e diferentes."
+    },
+    {
+      "id": "R12-03",
+      "risk": "Rastreabilidade do recibo se o plano mudar após a leitura inicial",
+      "blocking": false,
+      "where": "integration/pilot_install_r12.py 172–181, 209 e 256–259",
+      "evidence": "[REAL] O plano inicial é validado pelo hash do parecer. Os campos plan_sha256 da intenção e do recibo final são calculados novamente do arquivo em disco. A lógica já existia na R7.",
+      "impact": "[DERIVED] Uma edição concorrente posterior pode atribuir o recibo a outros bytes. Nenhuma edição concorrente foi observada.",
+      "fix": "Usar o hash inicialmente aprovado nos dois recibos e recusar divergência antes de iniciar a troca e antes de publicar o sucesso."
+    }
+  ],
+  "assessment": {
+    "isolation": "[REAL] Sem mudança de rota, preço, seleção de modelo, credenciais, flags ou cliente no delta. O caminho sem autorização, sem job ou fora do POST usa a captura original. O revisor não detectou reúso para outro usuário. A nova condição alcança todo job elegível na rota, inclusive fora do modo automático.",
+    "validation": "[REAL] Os 18 hashes de staging e os 18 vínculos com a base RC11 conferem. Identidade científica e configuração permanecem iguais. O hash do servidor instalado corresponde ao before. Os bytes externos à função são idênticos. O instalador só muda deploy frente à R7, restringindo a troca ao servidor e conferindo a base integral. liveproof_r4.py permanece pinado pelo plano.",
+    "recovery": "[REAL] Revisados intenção exclusiva, ociosidade, conferência congelada, backup por bytes, troca condicionada ao estado anterior, validação posterior e recuperação. Reprovação da partida aciona a recuperação condicionada à identidade do processo e do backup. O verificador exige um registro recente e único, PID, rotas e hashes. A sonda anônima esperada é HTTP 401. O sucesso exige backup verificado. Backup inválido ou alteração externa pode exigir reconciliação manual.",
+    "test_review": "[REAL] r12/test.py cobre bypass, mudança de job, falha de check, ponteiro divergente e contexto novo comum. Faltam a troca transitória e o contexto de aplicação compartilhado. TIMING.json registra PASS e identidade v417 igual à do plano. O ensaio do integrador mede duas chamadas por variante, com três construções reais. Não foi repetido.",
+    "performance": "[DERIVED] O recibo sustenta economia no reúso da captura. Não isola a causa dos 350 s, não mede o tempo total de JEV/MiMo nem comprova redução em conversa real."
+  },
+  "tests": {
+    "method": "[REAL] Em memória e sem gravar fixtures. Extração por AST da função candidata com Flask local, entradas e autorização fictícias. Controle de ponteiro com a implementação de ScienceSnapshot.capture/check em sistema de arquivos virtual, dois manifestos mínimos, kernel e validador JEV simulados. Funções de transação da cópia r2/install.py, registro e verificador com arquivos, PID e relógio simulados. A rotina deploy não foi executada.",
+    "flask": {
+      "outside_or_ineligible_no_reuse": 10,
+      "same_post_and_second_check": true,
+      "feature_disabled_or_user_switched_no_reuse": true,
+      "job_pointer_and_identity_changes_refused": true,
+      "separate_worker_contexts_same_id_distinct": true,
+      "first_failures_without_cache": 4,
+      "parallel_jobs_same_id_distinct": true,
+      "outer_app_context_second_post_same_id_reused": true,
+      "outer_app_context_another_job": "refused",
+      "aba_cached_other_snapshot": true,
+      "flask_version": "3.0.3"
+    },
+    "pointer_binding": {
+      "stable": {
+        "reads": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        "refused": false,
+        "cached": true,
+        "manifest_matches_pointer": true,
+        "release": "v1"
+      },
+      "inner_change": {
+        "reads": [
+          "A",
+          "A",
+          "B"
+        ],
+        "refused": true,
+        "cached": false
+      },
+      "outer_change": {
+        "reads": [
+          "A",
+          "A",
+          "A",
+          "B"
+        ],
+        "refused": true,
+        "cached": false
+      },
+      "aba": {
+        "reads": [
+          "A",
+          "B",
+          "B",
+          "A",
+          "A"
+        ],
+        "refused": false,
+        "cached": true,
+        "manifest_matches_pointer": false,
+        "release": "v2"
+      }
+    },
+    "transactions_and_proof": {
+      "backup": {
+        "success_and_restore": {
+          "final": "prior",
+          "replaces": 2
+        },
+        "source_corrupt": {
+          "final": "prior",
+          "replaces": 0
+        },
+        "prior_drift": {
+          "final": "outside",
+          "replaces": 0
+        },
+        "third_party": {
+          "final": "outside",
+          "replaces": 1
+        },
+        "backup_bad": {
+          "final": "candidate",
+          "replaces": 1
+        },
+        "lost_quiet": {
+          "final": "prior",
+          "replaces": 0
+        }
+      },
+      "modified_plan_refused": true,
+      "synthetic_registration_pass": true,
+      "registration_refusals": [
+        "stale",
+        "duplicate",
+        "server_pin",
+        "routes",
+        "verifier_pin"
+      ]
+    }
+  },
+  "limits": [
+    "Nenhuma chamada de rede, serviço, conta, provedor ou Bancada. Sem credenciais, instalação, reinício, aceite ou alteração da missão.",
+    "Apenas o hash do arquivo web instalado foi lido no destino. Demais comparações contra cópias e recibos. Nenhuma captura científica real repetida.",
+    "Sem demonstração de falha em tráfego real ou verificação física de parada, reinício, reversão e disponibilidade autenticada. O parecer se restringe aos hashes medidos."
+  ]
+}

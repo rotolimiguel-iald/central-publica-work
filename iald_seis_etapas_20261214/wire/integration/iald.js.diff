@@ -1,0 +1,67 @@
+--- a/app/iald.js
++++ b/app/iald.js
+@@ -346,6 +346,7 @@
+       check(scope);
+       byteTransport = negotiated;
+     }
++    return session;
+   }
+ 
+   function checkJob(value, record) {
+@@ -380,7 +381,7 @@
+   async function submit(record, scope, signal) {
+     assertRecord(record, scope);
+     if (record.id) return;
+-    await verifyAccount(scope, signal);
++    const wireSession = await verifyAccount(scope, signal);
+     // An uncertain POST is recovered by identity, never by resubmitting its body.
+     if (record.attempted || read(scope.owner).some((r) => r.request_id === record.request_id && r.attempted)) {
+       const recovered = await http('/api/chat-jobs/' + record.request_id, {}, scope, signal);
+@@ -397,7 +398,46 @@
+     if (!record.payload) throw new PendingChatJobError('Pedido sem corpo local; recupere-o pela lista do servidor.');
+     if (record.payload.account !== scope.owner || record.payload.request_id !== record.request_id) throw detached();
+     const fullJSON = JSON.stringify(thinkingPayload(record.payload));
+-    const prepared = byteTransport
++    let prepared;
++    const wireConversation = record.payload.iald_conv;
++    const needsWire = () => read(scope.owner).some(r => r.request_id === record.request_id && r.wire_upload === true);
++    if (byteTransport && wireSession?.wire?.protocol === 'iald-psi-net/1') {
++      const tick = performance.now();
++      // Reuse a current scope-bound /api/iald/pilot result if already held by the integrator.
++      const pilot = await http('/api/iald/pilot', {}, scope, signal);
++      const module = pilot?.enabled === true && Array.isArray(pilot.features) && pilot.features.includes('wire')
++        ? await import('./iald_pilot_wire.mjs').catch(() => null) : null;
++      check(scope);
++      if (module) {
++        const guard = () => {
++          check(scope);
++          if (signal?.aborted || record.local_cancel || record.cancel_requested ||
++              record.conversation_id !== wireConversation ||
++              !read(scope.owner).some(r => r.request_id === record.request_id &&
++                r.conversation_id === record.conversation_id && !r.attempted && !r.cancel_requested)) throw detached();
++        };
++        try {
++          prepared = await module.preparePilot(new TextEncoder().encode(fullJSON), wireSession, {
++            pilot, legacy: byteTransport, check: guard, negotiationMs: performance.now() - tick,
++            call: (path, options) => {
++              guard();
++              if (path.endsWith('/block') && !needsWire()) update(record, scope, {wire_upload:true});
++              return http(path, options, scope, signal);
++            },
++          });
++          guard();
++        } catch (error) {
++          if (error instanceof PendingChatJobError || error instanceof TerminalChatJobError) throw error;
++          throw new PendingChatJobError('Transporte interrompido antes do envio da conversa. Retome o pedido salvo para conferir os blocos.', {noRetry:true});
++        }
++      }
++    }
++    check(scope);
++    if (record.wire_upload && needsWire() && prepared?.mode !== 'iald-psi-net/1' &&
++        prepared?.cost?.reason !== 'legacy_faster') {
++      throw new PendingChatJobError('Retomada do anexo indisponível. Nenhum envio de conversa foi feito.', {noRetry:true});
++    }
++    if (!prepared) prepared = byteTransport
+       ? await byteTransport.prepare(new TextEncoder().encode(fullJSON)) : { body: fullJSON };
+     check(scope);
+     if (signal?.aborted) throw detached();

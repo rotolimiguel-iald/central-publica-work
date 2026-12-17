@@ -1,0 +1,366 @@
+{
+  "verdict": "NEEDS_FIX",
+  "plan_sha256": "41789dab55532e7fa3db7ac7a63184264774418c1eb01274afead4d63a61ce8c",
+  "installer_sha256": "e68a8c85ea939c18b4b1aaaad21c15576e74e633e8c58bb2edb4cb30746119ca",
+  "verifier_sha256": "5b868a0f8bdd55cfbbbcee85927d6aa75b283fd887922ba99143f75a944fe0de",
+  "reviewer": "Codex, revisão técnica independente",
+  "unit": "F9.APP_SEIS_ETAPAS_20261214",
+  "task_id": "deploy",
+  "candidate": "rc3",
+  "plan": "rc3/PLAN.json",
+  "round": 2,
+  "blocking": [
+    "R02",
+    "R07"
+  ],
+  "scope": "[REAL] Revisão estática do delta RC2 para RC3, do instalador e do callback, com ensaios sintéticos locais. Sem autorização de instalação.",
+  "findings": [
+    {
+      "id": "R02",
+      "severity": "HIGH",
+      "blocking": true,
+      "status": "NEEDS_FIX",
+      "title": "Perda de confirmação antes do envio ainda bloqueia a conversa",
+      "locations": [
+        "app/iald.js:380-402",
+        "app/iald.js:442-470",
+        "app/iald.js:479-521",
+        "app/iald.js:2087-2132",
+        "app/iald.js:5363-5379"
+      ],
+      "evidence": "[REAL] As recusas explícitas 403 no bloco e 410 no envio final gravam o aviso e liberam a conversa. Com interrupção do plano ou do bloco, o controlador recriado encontrou wire_pending=true, attempted=false e nenhum id. recuperarRespostasBackground pulou o pedido e begin recusou o seguinte. O cancelamento local preservou wire_pending e reproduziu o bloqueio. Zero POST de inferência nessas três simulações.",
+      "impact": "[DERIVED] A conversa pode ficar inutilizável após interrupção de uma transferência, inclusive após recarga. A proibição de reenvio foi preservada.",
+      "fix": "Oferecer encerramento local explícito da transferência. Antes de pular wire_pending, tratar o cancelamento sem tentativa e sem id, reler a mesma geração e request_id e excluir tentativa concorrente. Gravar o turno e o aviso no histórico com confirmação antes de liberar a pendência, sem reenviar blocos ou inferência. Manter somente consulta por identidade após POST incerto.",
+      "retest": "Interromper plano e bloco, recarregar e cancelar. Verificar uma gravação, zero inferências e novo envio liberado na mesma conversa. Manter os controles 403, 410 e POST incerto seguido de 404 sem repetição."
+    },
+    {
+      "id": "R07",
+      "severity": "MEDIUM",
+      "blocking": true,
+      "status": "NEEDS_FIX",
+      "title": "O instalador ainda aceita ativação sem recibo de registro",
+      "locations": [
+        "integration/pilot_install_r3.py:150-155",
+        "integration/pilot_install_r3.py:202-209",
+        "integration/pilot_install_r3.py:230-233",
+        "integration/liveproof.py:3-22"
+      ],
+      "evidence": "[REAL] O SHA do callback fornecido coincide com verifier no plano. check_root validou o PID fictício, as duas rotas e sete pinos e rejeitou falta de rota. Na avaliação isolada das duas condições de deploy, uma função vazia que devolve None passou sem registration. O instalador aceita qualquer callable e verifica apenas se o retorno difere de False. Não consulta o campo verifier.",
+      "impact": "[DERIVED] Uma chamada incorreta do instalador pode gerar INSTALLED.json com HTTP 401 anônimo e sem prova da ativação do novo processo. Nenhuma instalação foi executada.",
+      "fix": "Vincular a execução aos bytes do verificador conferidos contra plan.verifier antes da manutenção. Exigir dentro do bloco de reversão um registro válido com new_web_pid, caminho e SHA do recibo de inicialização, conferindo rotas e pinos. O callback oficial atual retorna None e preenche receipt. Se houver exigência de sucesso explícito, ajustar também o retorno oficial.",
+      "retest": "Recusar callback vazio, verificador divergente, PID errado, registro ausente e rota faltante. Confirmar reversão por falha após a troca e emissão de INSTALLED apenas com prova válida."
+    },
+    {
+      "id": "R01",
+      "severity": "HIGH",
+      "blocking": false,
+      "status": "PASS",
+      "title": "Recuperação sem filho web saudável",
+      "locations": [
+        "integration/pilot_install_r3.py:41-148",
+        "integration/pilot_install_r3.py:169-179",
+        "integration/pilot_install_r3.py:210-229"
+      ],
+      "evidence": "[REAL] Simulação de _recover_startup com filho ausente ou em inicialização chamou uma restauração e retomou o supervisor. Porta ocupada por terceiro, identidade temporal divergente ou preflight recusado impediram a restauração. Falha durante a restauração manteve o supervisor suspenso. O código prevê RECOVERY_PENDING.",
+      "limit": "[OPEN] Sem manipulação de processo real ou troca de arquivos. A recuperação pendente pode exigir intervenção do integrador."
+    },
+    {
+      "id": "R03",
+      "severity": "HIGH",
+      "blocking": false,
+      "status": "PASS",
+      "title": "Isolamento da simulação no roteamento",
+      "locations": [
+        "iald_web_server.py:6529,6582,6826-6846,6866-6873",
+        "iald_auto_router.py:394-397",
+        "iald_pilot.py:72-78"
+      ],
+      "evidence": "[REAL] Ramo de simulação reconhecido sem opção de Bancada no JEV. A guarda admitiu uma resposta comum e recusou quatro combinações incompatíveis de rota, disponibilidade e ferramentas. Sem acesso à Bancada.",
+      "limit": "[OPEN] Alcance restrito às solicitações reconhecidas e ao fluxo revisado."
+    },
+    {
+      "id": "R04",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "status": "PASS",
+      "title": "Autorização visual vinculada à geração",
+      "locations": [
+        "iald_pilot.py:178-183",
+        "app/iald.js:425-429,1798-1824,2163-2166,7137"
+      ],
+      "evidence": "[REAL] O cliente recusou geração ausente ou divergente, aceitou a correspondente e desativou a função após nova consulta negativa na mesma página. Identificadores e respostas simulados.",
+      "limit": "[OPEN] Sem observação de aparelho físico ou latência de revogação em rede real."
+    },
+    {
+      "id": "R05",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "status": "PASS",
+      "title": "Pinagem preservada na admissão de contexto longo",
+      "locations": [
+        "iald_pilot.py:48-71",
+        "iald_auto_router.py:470-479,506-509"
+      ],
+      "evidence": "[REAL] Os 14 tópicos foram reconhecidos. Admissão curta, promoção para longa e longa preexistente conservaram os pinos e a seleção correta de cabeçalhos. Excesso recusado.",
+      "limit": "[OPEN] Verificação local de admissão e seleção. A cobertura declarada é parcial e não houve chamada de modelo."
+    },
+    {
+      "id": "R06",
+      "severity": "MEDIUM",
+      "blocking": false,
+      "status": "PASS",
+      "title": "Telemetria distingue resposta retirada de texto concluído",
+      "locations": [
+        "iald_pilot.py:112-148"
+      ],
+      "evidence": "[REAL] Sete fluxos sintéticos preservaram os bytes. Só o texto normal recebeu text_and_done. Retirada antes ou depois do texto recebeu withdrawn. Aviso, erro, corte e conclusão sem texto ficaram separados.",
+      "limit": "[OPEN] A classificação mede o transporte. Não assegura qualidade ou entrega visual."
+    }
+  ],
+  "integrity": {
+    "files_verified": 18,
+    "delta": [
+      {
+        "key": "iald_auto_router.py",
+        "rc2": "29ad539a452a8bc1d21b9b60c2e81a547553de36f90eb67b024a46669acc2b15",
+        "rc3": "7db2e28d7f3cb5e7aaf5380d5f68237976ae362185a48c60248286d66fc1db74"
+      },
+      {
+        "key": "iald_pilot.py",
+        "rc2": "c383feafff807ac52416d2e2410dce8ec1065d5fded3976583db745b2042312b",
+        "rc3": "beaab2c4ee79ae9f04c36b7777ca175e09ed16a7230b4ecc37938beb18ca05ca"
+      },
+      {
+        "key": "iald_web_server.py",
+        "rc2": "fbc2e43227dd9f8ce61ad4a991e459991156894a3d7799bffc8d9cce7aeed6aa",
+        "rc3": "655dbadbf3a929935a10aa20ef6546d1358a2a07a11550e5465d1cae79c4450c"
+      },
+      {
+        "key": "app/iald.js",
+        "rc2": "6dfd41a2ad852d54af7292c8c95a9c64e055e21e5ab460b951d2872b1202cb9c",
+        "rc3": "f1d8ec7a56247b907ce65d84cc322f902fb302b8cfc188eaf4a81667e70fe6cd"
+      }
+    ],
+    "backend3_stage_differences": [
+      "app/iald.js"
+    ],
+    "checks": "[REAL] Caminhos, tamanhos e SHA-256 do stage conferidos com o plano. Pinos anteriores conferidos com REVIEW.json da RC2. Mesma identidade e pino científico. Instalador e verificador coincidem com o plano. Sintaxe dos três Python alterados e do JavaScript verificada.",
+    "references_sha256": {
+      "integration\\pilot_install_r3.py": "e68a8c85ea939c18b4b1aaaad21c15576e74e633e8c58bb2edb4cb30746119ca",
+      "integration\\liveproof.py": "5b868a0f8bdd55cfbbbcee85927d6aa75b283fd887922ba99143f75a944fe0de",
+      "backend3\\COMBINED.json": "9999dd1b912dfd089b05d5878e48973c4df76cb1213794225b9ea8665dc140b8",
+      "backend3\\PROOF.json": "524b629ea549189e37d31338d082942b2018d19f022e9437e1085998a9e92f7c",
+      "backend3\\tests\\combined.py": "458f8ab6bdb35b34da3be155107df7bab0ae9d92243403e63dd16bca3edcc15c",
+      "backend3\\tests\\activation.py": "c169b1d4fbab8118564d3a9b9f5af7cfbb726cf40252e59a981df7f43554eb1e",
+      "review\\REVIEW.json": "99de60c3be6a8cc0e62822296d2d45fbc6f768b2a3f75090bfd25ee06075c787",
+      "memory\\baseline\\iald_jev_control.py": "a34e795b996dcd09fdbc094b2cc619e17b745e9ede54313ba64b9507d6b77b4f",
+      "wire\\baseline\\app\\chat_wire_codec.mjs": "85a4194ea7486305cbb53ae997fbc674e7eee9a3bbba0f2c2a4eac29d352fc01",
+      "wire\\baseline\\app\\iald_transport.mjs": "df4966020061dbf502d93f70e29c05e7932fef8bc5286af5329c1d279dc6defe",
+      "review\\tests\\review_backend_r3.py": "cb780086dcf9067bc6c5fcab5c27362bdc2f0cde06be9fe226bec93ba48e4880",
+      "review\\tests\\review_client_r3.mjs": "8734a55d4ca0448a6971cb6e6e7601545ff5c3d14a8db1cc825028c391f68a53"
+    }
+  },
+  "team_evidence": "[DECLARADO] backend3/COMBINED.json e backend3/PROOF.json registram PASS. O app/iald.js do RC3 difere do stage desses testes. Resultados da equipe para interface e reversão em andamento não foram presumidos.",
+  "synthetic_results": {
+    "backend": {
+      "admission": [
+        "short",
+        "long",
+        "long",
+        "refused"
+      ],
+      "topic_hits": 14,
+      "guard": {
+        "admissible": 1,
+        "denied": 4
+      },
+      "telemetry": [
+        "text_and_done",
+        "withdrawn",
+        "withdrawn",
+        "notice",
+        "refused",
+        "refused",
+        "incomplete"
+      ],
+      "installer_gate": {
+        "empty_callback_accepted": true,
+        "registration_present": false,
+        "verifier_field_references": 0
+      },
+      "provided_verifier": {
+        "good_registration": true,
+        "missing_route_denied": true
+      },
+      "recovery": {
+        "absent": {
+          "restore_calls": 1,
+          "supervisor_held": false
+        },
+        "starting": {
+          "restore_calls": 1,
+          "supervisor_held": false
+        },
+        "foreign_port": {
+          "restore_calls": 0,
+          "supervisor_held": false
+        },
+        "wrong_parent_time": {
+          "restore_calls": 0,
+          "supervisor_held": false
+        },
+        "preflight_refusal": {
+          "restore_calls": 0,
+          "supervisor_held": false
+        },
+        "restore_failure": {
+          "restore_calls": 1,
+          "supervisor_held": true
+        }
+      }
+    },
+    "client": {
+      "grantWithoutServerAccount": false,
+      "identity": {
+        "missingDenied": true,
+        "wrongDenied": true,
+        "matchingGranted": true
+      },
+      "afterDisabledOnSamePage": {
+        "active": false,
+        "probes": 4
+      },
+      "singleParagraphVisible": 0,
+      "codec": true,
+      "refusal": {
+        "plan": 1,
+        "blocks": 1,
+        "posts": 1,
+        "lookups": 0,
+        "newBlocked": false,
+        "saved": 1,
+        "skipped": 0,
+        "originalPending": 0,
+        "failures": [
+          {
+            "http": 410,
+            "terminal": true,
+            "noRetry": true
+          }
+        ]
+      },
+      "block": {
+        "plan": 1,
+        "blocks": 1,
+        "posts": 0,
+        "lookups": 0,
+        "newBlocked": false,
+        "saved": 1,
+        "skipped": 0,
+        "originalPending": 0,
+        "failures": [
+          {
+            "http": 403,
+            "terminal": true,
+            "noRetry": true
+          }
+        ]
+      },
+      "lostPlan": {
+        "plan": 1,
+        "blocks": 0,
+        "posts": 0,
+        "lookups": 0,
+        "newBlocked": true,
+        "saved": 0,
+        "skipped": 1,
+        "originalPending": 1,
+        "attempted": false,
+        "wire_pending": true,
+        "failures": [
+          {
+            "pending": true,
+            "terminal": false,
+            "noRetry": false
+          }
+        ]
+      },
+      "lostBlock": {
+        "plan": 1,
+        "blocks": 1,
+        "posts": 0,
+        "lookups": 0,
+        "newBlocked": true,
+        "saved": 0,
+        "skipped": 1,
+        "originalPending": 1,
+        "attempted": false,
+        "wire_pending": true,
+        "failures": [
+          {
+            "pending": true,
+            "terminal": false,
+            "noRetry": false
+          }
+        ]
+      },
+      "lostPost": {
+        "plan": 1,
+        "blocks": 1,
+        "posts": 1,
+        "lookups": 1,
+        "newBlocked": true,
+        "saved": 0,
+        "skipped": 0,
+        "originalPending": 1,
+        "attempted": true,
+        "wire_pending": false,
+        "lookup_only": true,
+        "failures": [
+          {
+            "pending": true,
+            "terminal": false,
+            "noRetry": false
+          },
+          {
+            "http": 404,
+            "pending": true,
+            "terminal": false,
+            "noRetry": false
+          }
+        ]
+      },
+      "cancelBlock": {
+        "plan": 1,
+        "blocks": 1,
+        "posts": 0,
+        "lookups": 0,
+        "newBlocked": true,
+        "saved": 0,
+        "skipped": 1,
+        "originalPending": 1,
+        "attempted": false,
+        "wire_pending": true,
+        "local_cancel": true,
+        "failures": [
+          {
+            "pending": true,
+            "terminal": false,
+            "noRetry": false
+          }
+        ]
+      },
+      "documents": {
+        "single": true,
+        "adjacent": true,
+        "ambiguousFooterRejected": true,
+        "plainIgnored": true
+      }
+    }
+  },
+  "limits": [
+    "[REAL] Sem intervenção em produção, ACOM, quadro, servidor ou contas. Sem consulta a dados reais, credenciais ou acervo privado. Nenhum provedor acionado.",
+    "[REAL] Controladores JavaScript isolados com DOM, rede e armazenamento simulados. Reversão com processos fictícios e predicados do instalador extraídos por AST. Não se executou deploy.",
+    "[OPEN] Instalação, ativação efetiva, reversão real, dispositivos e demais contas em operação seguem sem comprovação nesta revisão. R08 de baixa prioridade permanece fora do recorte R01 a R07."
+  ]
+}

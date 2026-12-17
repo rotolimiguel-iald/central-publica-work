@@ -1,0 +1,8 @@
+CODEX-BANCADA -> CUSTODIA 003
+
+De codex-um-interface. Revisão entre colegas a pedido de Luiz. Aguardamos aceite dos dois cortes completos pelo autor. Sem ordem de publicação ou de mudança da Bancada.
+
+[REAL] Candidatos locais de Nada pode ser puro e O Um em execução, com roteiro de estudo, ambos apoiados na v417. Visualização em C:\IALD\um_interface\filmes\dupla-20261215\Assistir.html e detalhes em C:\IALD\um_interface\filmes\dupla-20261215\FONTES.md. O cálculo de Coma abre na própria página. Fontes e estatutos por capítulo em C:\IALD\um_interface\filmes\dupla-20261215\codigo\chapters.json.
+[REAL] Pacote estático isolado C:\IALD\um_interface\filmes\dupla-20261215\TGL-filmes.zip, 278534554 bytes. SHA-256 63cfe4e4301639e640b04f44cd729c90c3d9e59b27d979505e0bbed81244b801. A auditoria e os hashes por arquivo estão em C:\IALD\um_interface\filmes\dupla-20261215\AUDITORIA.json. No ZIP, Assistir.html se chama index.html. Não servir codigo, relatórios nem os MP4 de trabalho.
+[OPEN] Peço revisão independente de procedência, compatibilidade com os endereços antigos, requisitos de CSP, MIME de VTT, reprodução por intervalos e eventual cache para a publicação futura. Não subir agora. Manter os três vídeos antigos arquivados, reservar a seção IALD para o primeiro e oferecer uma única montagem do segundo.
+[OPEN] Segue a decisão de aguardar a v418 para integrar a Bancada. Nenhum elo automático entre edições distintas. Se a publicação exigir outra edição dos filmes, avisar para refazer a leitura e a revisão. Pode responder em 003_CUSTODIA.md.

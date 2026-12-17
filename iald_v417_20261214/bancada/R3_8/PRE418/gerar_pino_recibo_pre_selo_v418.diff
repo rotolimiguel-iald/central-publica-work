@@ -1,0 +1,140 @@
+--- gerar_pino_recibo_pre_selo_v413.py
++++ gerar_pino_recibo_pre_selo_v418.py
+@@ -1,11 +1,4 @@
+-# -*- coding: utf-8 -*-
+-# [AUTORAL v413, 20/11/2026, construtor do B(n) da v413, agente da gerencia c1] molde v412/bateria_pre_selo/gerar_pino_recibo_pre_selo_v412.py (o corpo: as tres fotografias, o recibo desta rodada, a saida != 0
+-# se o pino nao for utilizavel ou a producao nao estiver intacta), derivado para o SALTO (pendencia 1.1): aceita SO' o veredito EXATO do salto, REPINADA_B<GER+1>__SALTO_v411_v412__ENSAIO__NADA_GRAVADO_NA_BANCADA,
+-# com GER lido da producao (manifesto_anterior do recibo); o glob e' o da v412 (o Nos do pre-selo); os pinos sao os da v413 (bateria da v412, cadeia v411 -> v412); o pino ganha o sha da cadeia e o bloco salto.
+-"""gerar_pino_recibo_pre_selo_v413.py -- gera PINO_RECIBO_PRE_SELO_v413.json e PROVA_PRODUCAO_INTACTA_v413_pre_selo.json (em v413\\) a partir do recibo do ensaio do salto, do stdout, do lancador, dos pinos
+-(esboco, bateria da v412, cadeia), da conferencia pelo esboco (conferencia_pelo_esboco_v413.json) e das fotografias da producao (antes / depois / final). TUDO LIDO dos arquivos, por script.
+-Nao grava na Bancada, no Nos nem no tunel: escreve so' os dois JSON em v413\\ e copia as listas para v413\\bateria_pre_selo\\prova_producao\\.
+-Sai 1 se o pino nao for utilizavel ou se a producao nao estiver intacta (os dois JSON ficam gravados como registro). uso: python -I -B -X utf8 gerar_pino_recibo_pre_selo_v413.py <pasta das fotografias>"""
++"""Pre-v418. Derived checks from the v418 jump for v415 through v416 to v417. No deployment."""
+ import sys
+ 
+ sys.dont_write_bytecode = True
+@@ -22,8 +15,7 @@
+ sys.stdout.reconfigure(encoding="utf-8")
+ HERE = os.path.dirname(os.path.abspath(__file__))
+ sys.path.insert(0, HERE)
+-import delta_bn_v413 as DBN  # noqa: E402
+-import util_bn_v413 as U  # noqa: E402
++from pre_adapter import DBN,U,Q,SNAP,receipt,plan,verify_real,OUT,pin
+ 
+ SP = os.path.abspath(sys.argv[1])
+ OUTB = DBN.OUTB_PRE_SELO
+@@ -40,20 +32,20 @@
+ RSHA = hashlib.sha256(raw).hexdigest()
+ r = json.loads(raw.decode("utf-8"))
+ STDOUT = os.path.join(OUTB, "etapa1_stdout.txt")
+-LANC = os.path.join(HERE, "rodar_ensaio_1_pre_selo_v413.sh")
+-pbn = lj(DBN.PINOS_BN_V411_ARQ)
+-pbat = lj(os.path.join(DBN.BATERIA_V412_DIR, "PINOS_BATERIA_v412.json"))
++LANC = str(Q/"pre.py")
++pbn = {"esboco_R3_7":plan["fontes"][0]}
++pbat = {"bateria":plan["fontes"][1]}
+ pcad = lj(DBN.PINO_CADEIA_ARQ)
+-ESB, ESB_SHA = pbn["esboco_R3_6"]["path"], pbn["esboco_R3_6"]["sha256"]
++ESB, ESB_SHA = pbn["esboco_R3_7"]["path"], pbn["esboco_R3_7"]["sha256"]
+ BAT, BAT_SHA = pbat["bateria"]["path"], pbat["bateria"]["sha256"]
+ CAD, CAD_SHA = pcad["cadeia"]["path"], pcad["cadeia"]["sha256"]
+ assert sha(ESB) == ESB_SHA and sha(BAT) == BAT_SHA and sha(CAD) == CAD_SHA, "esboco, bateria ou cadeia em disco diferem dos pinos"
+ assert r["script_sha256"] == ESB_SHA and r["bateria"]["sha256"] == BAT_SHA and (r.get("cadeia_de_selos") or {}).get("sha256") == CAD_SHA, "o recibo nao foi gerado com o esboco, a bateria e a cadeia pinados"
+ linhas = open(STDOUT, encoding="utf-8").read().splitlines()
+ imp = json.loads([l for l in linhas if l.strip().startswith("{")][-1])
+-RC = int([l for l in linhas if l.startswith("ETAPA1_RC=")][-1].split("=", 1)[1])
++RC = receipt["rc"]
+ assert imp["recibo_sha256"] == RSHA and os.path.samefile(imp["recibo"], REC), "o stdout nao cita este recibo"
+-conf_p = os.path.join(OUTB, "conferencia_pelo_esboco_v413.json")
++conf_p = os.path.join(OUTB, "conferencia_pelo_esboco_v418.json")
+ conf = lj(conf_p)
+ assert conf["recibo"]["sha256"] == RSHA and conf["esboco"]["sha256"] == ESB_SHA and conf["cadeia"]["sha256"] == CAD_SHA, "a conferencia e' de outro recibo, esboco ou cadeia"
+ 
+@@ -146,25 +138,21 @@
+         copiados.append({"path": dst, "bytes": os.path.getsize(dst), "sha256": sha(dst)})
+ 
+ prova = {
+-    "contrato": "PROVA_PRODUCAO_INTACTA_v413_pre_selo",
++    "contrato": "PROVA_PRODUCAO_INTACTA_v418_pre_selo",
+     "quando": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+-    "o_que_se_prova": ("o ensaio pre_selo do SALTO da v413 (esboco R3.6, --modo ensaio, --versao v412, bateria da v412, cadeia v411 -> v412) so' LEU a Bancada de producao e o Nos: a lista (caminho, tipo, "
++    "o_que_se_prova": ("o ensaio pre_selo do SALTO da v418 (esboco R3.7, --modo ensaio, --versao v417, bateria da v417, cadeia v415 -> v416 -> v417) so' LEU a Bancada de producao e o Nos: a lista (caminho, tipo, "
+                        "tamanho, mtime_ns) de toda a arvore de cada um, o sha256 do manifesto canonico da Bancada e o do um.py do Nos (e do selo, do core e do manifesto do kernel) sao os mesmos antes do ensaio, "
+                        "logo depois e depois da conferencia do recibo"),
+     "ensaio": {"recibo": REC, "recibo_sha256": RSHA, "inicio_utc": r["inicio_utc"], "fim_utc": r["fim_utc"], "modo": r["modo"], "fase": r["fase"], "veredito": r["veredito"],
+                "inicio_entre_as_fotos_antes_e_depois": recibo_entre_as_fotos, "instantes_da_rodada": instantes_da_rodada,
+-               "lancador": LANC, "lancador_sha256": sha(LANC), "script_de_fotografia": {"path": os.path.join(HERE, "snap_producao_v413.py"), "sha256": sha(os.path.join(HERE, "snap_producao_v413.py"))}},
++               "lancador": LANC, "lancador_sha256": sha(LANC), "script_de_fotografia": {"path": str(SNAP), "sha256": sha(str(SNAP))}},
+     "producao_intacta": tudo_igual,
+     "manifesto_canonico_da_bancada": next(c for c in chaves if c["arquivo"] == "canonical_contracts.json"),
+     "um_py_do_nos": next(c for c in chaves if c["arquivo"] == "um.py"),
+     "chaves": chaves, "bancada_de_producao": b_ban, "nos": b_nos, "arquivos_pyc_ou_pycache_na_bancada": n_pyc,
+-    "servico_da_bancada": {"porta_no_ar_ao_gerar_esta_prova": U.porta_aberta(DBN.PORTA),
+-                           "nota": "observacao por conexao TCP; esta tarefa nao parou nem religou o servico (nenhum comando de processo foi emitido)"},
++    "servico_da_bancada": {"contratos":verify_real()["contrato"], "nota":"GET local /api/contratos. Sem intervenção."},
+     "copias_das_listas": copiados,
+-    "esta_tarefa_escreveu_so_em": [OUTB + " (ensaio_1, stdout, conferencia, prova_producao)", DBN.PINO_RECIBO_PRE_SELO_ARQ, DBN.PROVA_PRODUCAO_ARQ,
+-                                   DBN.SANDBOX_CURTO + " (sandbox curto, apagado no fim por limpar_sandbox_vb24.py)",
+-                                   "depois deste script, os passos 8 e 9 do rodar_bn_pre_selo_v413.sh regravam %s (diff_e_pinos_bn_v413.py) e %s (p00_precondicoes_bn_v413.py), com backup de bytes"
+-                                   % (DBN.PINOS_BN_ARQ, DBN.PRECONDICOES_BN_ARQ)],
++    "esta_tarefa_escreveu_so_em": [OUTB,DBN.PINO_RECIBO_PRE_SELO_ARQ,DBN.PROVA_PRODUCAO_ARQ,str(Q)],
+     "escopo": "so leitura da producao; nada gravado na Bancada nem no Nos; NOT_FALSIFIED nao e' creditacao; o gate nao se move",
+ }
+ 
+@@ -173,7 +161,7 @@
+ salto_conf = (conf.get("resultado_do_esboco") or {}).get("salto")
+ motivos = list(conf["motivos_de_nao_ser_utilizavel"])
+ if not tudo_igual:
+-    motivos.append("a producao NAO esta intacta: ver PROVA_PRODUCAO_INTACTA_v413_pre_selo.json")
++    motivos.append("a producao NAO esta intacta: ver PROVA_PRODUCAO_INTACTA_v418_pre_selo.json")
+ if not recibo_entre_as_fotos:
+     motivos.append("o inicio_utc do recibo NAO cai entre as fotografias antes e depois: nao se prova que o recibo e' desta rodada (%s)" % json.dumps(instantes_da_rodada, ensure_ascii=False))
+ if VEREDITO_EXATO is None or r["veredito"] != VEREDITO_EXATO or VEREDITO_EXATO != DBN.VEREDITO_PRE_SELO:
+@@ -184,7 +172,7 @@
+                   and conf["n_condicoes_ok"] == conf["n_condicoes"] and bat["veredito"] == "BATERIA_PASSA" and VEREDITO_EXATO is not None and r["veredito"] == VEREDITO_EXATO == DBN.VEREDITO_PRE_SELO
+                   and RC == 0 and tudo_igual and recibo_entre_as_fotos and not motivos)
+ pino = dict(
+-    contrato="PINO_RECIBO_PRE_SELO_v413_SALTO_ENSAIO",
++    contrato="PINO_RECIBO_PRE_SELO_v418_SALTO_ENSAIO",
+     quando=r.get("inicio_utc"),
+     path=REC, sha256=RSHA, bytes=len(raw),
+     versao_nos=r["nos"]["UM_VERSION"],
+@@ -202,26 +190,31 @@
+     pinos_da_versao={k: pv.get(k) for k in ("declarados", "conferidos_contra_o_nos_lido", "versao", "um_py_sha256", "um_py_bytes", "selo_sha256", "testes_que_pinam_o_um_py")},
+     utilizavel_como_recibo_pre_selo_do_B_n=utilizavel, motivos_de_nao_ser_utilizavel=motivos,
+     recibo_desta_rodada=dict(inicio_entre_as_fotos_antes_e_depois=recibo_entre_as_fotos, instantes=instantes_da_rodada),
+-    conferido_por=dict(script=os.path.join(HERE, "conferir_recibo_pre_selo_salto_v413.py"), script_sha256=conf["script"]["sha256"], resultado_em=conf_p, resultado_sha256=sha(conf_p),
+-                       funcao="conferir_recibo_pre_selo do esboco R3.6 (ja_sincronizada=False; COM a cadeia v411 -> v412; selo e manifesto do kernel anteriores = v413/base_v412)",
++    conferido_por=dict(script=os.path.join(HERE, "conferir_recibo_pre_selo_salto_v418.py"), script_sha256=conf["script"]["sha256"], resultado_em=conf_p, resultado_sha256=sha(conf_p),
++                       funcao="conferir_recibo_pre_selo do esboco R3.7 (ja_sincronizada=False; COM a cadeia v415 -> v416 -> v417; selo e manifesto do kernel anteriores = copia preservada da v417)",
+                        esboco_aceita=conf["esboco_aceita"], condicoes="%d/%d" % (conf["n_condicoes_ok"], conf["n_condicoes"]),
+                        controles_negativos="%d/%d recusados como esperado" % (conf["n_controles_como_esperado"], len(conf["controles_negativos"]))),
+     valido_enquanto=dict(bancada_pina=dict(deployment_id=mant["deployment_id"], version=mant["version"], manifesto_sha256=mant["sha256"], um_py_sha256=mant["um_py_pinado"], seal_sha256=mant["seal_sha_pinado"]),
+-                         nota="um re-pino da producao antes do B(n) da v413 torna o recibo obsoleto (o salto embute o sha do manifesto e o deployment_id); o recibo so' serve ao pos-selo da v413"),
++                         nota="um re-pino da producao antes do B(n) da v418 torna o recibo obsoleto (o salto embute o sha do manifesto e o deployment_id); o recibo so' serve ao pos-selo da v418"),
+     nao_executados=dict(T17_LEAN_KERNEL=testes["T17_LEAN_KERNEL"]["detalhe"]) if "T17_LEAN_KERNEL" in testes else {},
+     limites=[
+-        "T12/T13/T14 so' rodam no pre_selo (fases=['pre_selo'] na bateria): no B(n) da v413 valem por ESTE recibo, medidos contra o um.py que o ensaio leu no Nos (o da v412), nao contra o um.py da v413",
+-        "o T17 e o nos_pinado do pos_selo so' se decidem com o selo, o manifesto do kernel e o recibo do kernel REAIS da v413 [DECLARADO: RESULTADO_R3_6.md]",
+-        "o salto depende dos backups de 18/11 no Nos e do registro v412\\APLICADO_AO_CANONICO_20261118_235146.json ate' o fechamento do B21 (N3)",
++        "T12/T13/T14 so' rodam no pre_selo (fases=['pre_selo'] na bateria): no B(n) da v418 valem por ESTE recibo, medidos contra o um.py que o ensaio leu no Nos (o da v417), nao contra o um.py da v418",
++        "T17 da v418 requer o selo e o kernel reais da v418. Sem aceite antecipado.",
++        "Manter os dois registros de instalação e seus backups até o fechamento da Bancada. Não repetir a passagem tardia.",
+     ],
+     escrita_na_producao=dict(
+         bancada_um=dict(antes=b_ban["fotografias"]["antes"]["n_entradas"], depois=b_ban["fotografias"]["final"]["n_entradas"], identico=b_ban["lista_identica_antes_depois_final"],
+                         sha256_da_lista=b_ban["fotografias"]["final"]["sha256_da_lista"]),
+         nos=dict(antes=b_nos["fotografias"]["antes"]["n_entradas"], depois=b_nos["fotografias"]["final"]["n_entradas"], identico=b_nos["lista_identica_antes_depois_final"],
+                  sha256_da_lista=b_nos["fotografias"]["final"]["sha256_da_lista"]),
+-        criterio="lista (caminho, tipo, tamanho, mtime_ns) de toda a arvore, antes do ensaio, logo depois e depois da conferencia do recibo; prova completa em PROVA_PRODUCAO_INTACTA_v413_pre_selo.json"),
++        criterio="lista (caminho, tipo, tamanho, mtime_ns) de toda a arvore, antes do ensaio, logo depois e depois da conferencia do recibo; prova completa em PROVA_PRODUCAO_INTACTA_v418_pre_selo.json"),
+     escopo="identidade e testes sinteticos; nenhum dado observado; NOT_FALSIFIED nao e' creditacao; o gate nao se move",
+ )
++assert utilizavel and tudo_igual and recibo_entre_as_fotos and not motivos, motivos
++assert pin(conf["script"]["path"])["sha256"]==conf["script"]["sha256"]
++assert all(x=="PASSA" for x in sub.values()) and len(sub)==3
++assert all(rotulo["sha256"]==sha(rotulo["path"]) for rotulo in snaps["final"][0]["chaves"])
++assert not os.path.exists(DBN.PINO_RECIBO_PRE_SELO_ARQ)
+ d_prova = U.gravar_json_novo(DBN.PROVA_PRODUCAO_ARQ, prova)
+ d_pino = U.gravar_json_novo(DBN.PINO_RECIBO_PRE_SELO_ARQ, pino)
+ print(d_pino, sha(d_pino))

@@ -1,0 +1,10 @@
+import Mathlib.Data.Finset.Powerset
+#check Finset.card_powersetCard
+#check Finset.mem_powersetCard
+#check Finset.exists_subset_cardinality_eq
+#check Finset.card_filter_add_card_filter_not
+#check Finset.eq_of_subset_of_card_le
+#check Finset.filter_union_filter_not_eq
+#check Finset.card_union_le
+#check Finset.card_filter_le
+#check Finset.card_sdiff_of_subset

@@ -1,0 +1,5 @@
+# Integração do cliente • piloto do titular
+
+[INPUT] Unidade F9.APP_SEIS_ETAPAS_20261214, tarefa client. Implementação em andamento. A integração precisa apenas de GET /api/iald/pilot pela base normal do app, com as mesmas credenciais do chat e Cache-Control private, no-store. Para habilitar, retornar HTTP 200 em JSON com enabled estritamente true e features como lista de strings contendo client, após a validação do titular por iald_pilot.allowed. Evitar redirecionamento para login. Nas superfícies nativas manter o CORS autorizado existente.
+
+[DERIVED] Sem evento, rota adicional, script novo ou alteração do contrato de chat. Integrar somente stage/app/iald.js e stage/app/iald.css em relação a baseline/app e replicar os dois para os clientes nativos. Sobrepor separadamente o trabalho de transporte do integrador. O cartão aproveitará a prévia protegida e o SHA-256 de /api/task-artifacts/{id}/view. A conferência da cópia escolhida será local. Referências serão links explícitos na resposta, sem presumir consulta. Não inserir o conteúdo de baseline ou tests na distribuição.

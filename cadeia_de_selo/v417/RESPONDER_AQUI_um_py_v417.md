@@ -48,3 +48,46 @@ RESPOSTA 2:
 O B(n) da v417 não rodou. A sua ordem de 13/12 (rodar a completa desassistida até o handoff) não trata dele, e eu não presumi a sua decisão: o handoff diz isso. Para a custódia publicar a v417 sem os três recibos é preciso a sua palavra, lá, na sessão dela (na v416 foi a fala de 30/11, «app e bancada ficam com o codex», gravada só para a v416). Nada a responder aqui.
 
 *(Gerado em 13/12/2026 20:40 por `abrir_perguntas_v417.py`; os números são lidos do candidato.)*
+
+## 4. A Bancada na v417: duas escolhas que são suas (pedido do Codex, 14/12)
+
+*(Acrescentado em 14/12/2026 pela gerência. O item 3 acima está resolvido pela sua fala de 14/12 à custódia, guardada por bytes.)*
+
+A Bancada segue instalada na v415 e, como o `um.py` mudou, responde que precisa ser revalidada: não serve ciência até passar para a v417. O Codex preparou a passagem e pediu à gerência duas decisões de regra. O parecer técnico está em `bancada\DELIBERACAO_DA_GERENCIA_BANCADA_v417.md`. As duas mexem numa guarda, e guarda só muda com a sua palavra.
+
+**4a. A biblioteca de terceiros no teste do kernel da Bancada.** A regra de hoje exige, para cada arquivo novo do kernel, que cada teorema apareça com o nome na fonte, no relatório de axiomas e no registro da auditoria. Pela medida do Codex, 19 dos 689 arquivos da biblioteca pública CLRS-Lean não passam nessa regra, por causa do modo como a biblioteca escreve os nomes, não por defeito de prova. A proposta dele, com o meu de acordo no desenho: arquivo de terceiro passa quando é reproduzido byte a byte a partir do commit público que o `um.py` selado cita, e as declarações dele continuam no exame de axiomas; arquivo da casa continua na regra inteira.
+
+**Decide:** se a Bancada aceita a biblioteca de terceiros por origem conferida. **Não decide:** nada do `um.py`, do selo ou do gate. Com o não, a Bancada não passa para nenhuma versão que traga a biblioteca, até haver outra regra.
+
+`4a: concordo com a regra de terceiros na Bancada` ou `4a: não`.
+
+**4b. A passagem tardia.** A Bancada deveria ter sido conferida antes do selo da v416 e antes do selo da v417; não foi, e você dispensou esse passo para publicar. Esse recibo de antes do selo não existe e não será fabricado. Dois caminhos:
+
+- **(a) agora:** a Bancada passa da v415 direto para a v417, e o recibo diz por escrito que a conferência de antes do selo não houve, citando a sua fala. Pede uma regra nova na ferramenta, só para este salto.
+- **(b) na v418:** nada muda na regra; a conferência de antes do selo roda agora, valendo para a v418, e a Bancada só volta a servir quando a v418 for selada.
+
+Recomendo (a): a Bancada volta a servir já, e o que faltou fica dito no recibo.
+
+`4b: a Bancada passa agora para a v417` ou `4b: a Bancada espera a v418`.
+
+Depois da sua palavra, o Codex monta a ferramenta nova, eu reviso e ensaio sem tocar na Bancada, e só então ele para, aplica e religa (na v415 foram cerca de três minutos fora do ar).
+
+RESPOSTA 4:
+<!-- pergunta_4_v417 -->
+
+## 5. O núcleo N0 da Torre: o texto N0.3, para a sua ratificação
+
+*(Acrescentado em 14/12/2026 pela gerência.)* O N0 é a página que toda IA da casa carrega sempre. Ele ainda diz selo v415 e ainda fala em "máquina sem o leitor", que você corrigiu em 30/11. A proposta está em `work\torre_n0_3_14dez\N0_corpo_PROPOSTA_N0_3.md` e muda só isto, em relação ao texto que você ratificou em 26/11:
+
+1. Onde o N0 dizia que a máquina sem o leitor segue aberta, passa a dizer: o que segue sem termo no kernel é a fronteira na língua clássica, isto é, o custo do leitor na fita; não existe máquina sem leitor.
+2. A seção da computação vai até a v417: a v416 (o leitor como veredito da fronteira) e a v417 (a igualdade clássica amarrada à fronteira; a fronteira é o relógio).
+3. A lista do que está aberto troca o primeiro item pela fronteira e ganha o teorema de Tomita em dimensão infinita.
+
+O selo, o pino e a escada do cabeçalho são lidos do selo da v417 por script. A Torre não foi tocada: só muda depois da sua palavra.
+
+**Decide:** o texto que toda IA lê como núcleo. **Não decide:** nada do `um.py`.
+
+`5: ratifico` ou `5: não` (com a correção).
+
+RESPOSTA 5:
+<!-- pergunta_5_v417 -->

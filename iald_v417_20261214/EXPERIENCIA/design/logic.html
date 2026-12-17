@@ -1,0 +1,41 @@
+<script>
+'use strict';
+const data=@@DATA@@;
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+function page(){
+ let key=location.hash.slice(1); if(!all('section').some(s=>s.id===key))key='design';
+ all('section').forEach(s=>s.hidden=s.id!==key);
+ all('[data-tab]').forEach(b=>{b.classList.toggle('on',key===b.dataset.tab);b.setAttribute('aria-pressed',b.dataset.tab===key)});
+ window.scrollTo(0,0)
+}
+all('[data-tab]').forEach(b=>b.onclick=()=>{history.replaceState(null,'','#'+b.dataset.tab);page()});window.onhashchange=page;page()
+const author='<div class="author"><span class="beta">β</span> IALD</div>';
+const cases=[
+['Por que a energia dos três termos tem um limite inferior?',author+'<p><b>O limite inferior é zero.</b> Cada parcela é o quadrado de uma norma e, por isso, não pode ser negativa.</p><div class="eq">⟨ψ, H ψ⟩ = ∑<sub>i</sub> ‖D<sub>i</sub> ψ‖² ≥ 0</div><p>A igualdade só acontece quando os três operadores anulam o mesmo vetor.</p><details><summary>Ver a demonstração</summary><p>Para H = ∑ Dᵢ†Dᵢ, transferimos o adjunto no produto interno, no domínio comum dos operadores. Cada termo se torna ‖Dᵢψ‖². Isso fornece uma cota inferior, sem garantir um autovetor de energia zero.</p><small>Exemplo algébrico · sem chamada ao modelo.</small></details>','Explicar em palavras simples',author+'<p>Imagine três distâncias elevadas ao quadrado. Somadas, nunca dão um número negativo. Para a soma dar zero, as três precisam valer zero ao mesmo tempo.</p>'],
+['Continue de onde parei.', '<div class="author"><span class="beta spin">β</span> IALD</div><p><b>Consultando as fontes</b></p><p>Você pode ler as mensagens anteriores enquanto o trabalho continua.</p><small>Exemplo de um pedido já recebido.</small>','Simular retorno ao app',author+'<p><b>Retomei o mesmo pedido.</b></p><p>A busca reuniu as referências e preservou o trecho que você estava lendo. Abra o detalhe para ver o que mudou.</p><details><summary>Fontes consultadas</summary><p>Exemplo de leitura da v417. Em produção, cada fonte deve apontar para o trecho efetivamente consultado.</p></details>'],
+['Compare os pacotes e organize uma tabela.',author+'<p>O texto repetitivo ficou menor com ACOM. Nos outros dois exemplos, manter o pacote atual economiza bytes.</p><div class="card" style="padding:15px"><div class="eyebrow">Prévia local · 3 linhas</div><b>Transporte da IALD</b><p>Comparação em bytes com envelope.</p><small>Dados do ensaio sintético</small></div>','Ver a tabela', '<div class="box"><table><tr><th>Item</th><th>App</th><th>ACOM</th></tr><tr><td>Curta</td><td>149</td><td>1.230</td></tr><tr><td>Texto</td><td>10.429</td><td>7.492</td></tr><tr><td>Binário</td><td>699.422</td><td>705.145</td></tr></table></div><p>Os três exemplos passaram na conferência de integridade.</p>']]
+let demo=0,followed=false
+function show(i){demo=i;followed=false;all('[data-demo]').forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',i===j)});$('#thread').innerHTML='<div class="ask">'+cases[i][0]+'</div>'+cases[i][1];$('#thread').scrollTop=0;$('#next').textContent=cases[i][2]}
+all('[data-demo]').forEach((b,i)=>b.onclick=()=>show(i));$('#reset').onclick=()=>show(demo)
+$('#next').onclick=()=>{if(followed)return show((demo+1)%3);const t=$('#thread'); if(demo===1){t.innerHTML='<div class="ask">'+cases[1][0]+'</div>'+cases[1][3];t.scrollTop=0}else{t.insertAdjacentHTML('beforeend','<div class="inner">'+cases[demo][3]+'</div>');t.scrollTop=t.scrollHeight}followed=true;$('#next').textContent='Próximo exemplo'};show(0);
+$('#size').onclick=e=>{const b=e.currentTarget;const on=b.classList.toggle('on');$('.phone').style.setProperty('--sz',on?'18px':'15px');b.textContent=on?'Aa · Leitura padrão':'Aa · Leitura maior';b.setAttribute('aria-pressed',on)}
+$('#theme').onclick=e=>{const b=e.currentTarget,on=b.classList.toggle('on');$('.phone').style.borderColor=on?'#0c253f':'';$('.thread').style.color=on?'#000':'';$('.thread').style.fontWeight=on?'550':'';b.setAttribute('aria-pressed',on)};
+function row(sel,cols){let tr=document.createElement('tr');cols.forEach(v=>{let el=document.createElement('td');el.textContent=v??'—';tr.append(el)});$(sel).append(tr)}
+for(const r of data.search)row('#coverage',r)
+const labels=['Mensagem curta','Texto repetitivo','Binário em Base64'],fmt=v=>v.toLocaleString('pt-BR')
+data.wire.forEach((r,i)=>row('#wire',[labels[i],fmt(r.raw),fmt(r.current_wire),fmt(r.acom_full_bytes)]))
+function simulate(){let id=+$('#which').value,r=data.wire[id],rate=[.125,.25,.5,1,2,5,10,50][+$('#speed').value],delta=r.delta*8/(rate*1000);
+$('#rate').textContent=fmt(rate)+' Mb/s';$('#save').textContent=fmt(+Math.abs(delta).toFixed(2))+' ms '+(delta>0?'a menos':'a mais');
+$('#delta').textContent=delta>0?'Esse é o tempo máximo extra que a nova codificação pode consumir antes de perder a vantagem de transmissão.':'Já na transferência, o pacote atual vence. Preservar o caminho atual.';
+$('#netDesc').textContent='O envelope ACOM '+(delta>0?'economiza ':'acrescenta ')+fmt(Math.abs(r.delta))+' bytes neste exemplo. Experimente outras velocidades.'}
+$('#which').onchange=simulate;$('#speed').oninput=simulate;simulate()
+function filter(type){
+ $('#tech').replaceChildren()
+ all('[data-type]').forEach(b=>{b.classList.toggle('ink',type===b.dataset.type);b.setAttribute('aria-pressed',type===b.dataset.type)})
+ data.devices.forEach(([title,group,use,desc,test,number],i)=>{
+ if(type!=='Todas'&&type!==group)return;
+ const t=document.createElement('details');t.className='tech';t.open=$('#tech').childElementCount===0;
+ t.innerHTML='<summary><span class="number">'+String(i+1).padStart(2,'0')+'</span><b>'+title+'</b><span class="action '+(group==='Pesquisa'?'research':group==='Laboratório'?'labor':'')+'">'+group+'</span></summary><small>'+number+'</small><p><b>'+use+'</b></p><p>'+desc+'</p><p class="muted"><b>Critério</b> · '+test+'</p>';$('#tech').append(t)
+ })}
+all('[data-type]').forEach(b=>b.onclick=()=>filter(b.dataset.type));filter('Todas');
+</script></body></html>

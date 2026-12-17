@@ -1,0 +1,167 @@
+--- a/iald_science_snapshot.py
++++ b/iald_science_snapshot.py
+@@ -13,7 +13,7 @@
+ import re
+ from types import MappingProxyType
+ from threading import Lock
+-from iald_retrieval import terms
++from iald_retrieval import PassageIndex, terms
+ from iald_kernel import KernelCatalog, execute_tool as kernel_tool
+ 
+ SCHEMA = 'iald.science-snapshot.v1'
+@@ -24,6 +24,31 @@
+ # snapshot, request, query, result, conversation, or mutable per-job object.
+ _vocab_lock = Lock()
+ _public_vocab = (None, ())
++# Populated only by the server's verified, eager startup capture. One slot.
++_public_lean = (None, None)
++
++
++@dataclass(frozen=True, slots=True)
++class _PublicPassages:
++    # Use the same ranker. Only public, immutable inputs survive startup.
++    blocks: tuple
++    postings: object
++    search = PassageIndex.search
++
++    @classmethod
++    def freeze(cls, index):
++        blocks = tuple((path, start, end, excerpt, MappingProxyType(counts))
++                       for path, start, end, excerpt, counts in index.blocks)
++        postings = MappingProxyType({term: tuple(ids) for term, ids in index.postings.items()})
++        return cls(blocks, postings)
++
++
++def _lean_key(pointer, identity, kernel):
++    # Ranking uses manifest order to break ties. Bind every verified source,
++    # even when a bundle uses a kernel manifest outside the artifact list.
++    files = [(name, record['sha256'], record['bytes'])
++             for name, record in kernel.records.items()]
++    return (digest(pointer), identity['manifest_sha256'], kernel.source_sha, digest(encoded(files)))
+ 
+ 
+ def digest(raw):
+@@ -75,9 +100,12 @@
+     _packages: dict
+ 
+     @classmethod
+-    def capture(cls, manifest_path, *, expected_pointer=None):
++    def capture(cls, manifest_path, *, expected_pointer=None, prime_public_index=False):
+         path=Path(manifest_path).resolve()
+-        raw=path.read_bytes()
++        if prime_public_index and expected_pointer is not None:
++            raise ValueError('Only an eager startup capture may prime the public index')
++        active_path = path
++        pointer = raw = path.read_bytes()
+         if expected_pointer is not None and raw != expected_pointer:
+             raise ValueError('Scientific pointer not as requested')
+         cfg=json.loads(raw); package_links={}
+@@ -110,11 +138,11 @@
+             payload=blobs[entry['path']]
+             docs[ident]={**entry,'sha256':digest(payload),'bytes':len(payload),'text':payload.decode('utf-8')}
+         units=[]; parsed_documents={}
+-        global _public_vocab
++        global _public_vocab, _public_lean
+         vocab_key = None
+         vocab = None
+         unit_bytes = blobs[cfg['units_file']]
+-        if expected_pointer is not None:
++        if expected_pointer is not None or prime_public_index:
+             vocab_key = (identity['manifest_sha256'], digest(unit_bytes))
+             with _vocab_lock:
+                 cached_key, cached_terms = _public_vocab
+@@ -172,11 +200,23 @@
+             if json.loads(certificate).get('deployment')!=identity: raise ValueError('Certificate from another release')
+             package_paths[name]=package_path
+         native_prefix=blobs[cfg['native_prefix_file']].decode('utf-8') if cfg.get('native_prefix_file') else prefix
+-        if vocab_key is not None and vocab is None:
+-            # Publish only after both integrity passes and package verification.
+-            public_terms = tuple(row['_terms'] for row in units)
++        if vocab_key is not None:
++            key = _lean_key(pointer, identity, kernel)
++            if prime_public_index:
++                kernel._index = _PublicPassages.freeze(kernel._index)
++            public_terms = vocab if vocab is not None else tuple(row['_terms'] for row in units)
++            if active_path.read_bytes() != pointer:
++                raise ValueError('Scientific pointer changed before index publication')
++            # No I/O, parsing, or ranking under the publication lock. A miss
++            # keeps the original job-local lazy path. Never publish job data.
+             with _vocab_lock:
+-                _public_vocab = (vocab_key, public_terms)
++                if prime_public_index:
++                    _public_lean = (key, kernel._index)
++                elif _public_lean[0] == key:
++                    kernel._index = _public_lean[1]
++                    kernel._pending_documents = None
++                if prime_public_index or vocab is None:
++                    _public_vocab = (vocab_key, public_terms)
+         return cls(path,digest(raw),MappingProxyType(identity),prefix,kernel,MappingProxyType(jev),
+                    MappingProxyType(docs),tuple(units),native_prefix,MappingProxyType(package_paths))
+ 
+--- a/iald_web_server.py
++++ b/iald_web_server.py
+@@ -5644,6 +5644,36 @@
+     model = record.get("modelo_claude")
+     return model in (_HAIKU_PROFILE.model, _LEGACY_HAIKU_PROFILE.model, "claude-haiku-4-5") or (not model and str(username).strip().lower() != "luiz")
+ 
++_ram_generation = time.time_ns()
++_ram_samples = set()
++_ram_sample_lock = threading.Lock()
++
++
++def _sample_public_index(stage, snapshot, started):
++    """Local boot and first pilot capture only. No user, job or query data."""
++    with _ram_sample_lock:
++        if stage in _ram_samples:
++            return
++        _ram_samples.add(stage)
++    try:
++        index = snapshot.catalog._index
++        startup = globals().get('_startup_science')
++        shared = startup is not None and index is not None and index is startup.catalog._index
++        summary = dict(schema='iald-public-lean-1', pid=os.getpid(), stage=stage,
++                       release=snapshot.identity['release'], manifest=snapshot.manifest_sha256,
++                       blocks=len(index.blocks) if shared else 0, ready=shared,
++                       elapsed_ms=round((time.monotonic() - started) * 1000))
++        directory = Path(SERVE_DIR) / '.iald_runtime' / 'pilot'
++        path = directory / f'lean_{os.getpid()}_{_ram_generation}_{stage}.json'
++        tmp = path.with_suffix('.tmp')
++        with tmp.open('xb') as f:
++            f.write(json.dumps(summary, sort_keys=True).encode('utf-8'))
++        tmp.rename(path)
++    except Exception:
++        # Measurement is optional. It must never change admission or retrieval.
++        print('[IALD-CANONICAL-CATALOG] Index timing unavailable', flush=True)
++
++
+ def _capture_science():
+     path = os.path.join(SERVE_DIR, 'iald_nucleo_fixo.json')
+     # One already-authorized pilot job, not a process cache. Keep the snapshot
+@@ -5661,11 +5691,13 @@
+             raise ValueError('Scientific pointer or job changed within request')
+         previous[2].check()
+         return previous[2]
++    started = time.monotonic()
+     snapshot = ScienceSnapshot.capture(path, expected_pointer=pointer)
+     snapshot.check()
+     with open(path, 'rb') as stream:
+         if stream.read() != pointer:
+             raise ValueError('Scientific pointer changed during job capture')
++    _sample_public_index('first', snapshot, started)
+     request.environ['iald.pilot.job_science'] = (key, pointer, snapshot)
+     return snapshot
+ 
+@@ -5822,7 +5854,12 @@
+     try:
+         MEMORIA_EXTERNA = iald_memoria_canonica.CanonicalMemory(
+             MOTORES_CFG.atlas_path, MOTORES_CFG.memoria_modo)
+-        _startup_science = _capture_science()
++        # Reuse the already required eager build. The pilot still verifies
++        # all source bytes and binds a fresh snapshot to each admitted job.
++        _startup_started = time.monotonic()
++        _startup_science = ScienceSnapshot.capture(
++            os.path.join(SERVE_DIR, 'iald_nucleo_fixo.json'), prime_public_index=True)
++        _sample_public_index('boot', _startup_science, _startup_started)
+         KERNEL_EXTERNO = _startup_science.catalog
+         _catalog_status = KERNEL_EXTERNO.status()
+         print(f"[IALD-CANONICAL-CATALOG] release={_startup_science.identity['release']} "

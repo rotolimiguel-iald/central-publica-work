@@ -1,0 +1,52 @@
+# Oficina (staging, fora do selo): compila SO o modulo candidato ARegraDeBooleNoPsibit e as
+# suas dependencias. Retirar antes de fundir na main.
+name: oficina-boole
+
+on:
+  push:
+    branches: ["claude/project-thread-k8kf3f"]
+    paths:
+      - "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/ARegraDeBooleNoPsibit.lean"
+      - ".github/workflows/oficina_boole.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KERNEL: "Um (absoluto) — Grande Atrator/Lean/tgl_kernel"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build only the candidate module and what it imports
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: "Um (absoluto) — Grande Atrator/Lean/tgl_kernel"
+          use-mathlib-cache: true
+          build: true
+          build-args: "TGLExt.ARegraDeBooleNoPsibit"
+          test: false
+          lint: false
+      - name: Audit the axioms of the candidate terms
+        shell: bash
+        run: |
+          cd "$KERNEL"
+          cat > OficinaAudit.lean <<'L'
+          import TGLExt.ARegraDeBooleNoPsibit
+          #print axioms TGLExt.ARegraDeBooleNoPsibit.bit_se_reparte
+          #print axioms TGLExt.ARegraDeBooleNoPsibit.a_regra_de_boole_le_o_sentido
+          #print axioms TGLExt.ARegraDeBooleNoPsibit.folhas_eq
+          #print axioms TGLExt.ARegraDeBooleNoPsibit.apagamentos_eq
+          #print axioms TGLExt.ARegraDeBooleNoPsibit.o_ou_apaga
+          #print axioms TGLExt.ARegraDeBooleNoPsibit.o_ou_nao_se_desfaz_com_um_bit
+          L
+          lake env lean OficinaAudit.lean | tee audit.txt
+          n=$(grep -c "depends on axioms\|does not depend on any axioms" audit.txt || true)
+          echo "audited here ...... $n"
+          if [ "$n" = "6" ] && ! grep -E "sorryAx|trustCompiler" audit.txt; then
+            echo "VERDICT: OFICINA_BOOLE_6_TERMS_AXIOMS_IN_THE_TRIO"
+          else
+            echo "VERDICT: FAIL"; exit 1
+          fi

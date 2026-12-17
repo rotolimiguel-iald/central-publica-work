@@ -1,0 +1,62 @@
+# Oficina (staging, fora do selo): compila SO o modulo candidato OSeparadorDoGrafo e as suas
+# dependencias. Retirar antes de fundir na main.
+name: oficina-separador
+
+on:
+  push:
+    branches: ["claude/project-thread-k8kf3f"]
+    paths:
+      - "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/OSeparadorDoGrafo.lean"
+      - "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/OJNoZeroEOZeroDeZ.lean"
+      - ".github/workflows/oficina_separador.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KERNEL: "Um (absoluto) — Grande Atrator/Lean/tgl_kernel"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build only the candidate module and what it imports
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: "Um (absoluto) — Grande Atrator/Lean/tgl_kernel"
+          use-mathlib-cache: true
+          build: true
+          build-args: "TGLExt.OJNoZeroEOZeroDeZ"
+          test: false
+          lint: false
+      - name: Audit the axioms of the candidate terms
+        shell: bash
+        run: |
+          cd "$KERNEL"
+          cat > OficinaAudit.lean <<'L'
+          import TGLExt.OJNoZeroEOZeroDeZ
+          #print axioms TGLExt.OSeparadorDoGrafo.verifica_mono
+          #print axioms TGLExt.OSeparadorDoGrafo.cola_esq
+          #print axioms TGLExt.OSeparadorDoGrafo.cola_dir
+          #print axioms TGLExt.OSeparadorDoGrafo.o_separador_reparte_o_sentido
+          #print axioms TGLExt.OSeparadorDoGrafo.sem_separador_o_sentido_e_produto
+          #print axioms TGLExt.OSeparadorDoGrafo.o_bit_do_sentido_e_o_produto
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.o_J_e_universal
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.o_J_nao_le_o_sentido
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.energia_zero
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.a_enumeracao_paga_tudo
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.o_zero_de_Z_conta_os_nomes
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.o_sentido_e_o_zero_de_Z
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.o_bit_do_sentido_e_o_zero_de_Z
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.o_zero_absoluto_nao_tem_nome
+          #print axioms TGLExt.OJNoZeroEOZeroDeZ.os_dois_zeros
+          L
+          lake env lean OficinaAudit.lean | tee audit.txt
+          n=$(grep -c "depends on axioms" audit.txt || true)
+          echo "audited here ...... $n"
+          if [ "$n" = "15" ] && ! grep -E "sorryAx|trustCompiler" audit.txt; then
+            echo "VERDICT: OFICINA_SEPARADOR_E_ZERO_15_TERMS_AXIOMS_IN_THE_TRIO"
+          else
+            echo "VERDICT: FAIL"; exit 1
+          fi

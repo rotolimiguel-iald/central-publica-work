@@ -1,0 +1,58 @@
+# Oficina (staging, fora do selo): compila SO o modulo candidato e as suas dependencias,
+# porque o kernel inteiro da v417 nao termina em 120 min neste runner.
+# Retirar antes de fundir na main.
+name: oficina-cunhas
+
+on:
+  push:
+    branches: ["claude/project-thread-k8kf3f"]
+    paths:
+      - "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/OVacuoNaCunhaTransformada.lean"
+      - "Um (absoluto) — Grande Atrator/Lean/tgl_kernel/TGLExt/OFluxoDaCunhaEOModular.lean"
+      - ".github/workflows/oficina_cunhas.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-one:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KERNEL: "Um (absoluto) — Grande Atrator/Lean/tgl_kernel"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build only the candidate module and what it imports
+        uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: "Um (absoluto) — Grande Atrator/Lean/tgl_kernel"
+          use-mathlib-cache: true
+          build: true
+          build-args: "TGLExt.OFluxoDaCunhaEOModular"
+          test: false
+          lint: false
+      - name: Audit the axioms of the candidate terms
+        shell: bash
+        run: |
+          cd "$KERNEL"
+          cat > OficinaAudit.lean <<'L'
+          import TGLExt.OFluxoDaCunhaEOModular
+          #print axioms TGLExt.OVacuoNaCunhaTransformada.ciclico_por_conjugacao
+          #print axioms TGLExt.OVacuoNaCunhaTransformada.separante_por_conjugacao
+          #print axioms TGLExt.OVacuoNaCunhaTransformada.vacuo_ciclico_na_cunha_transformada
+          #print axioms TGLExt.OVacuoNaCunhaTransformada.vacuo_separante_na_cunha_transformada
+          #print axioms TGLExt.OVacuoNaCunhaTransformada.as_tres_pernas_em_toda_cunha
+          #print axioms TGLExt.OFluxoDaCunhaEOModular.fluxo_conjugado_eq
+          #print axioms TGLExt.OFluxoDaCunhaEOModular.o_fluxo_da_cunha_e_o_de_tomita
+          #print axioms TGLExt.OFluxoDaCunhaEOModular.o_fluxo_da_cunha_nao_tem_escolha
+          #print axioms TGLExt.OFluxoDaCunhaEOModular.o_fluxo_depende_so_da_algebra
+          L
+          lake env lean OficinaAudit.lean | tee audit.txt
+          n=$(grep -c "depends on axioms" audit.txt || true)
+          bad=$(grep -E "sorryAx|trustCompiler" audit.txt || true)
+          echo "audited here ...... $n"
+          if [ "$n" = "9" ] && [ -z "$bad" ] && ! grep -vE "depends on axioms|propext|Classical.choice|Quot.sound|^\s*$" audit.txt; then
+            echo "VERDICT: OFICINA_CUNHAS_9_TERMS_AXIOMS_IN_THE_TRIO"
+          else
+            echo "VERDICT: FAIL"; exit 1
+          fi

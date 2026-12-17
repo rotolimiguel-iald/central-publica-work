@@ -1,0 +1,606 @@
+--- R3_7/sincronizar_bancada.py
++++ R3_8/sincronizar_bancada.py
+@@ -217,7 +217,7 @@
+ if sys.flags.optimize:
+     raise SystemExit("RECUSO: rodar sem -O / PYTHONOPTIMIZE (asserts sao guardas)")
+ 
+-REVISAO = "R3.7 (26/11/2026)"
++REVISAO = "R3.8 candidata (14/12/2026)"
+ AQUI = Path(__file__).resolve().parent
+ PRODUCAO = Path("C:/IALD/Bancada_Um")
+ NOS_PADRAO = Path("C:/IALD/Artigo/Haja_Luz/A Ponte e o Um/N\u00f3s")
+@@ -280,7 +280,8 @@
+ KERNEL_CONTRATO_R3_2 = "KERNEL_RECIBO_R3_2"
+ KERNEL_CONTRATO_R3_6 = "KERNEL_RECIBO_R3_6"   # R3.6: o recibo da VERSAO SEM PEDRA NOVA (versao_sem_pedra_nova: true, pedras vazias, kernel == o anterior); so existe neste contrato
+ KERNEL_CONTRATO_R3_7 = "KERNEL_RECIBO_R3_7"   # R3.7: o recibo do RESIDUO FORA DO MANIFESTO (o R3_4 inteiro + residuo_fora_do_manifesto); a chave so existe neste contrato
+-KERNEL_CONTRATOS_ADMITIDOS = (KERNEL_CONTRATO_R3_2, KERNEL_CONTRATO, KERNEL_CONTRATO_R3_6, KERNEL_CONTRATO_R3_7)
++KERNEL_CONTRATO_R3_8 = "KERNEL_RECIBO_R3_8"
++KERNEL_CONTRATOS_ADMITIDOS = (KERNEL_CONTRATO_R3_2, KERNEL_CONTRATO, KERNEL_CONTRATO_R3_6, KERNEL_CONTRATO_R3_7, KERNEL_CONTRATO_R3_8)
+ RESIDUO_ESQUEMA = "iald.residuo_fora_do_manifesto/v1"         # R3.7: o esquema da declaracao do residuo
+ RESIDUO_REGRA_SELADA = "FORMAL_HASH_COUNTS_ONLY_THE_EMBEDDED"   # R3.7: o que registros_v414.arquivo_unico_v414.verdict do selo lido tem de conter
+ RESIDUO_NUNCA = ("TGLExt.lean", "TGL.lean", "TGL/Audit.lean")   # R3.7: as raizes e o Audit nunca sao residuo (nem nada sob TGL/ ou TGLExt/)
+@@ -1257,6 +1258,9 @@
+                                    scope="IDENTITY_RE_PIN_ONLY; NOT_A_PHYSICAL_READING", gate_effect="NONE"))
+     if salto:
+         novo["sincronizacao"]["salto"] = salto   # R3.4 (S): de onde a Bancada saiu, as versoes puladas e a cadeia de selos que as liga (por hash)
++    for key, value in man.items():
++        if key not in novo:
++            novo[key] = value
+     return novo, md, rotulo, n
+ 
+ 
+@@ -1893,7 +1897,328 @@
+                 nota="R3.7: o arquivo deixou de ser CONTADO pelo hash formal (a regra selada do arquivo unico); nao e pedra, nada foi apagado; nao move selo nem gate")
+ 
+ 
+-def verificar_kernel_recibo(kp, versao, nos_info, sha_esperado=None, recibo_pre_selo=None, sandbox=False, criterios=None):
++# T17 v417. Independent comparison hashes, never a source of file membership.
++
++_T17_REF = {'anchor_names': 'fe7f414f0c3e404fc52c0c9837c6d8b0ef118aedeac8020837c97e7d947998c0',
++ 'anchors': '09e7c177c5760d62f5fd5022608b1f70ae80bcd880fda5da358b9c16e7d46f8d',
++ 'base': 'a6f3daed816be38e06290c767e07617fbc1905be921ddb30773fa43d03a67a20',
++ 'crosscheck': '238b2c00e689dcba7726df4dec0703c4d2ccc3c751f5875f95fefe87cee3fd13',
++ 'flags': 'c321b6c94cafbbdf3a356997094ec76a22d3d3be29c95dfbcbec1e4fea633f84',
++ 'house': '4ed8a4cc31adc147882fad81e71cb66473aa44bdf1d30375fcfc62c7e9b14524',
++ 'identity': ['CLRS-Lean',
++              'https://github.com/TankTechnology/CLRS-Lean.git',
++              '9352a92ba9b1d44ad1349f9e57ac31c858ec81b8'],
++ 'new_count': 3003,
++ 'previous_axioms': 50229,
++ 'previous_count': 22083,
++ 'previous_files': 'e50685fe9108631665ff6a1a0ea8bae53cf6f5e899c9c49f17a51ae0052c792f',
++ 'previous_flags': '3dcc307aa117e83231553a21155a5a2757da1af4891a46be81ac96107aa06cf8',
++ 'r3': 'fb390e227886957322216b16c8d2de6d2989d45b4a1ec9d4f6e638e2dc48270b',
++ 'records': ['bancadas_v417',
++             'biblioteca_de_terceiros_v417',
++             'clausula_integral_v417',
++             'kh_n1_cobertura_v417',
++             'pedras_v417'],
++ 'seals': {'v416': '2a37171a27d27e8592ee66b0683bd11b6fec7881daa4d15dd27d33c3e0851e44',
++           'v417': '10aedc217a947fe715a32d691817aa0eea21dff9d1ed853abb1011830c4ef24e'},
++ 'sources': {'CANDIDATO_v417.json': '02b44be1113032d760222a257b3c997a48a83fb8c29b5bcb2470a7e05ba4b427',
++             'MANIFESTO_FONTES_v417.json': '1ef0e06d26f9f930822005458ce0f5f040c605d4a241d3a3d2a8bdd63bae4c67',
++             'PEDRAS_v417.json': '03968560ed3ca188981ffec93ce1da623579e777c2aa02964abe444d226c8110',
++             'kernel/FLAGS_v417.json': 'b550f1f5b04029a18b242a1fff57b1397867f4684bee58d207191851e3b8fde0',
++             'montar_fontes_v417.py': '073bd94f28f9b347f03e65ec36d0914f5d7ec5c8367c1d90ea2c41fca5e7d3c4'}}
++
++# T17 R3.8. Objects are read from an offline object database, never a checkout.
++_T17_GIT = Path("C:/IALD/Artigo/.iald_session/goal_p_np_deps/clrs_reference")
++
++
++def _t17_check(ok, code, detail=""):
++    if not ok:
++        raise Recusa("T17_" + code + (" " + str(detail) if detail else ""))
++
++
++def _t17_objects(kind, ids):
++    import io
++    ids = sorted(set(ids))
++    _t17_check(ids and all(re.fullmatch("[0-9a-f]{40}", oid) for oid in ids), "GIT_ID")
++    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
++    env.update(GIT_ALLOW_PROTOCOL="", GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0",
++               GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_OPTIONAL_LOCKS="0")
++    gitdir = _T17_GIT / ".git"
++    _t17_check(gitdir.is_dir(), "GIT_LOCAL")
++    proc = subprocess.run(["git", "--no-lazy-fetch", "--no-replace-objects",
++                           "--git-dir=" + str(gitdir), "cat-file", "--batch"],
++                          input="".join(i + "\n" for i in ids).encode("ascii"),
++                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120, env=env)
++    _t17_check(proc.returncode == 0, "GIT_READ", kind)
++    stream, result = io.BytesIO(proc.stdout), {}
++    for oid in ids:
++        header = stream.readline().decode("ascii").split()
++        _t17_check(len(header) == 3 and header[:2] == [oid, kind], "GIT_MISSING", oid)
++        size = int(header[2])
++        data = stream.read(size)
++        _t17_check(size == len(data) and stream.read(1) == b"\n", "GIT_SIZE", oid)
++        prefix = ("%s %d\0" % (kind, size)).encode("ascii")
++        _t17_check(hashlib.sha1(prefix + data).hexdigest() == oid, "GIT_OBJECT", oid)
++        result[oid] = data
++    _t17_check(not stream.read(), "GIT_TRAILING")
++    return result
++
++
++def _t17_git(index):
++    # Check every edge from commit to path to blob, including intermediate tree hashes.
++    commit = index["commit"]
++    raw = _t17_objects("commit", [commit])[commit]
++    root = re.fullmatch(rb"tree ([0-9a-f]{40})", raw.split(b"\n", 1)[0])
++    _t17_check(root, "GIT_COMMIT")
++    todo = {root[1].decode(): [(row[1].encode().split(b"/"), row[3]) for row in index["files"]]}
++    while todo:
++        objects = _t17_objects("tree", todo)
++        pending = {}
++        for oid, lookups in todo.items():
++            tree, entries, pos = objects[oid], {}, 0
++            while pos < len(tree):
++                stop = tree.index(b"\0", pos)
++                mode, name = tree[pos:stop].split(b" ", 1)
++                _t17_check(name and name not in entries and stop + 21 <= len(tree), "GIT_TREE_FORMAT")
++                entries[name] = (mode, tree[stop+1:stop+21].hex())
++                pos = stop + 21
++            for parts, expected in lookups:
++                mode, target = entries.get(parts[0], (None, None))
++                if len(parts) > 1:
++                    _t17_check(mode == b"40000", "GIT_SUBTREE", parts[0])
++                    pending.setdefault(target, []).append((parts[1:], expected))
++                else:
++                    _t17_check(mode in (b"100644", b"100755") and target == expected,
++                               "GIT_TREE_BLOB", parts[0])
++        todo = pending
++    return _t17_objects("blob", [row[3] for row in index["files"]])
++
++
++def _t17_forward(raw, index, row):
++    # montar_fontes_v417.py, cabecalho + terceiro. No newline normalization.
++    rel, source, original, blob, integrated, count = row
++    _t17_check(sha256(raw) == original, "ORIGINAL_SHA256", source)
++    _t17_check(hashlib.sha1(b"blob %d\0" % len(raw) + raw).hexdigest() == blob, "BLOB", source)
++    text = raw.decode("utf-8")
++    nl = "\r\n" if "\r\n" in text else "\n"
++    lines, changes = [], 0
++    for line in text.split(nl):
++        m = re.fullmatch(r"((?:public[ \t]+|private[ \t]+)?(?:meta[ \t]+)?import[ \t]+(?:all[ \t]+)?)CLRSLean((?:\.[A-Za-z0-9_.«»']+)?)([ \t]*)", line)
++        if m:
++            line = m[1] + "TGLExt.CLRSLean" + m[2] + m[3]
++            changes += 1
++        lines.append(line)
++    _t17_check(changes == count, "IMPORT_COUNT", rel)
++    header = ["/-",
++              "Third-party source, included with attribution. Library: %s (%s), commit %s." %
++              (index["library"], index["repository"], index["commit"]),
++              "Original file: %s (sha256 %s; git blob %s)." % (source, original, blob),
++              "Changed here: only the module path of the imports of the library's own modules (CLRSLean.* to TGLExt.CLRSLean.*), %d line(s). Nothing else." % changes,
++              "-/"]
++    return nl.join(header + lines).encode("utf-8")
++
++
++def _t17_bytes(data, raw, index, row, pinned):
++    computed = _t17_forward(raw, index, row)
++    _t17_check(data == computed, "FORWARD_BYTES", row[0])
++    _t17_check(sha256(data) == row[4] == pinned, "INTEGRATED_SHA256", row[0])
++
++def _t17_compact(value):
++    return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
++
++
++def _t17_literal(program, key):
++    # Read only the isolated assignment, never execute or import um.py.
++    import ast
++    import tokenize
++    starts = list(re.finditer(r"(?m)^" + re.escape(key) + r"[ \t]*=[ \t]*(?![=])", program))
++    _t17_check(len(starts) == 1, "ASSIGNMENT", key)
++    start = cursor = starts[0].end()
++    def line():
++        nonlocal cursor
++        end = program.find("\n", cursor)
++        prev, cursor = cursor, len(program) if end < 0 else end + 1
++        return program[prev:cursor]
++    try:
++        for token in tokenize.generate_tokens(line):
++            if token.type == tokenize.NEWLINE:
++                break
++    except tokenize.TokenError as exc:
++        raise Recusa("T17_TOKEN " + key) from exc
++    node = ast.parse(program[start:cursor].strip(), mode="eval").body
++    for child in ast.walk(node):
++        if isinstance(child, ast.Dict):
++            keys = [ast.literal_eval(k) for k in child.keys]
++            _t17_check(len(keys) == len(set(keys)), "DUPLICATE_KEY", key)
++    return ast.literal_eval(node)
++
++
++def _t17_sealed(info):
++    raw = info["_selo_raw"]
++    _t17_check(sha256(raw) == info["selo"]["sha256"] == _T17_REF["seals"]["v417"], "SEAL")
++    seal = json_estrito(raw)
++    program = info["_raw"]
++    core = Path(info["core"]["path"]).read_bytes()
++    manifest = Path(info["kernel"]["manifest"]).read_bytes()
++    for name, data, field in (("um.py", program, "um_py"), ("um_absoluto.json", core, "core"),
++                              ("tgl_kernel_proof_manifest.json", manifest, "kernel")):
++        _t17_check(sha256(data) == seal["sha256"][name] == info[field]["sha256"], "SEALED_BYTES", name)
++    man = json_estrito(manifest)
++    _t17_check(man == info["_kernel_man"], "CACHED_MANIFEST")
++    core = json_estrito(core)["core"]
++    kf = core["kernel_formalization"]
++    for field in ("axiom_report", "formal_files_sha256", "audit_stdout_sha256", "build_stdout_sha256"):
++        _t17_check(kf[field] == man[field], "CORE_MANIFEST", field)
++    program = program.decode("utf-8-sig")
++    _t17_check(_t17_literal(program, "_V417_THIRD_PARTY_ROOT") == "TGLExt.CLRSLean", "ROOT")
++    return (seal, core, _t17_literal(program, "_V417_THIRD_PARTY"),
++            _t17_literal(program, "_LEAN_THEOREM_FLAGS"), _t17_literal(program, "_V417_SPECS"))
++
++
++def _t17_index(seal, core, index, ff):
++    # External membership is derived only from the sealed program and verified record.
++    rows = index["files"]
++    _t17_check(index["root_in_the_repository"] == "src/" and rows, "INDEX_ROOT")
++    external = set()
++    for row in rows:
++        rel, src, original, blob, integrated, count = row
++        _t17_check(re.fullmatch(r"src/CLRSLean/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.lean", src)
++                   and rel == "TGLExt/" + src[4:] and rel not in external, "INDEX_PATH", rel)
++        _t17_check(_hex64(original) and re.fullmatch("[0-9a-f]{40}", blob)
++                   and _hex64(integrated) and ff.get(rel) == integrated
++                   and type(count) is int and count >= 0, "INDEX_PIN", rel)
++        external.add(rel)
++    _t17_check(external == {p for p in ff if p.startswith("TGLExt/CLRSLean/")}, "INDEX_COVERAGE")
++    summary = core["third_party_v417"]
++    record = core["biblioteca_de_terceiros_v417"]
++    identity = [index[k] for k in ("library", "repository", "commit")]
++    _t17_check(identity == [summary[k] for k in ("library", "repository", "commit")]
++               and re.fullmatch("[0-9a-f]{40}", index["commit"]), "CORE_IDENTITY")
++    expected = dict(biblioteca=identity[0], repositorio=identity[1], commit=identity[2],
++                    n_arquivos=len(rows), n_declaracoes=summary["n_declarations"])
++    _t17_check(record["registro"] == "biblioteca_de_terceiros_v417" and record["all_verified"] is True
++               and record["extras"] == expected and record["does_not_gate_core"] is True
++               and summary["n_files_in_the_index"] == summary["n_files_in_the_kernel"] == len(rows)
++               and summary["all_files_pinned"] is True and summary["all_headers_name_the_commit"] is True
++               and summary["n_flags_on_third_party"] == 0 and summary["does_not_gate_core"] is True,
++               "CORE_RECORD")
++    _t17_check(seal["third_party_v417"] == {k: summary[k] for k in
++               ("library", "repository", "commit", "n_files_in_the_kernel", "n_declarations",
++                "n_outside_the_trio", "all_files_pinned")}, "SEAL_RECORD")
++    _t17_check(identity == _T17_REF["identity"] and _t17_compact(sorted(rows)) == _T17_REF["crosscheck"],
++               "CATALOG_CROSSCHECK")
++    return external, dict(expected, fora_do_trio=summary["n_outside_the_trio"])
++
++
++def _t17_partition(k, external, seen, audit):
++    _t17_check(not (external & audit), "OVERLAP")
++    _t17_check(external <= seen, "EXTERNAL_DELTA")
++    house = seen - external - audit
++    _t17_check(_t17_compact(sorted(house)) == _T17_REF["house"], "HOUSE_DELTA")
++    _t17_check(_t17_compact(k["formal_files_antes"]) == _T17_REF["previous_files"], "BASE_V416")
++    return house
++
++
++def _t17_stdout(raw, expected, kind):
++    data = raw.replace(b"\r\n", b"\n")
++    start, end = b"--- STDOUT ---\n", b"\n--- STDERR ---"
++    _t17_check(data.count(start) == data.count(end) == 1, "CAPTURE", kind)
++    stdout = data.split(start, 1)[1].rsplit(end, 1)[0]
++    _t17_check(sha256(stdout) == expected, "STDOUT", kind)
++    return stdout.decode("utf-8")
++
++
++def _t17_audit(text, kf, external, expected):
++    report = kf["axiom_report"]
++    sources = {}
++    for name, module in re.findall(r"(?m)^TGL_DECL_SOURCE\t([^\t\n]+)\t([^\t\n]+)$", text):
++        _t17_check(name not in sources, "DUPLICATE_SOURCE", name)
++        sources[name] = module.replace(".", "/") + ".lean"
++    _t17_check(sources == kf["declaration_sources_v394"] and report.keys() == sources.keys()
++               and set(sources.values()) <= kf["formal_files_sha256"].keys(), "SOURCE_MAP")
++    names, readings = set(), 0
++    # Repeated prints are legal. Every occurrence must agree with the sealed signature.
++    regex = r"(?m)^'([^\n]+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)"
++    for entry in re.finditer(regex, text):
++        name = entry[1]
++        axes = [item.strip() for item in entry[2].split(",")] if entry[2] else []
++        _t17_check(name in report and sorted(axes) == sorted(report[name]), "AXIOM_SIGNATURE", name)
++        names.add(name)
++        readings += 1
++    _t17_check(names == report.keys(), "INCOMPLETE_AUDIT")
++    outside = {n for n, axes in report.items() if not set(axes) <= AXIOMAS_TRIO}
++    imported = {n for n in names if sources[n] in external}
++    _t17_check(len(imported) == expected["n_declaracoes"], "EXTERNAL_COUNT")
++    _t17_check(len(imported & outside) == expected["fora_do_trio"] == 0, "EXTERNAL_AXIOMS")
++    coverage = kf["axiom_coverage_v392"]
++    totals = re.findall(r"(?m)^TGL_AXIOM_COVERAGE_TOTAL decl=(\d+) thm=(\d+) fora_do_trio=(\d+)", text)
++    _t17_check(coverage["ok"] is True and len(totals) == 1
++               and tuple(map(int, totals[0])) == (coverage["decl"], coverage["thm"], coverage["fora_do_trio"])
++               and len(names) == coverage["decl"] and len(outside) == coverage["fora_do_trio"] == 0,
++               "COVERAGE")
++    return sources, dict(declaracoes=len(names), teoremas=coverage["thm"], leituras=readings,
++                         fora_do_trio=len(outside), declaracoes_de_terceiros=len(imported))
++
++def _t17_flags(seal, core, table, specs, sources, house, external):
++    kf = core["kernel_formalization"]
++    records = {s["nome"]: s for s in specs}
++    _t17_check(len(records) == len(specs) and sorted(records) == _T17_REF["records"]
++               and records.keys() == seal["registros_v417"].keys(), "RECORDS")
++    chosen = records["pedras_v417"]["kernel_flags"]
++    keys = set(chosen)
++    _t17_check(len(keys) == len(chosen) == _T17_REF["new_count"], "FLAG_COUNT")
++    previous = {k: d for k, d in table.items() if k not in keys}
++    _t17_check(_t17_compact(previous) == _T17_REF["previous_flags"], "PREVIOUS_FLAGS")
++    rows = []
++    for key, name in table.items():
++        _t17_check(kf.get(key) is True, "FALSE_FLAG", key)
++        _t17_check(name in sources and sources[name] not in external, "FLAG_ORIGIN", name)
++        if key in keys:
++            _t17_check(sources[name] in house, "HOUSE_SOURCE", name)
++            rows.append([key, name, sources[name][:-5].replace("/", ".")])
++    # Exact triples include the declaring module, even if a dropped flag leaves coverage unchanged.
++    _t17_check(_t17_compact(sorted(rows)) == _T17_REF["flags"], "MODULE_FLAGS")
++    _t17_check({sources[d] for _, d, _ in rows} == house, "MODULE_COVERAGE")
++    anchors = sorted(set(core["clausula_integral_v417"]["extras"]["ancoras"].values()))
++    _t17_check(_t17_compact(anchors) == _T17_REF["anchor_names"], "CLAUSE")
++    for name, spec in records.items():
++        rec = core[name]
++        _t17_check(rec["registro"] == name and rec["all_verified"] is True
++                   and seal["registros_v417"][name] == dict(verdict=rec["verdict"], all_verified=True),
++                   "RECORD_SEAL", name)
++        expected_keys = sorted(keys) if name == "pedras_v417" else []
++        declarations = (sorted(d for _, d, _ in rows) if name == "pedras_v417" else
++                        anchors if name == "clausula_integral_v417" else [])
++        _t17_check(sorted(spec["kernel_flags"]) == expected_keys
++                   and sorted(spec["kernel_decls"]) == declarations
++                   and all(d in sources and sources[d] not in external for d in declarations)
++                   and rec["kernel"]["bandeiras"] == [len(expected_keys)] * 2
++                   and rec["kernel"]["declaracoes_no_trio"] == [len(declarations)] * 2,
++                   "RECORD_FLAGS", name)
++    return dict(anteriores=len(previous), novas=len(rows), total=len(table), registros=len(records))
++
++
++def _t17_verify(info, k, files, raw_sources, captures, seen, audit):
++    seal, core, index, table, specs = _t17_sealed(info)
++    external, expected = _t17_index(seal, core, index, files)
++    _t17_check(_t17_compact(k["terceiros"]) == _t17_compact(expected), "CLAIM")
++    house = _t17_partition(k, external, seen, audit)
++    kf = core["kernel_formalization"]
++    _t17_stdout(captures["build_full_log"], kf["build_stdout_sha256"], "build")
++    text = _t17_stdout(captures["audit_log"], kf["audit_stdout_sha256"], "audit")
++    sources, totals = _t17_audit(text, kf, external, expected)
++    flags = _t17_flags(seal, core, table, specs, sources, house, external)
++    blobs = _t17_git(index)
++    for row in index["files"]:
++        _t17_bytes(raw_sources[row[0]], blobs[row[3]], index, row, files[row[0]])
++    return external, sources, dict(expected, auditoria_integral=totals, bandeiras=flags,
++                                   arquivos_da_casa=len(house), arquivos_de_auditoria=len(audit),
++                                   linhas_de_import_relocadas=sum(row[5] for row in index["files"]),
++                                   indice_sha256=_t17_compact(index), arvore_git_conferida=True,
++                                   reproducao_byte_a_byte=True, selo_sha256=info["selo"]["sha256"])
++
++
++def verificar_kernel_recibo(kp, versao, nos_info, sha_esperado=None, recibo_pre_selo=None, sandbox=False, criterios=None, base_tardia=None):
+     """N1 (R3) + R3.1: o recibo do kernel da etapa 2 (contrato KERNEL_RECIBO_R3_1, R3_1/CONTRATO_KERNEL_RECIBO_R3_1.md) e lido por hash,
+     SEM subprocesso, e VINCULADO:
+       (a) o sha do recibo == --kernel-recibo-sha256 (o pino de vNNN_pins); sem a flag so em --sandbox;
+@@ -1941,6 +2266,9 @@
+         return falha("ilegivel: %s" % exc)
+     if not isinstance(k, dict):
+         return falha("nao e um objeto JSON")
++    t17_v417 = k.get("contrato") == KERNEL_CONTRATO_R3_8
++    if t17_v417 != (versao == "v417") or t17_v417 != ("terceiros" in k):
++        return falha("T17_CONTRATO: v417 exige KERNEL_RECIBO_R3_8 com terceiros, exclusivo da v417")
+     if k.get("contrato") not in KERNEL_CONTRATOS_ADMITIDOS:
+         return falha("contrato=%r (exigido %s; a %s segue admitida)" % (k.get("contrato"), KERNEL_CONTRATO, KERNEL_CONTRATO_R3_2))
+     # R3.6: o recibo da versao SEM pedra nova tem contrato proprio; a chave que o declara so existe nele
+@@ -1973,6 +2301,7 @@
+                      "nao vem do recibo (A3, CRITERIOS_AUSENTES)")
+     # (c) os logs, LIDOS e NORMALIZADOS (A1b)
+     logs, codif = {}, {}
++    t17_captures, t17_raw = {}, {}
+     for campo in ("build_full_log", "audit_log"):
+         L = k[campo]
+         if not isinstance(L, dict) or not isinstance(L.get("path"), str) or not _hex64(L.get("sha256")):
+@@ -1987,6 +2316,8 @@
+             return falha("%s: o arquivo em disco (%s) nao bate com o sha declarado (%s)" % (campo, sha256(b)[:16], L["sha256"][:16]))
+         try:
+             logs[campo], codif[campo] = normalizar_log(b)
++            if t17_v417:
++                t17_captures[campo] = b
+         except Recusa as exc:
+             return falha("%s: %s" % (campo, exc))
+     if mesmo_no(k["build_full_log"]["path"], k["audit_log"]["path"]):
+@@ -2078,7 +2409,7 @@
+     aud = k.get("modulos_de_auditoria")
+     aud_set, auditorias = set(), {}
+     if aud is not None:
+-        if k["contrato"] not in (KERNEL_CONTRATO, KERNEL_CONTRATO_R3_7):
++        if k["contrato"] not in (KERNEL_CONTRATO, KERNEL_CONTRATO_R3_7, KERNEL_CONTRATO_R3_8):
+             return falha("modulos_de_auditoria so existe no contrato %s e no %s, que o herda (o recibo e %s) (R3.4; R3.7)" % (KERNEL_CONTRATO, KERNEL_CONTRATO_R3_7, k["contrato"]))
+         if not lista_de_texto(aud) or len(set(aud)) != len(aud):
+             return falha("MODULOS_DE_AUDITORIA_INVALIDOS: modulos_de_auditoria exige lista nao vazia de caminhos de pedras, sem repeticao (R3.4)")
+@@ -2110,6 +2441,8 @@
+             return falha("%s %s: o arquivo na arvore mudou depois do recibo" % (campo, rel))
+         try:
+             fontes[rel] = fb.decode("utf-8-sig")
++            if t17_v417:
++                t17_raw[rel] = fb
+         except UnicodeDecodeError as exc:
+             return falha("%s %s: a fonte nao e UTF-8 (%s)" % (campo, rel, exc))
+     # R31-4 (R3.2): o build log tem de ser o de um lake build que compilou as pedras: uma linha de job do lake (Built/Replayed) para cada pedra
+@@ -2150,9 +2483,21 @@
+         return falha("LOG_DO_AUDIT_CURTO: %d declaracao(oes) do #print axioms do Audit.lean pinado nao aparece(m) no log do Audit (ex.: %s) (R31-4)"
+                      % (len(faltam_no_log), faltam_no_log[:3]))
+     # N1k (R3.1): cada declaracao de cada pedra tem entrada no axiom_report, linha no log do Audit e nome na fonte da pedra
++    t17_external = set()
++    if t17_v417:
++        try:
++            t17_external, t17_sources, t17_summary = _t17_verify(
++                nos_info, k, ff, t17_raw, t17_captures, vistos, aud_set)
++        except (Recusa, OSError, ValueError, TypeError, KeyError, IndexError, SyntaxError,
++                AttributeError, OverflowError, RecursionError, subprocess.SubprocessError) as exc:
++            return falha("T17_R3_8: %s" % exc)
+     n_decl = 0
+     for p in pedras:
+         dl = p.get("declaracoes")
++        if p["path"] in t17_external:
++            if dl != []:
++                return falha("T17_EXTERNAL_CLAIM: " + p["path"])
++            continue
+         if p["path"] in aud_set:
+             # R3.4 (M): o modulo de auditoria nao tem declaracoes (se as tivesse, seria pedra comum: ambiguidade recusada); a fonte so tem comandos de auditoria
+             if dl not in (None, []):
+@@ -2165,6 +2510,8 @@
+         if not lista_de_texto(dl) or len(set(dl)) != len(dl):
+             return falha("pedra %s exige declaracoes: lista nao vazia e sem repeticao dos nomes que o Audit imprime (N1k)" % p["path"])
+         for d in dl:
++            if t17_v417 and t17_sources.get(d) != p["path"]:
++                return falha("T17_HOUSE_SOURCE: " + d)
+             if d not in ar:
+                 return falha("pedra %s: a declaracao %s nao tem entrada no axiom_report do manifesto pinado pelo selo (N1k)" % (p["path"], d))
+             if d not in decl_log:
+@@ -2180,8 +2527,12 @@
+     if imp["antes"].lower() != imp["depois"].lower():
+         return falha("a impressao do kernel do Nos mudou durante a etapa 2 (antes %s, depois %s)" % (imp["antes"][:16], imp["depois"][:16]))
+     nota_antes = None
+-    if recibo_pre_selo:
+-        ka = recibo_pre_selo.get("kernel_anterior") or {}
++    if base_tardia is not None:
++        if not sandbox or recibo_pre_selo or versao != "v417":
++            return falha("base tardia so no ensaio em copia da v417")
++        nota_antes = "ANTES verificado no manifesto da v416 pinado pelo selo da cadeia. Pre-selos ausentes."
++    if recibo_pre_selo or base_tardia is not None:
++        ka = base_tardia if base_tardia is not None else (recibo_pre_selo.get("kernel_anterior") or {})
+         for nome, val, esp in (("raiz.sha256_antes", k["raiz"]["sha256_antes"], ka.get("raiz_sha256")),
+                                ("audit.sha256_antes", k["audit"]["sha256_antes"], ka.get("audit_sha256")),
+                                ("nos_kernel_impressao.antes", imp["antes"], ka.get("impressao_formal"))):
+@@ -2255,6 +2606,8 @@
+                                           limite="o corpo do run_cmd e codigo executado na compilacao: o script confere os comandos de topo e um vocabulario FECHADO de permissao no corpo (R3.5); nao prova a inocuidade semantica do corpo"),
+                 criterios=dict(path=criterios.get("path"), sha256=criterios.get("sha256"), x19=criterios.get("x19")),
+                 antes=nota_antes or "cruzado com o recibo pre-selo", versao_sem_pedra_nova=sem_pedra)
++    if t17_v417:
++        pino["terceiros"] = t17_summary
+     if residuo_info is not None:
+         pino.update(residuo_fora_do_manifesto=residuo_info)
+     if sem_pedra:
+@@ -2503,6 +2856,8 @@
+             # na fase pos_selo ele e lido do recibo da fase pre_selo, por hash, nunca refeito
+             if fase == "pos_selo" and "pre_selo" in rec["fases"]:
+                 det = "nao pertence a fase pos_selo; o resultado vale pelo recibo pre-selo %s" % ((recibo_pre_selo or {}).get("sha256") or "(ausente)")
++                if ctx.get("recuperacao_tardia"):
++                    det = "Nao executado antes do selo. Diagnostico retrospectivo v415 separado."
+             else:
+                 det = "nao pertence a fase %s (fases: %s)" % (fase, rec["fases"])
+             rec.update(resultado="NAO_EXECUTADO", detalhe=det, fim=agora())
+@@ -2538,7 +2893,9 @@
+                            detalhe="sem --kernel-recibo (T17 e lido do recibo do build do kernel da etapa 2 da cadeia)" + ("; tolerado so em --sandbox" if sandbox else ""), fim=agora())
+             else:
+                 passa, detalhe, pino = verificar_kernel_recibo(kp, ctx["versao"], nos_info, ctx.get("kernel_recibo_sha256") or None,
+-                                                               recibo_pre_selo, sandbox, criterios)
++                                                               recibo_pre_selo, sandbox, criterios,
++                                                               **({"base_tardia": ctx["recuperacao_tardia"]["base_kernel_v416"]}
++                                                                  if ctx.get("recuperacao_tardia") else {}))
+                 rec.update(kernel_recibo=pino, resultado=("PASSA" if passa else "FALHA"), detalhe=limpar(detalhe), comando=None, fim=agora())
+             resultados.append(rec)
+             continue
+@@ -2759,6 +3116,65 @@
+ 
+ 
+ # ---------------------------------------------------------------- main
++DISPENSAS_417 = {'v416': '1107990dd4e5cf5331bc55b671f27f974247ff69930bba75de1c67bf19da126f', 'v417': '3bfdf1381809086e50449858774e1dffc94081ee4ce54d25b343168053f584c6'}
++RETROSPECTIVA_415 = {'path': 'C:\\IALD\\Central de Patentes\\work\\iald_v416_20261201\\bancada\\DIAGNOSTICO_TARDIO_T12_T14_BASE_V415\\EVIDENCIA.json', 'bytes': 2365, 'sha256': 'a54701ce36e7c1d8eb4d075792ccf30e775a9d4c7f0a4c7b94172fb5746acf50'}
++CADEIA_417 = 'bf2b34f2ca71524ca04d4c83e605ea015db9180248fea3e9e550c5ba775efffc'
++
++# The candidate is locked to rehearsal until reviewed by c1. Never stand in for a pre-seal receipt.
++def conferir_recuperacao_417(a, anterior, cadeia, nos_info):
++    if not a.sandbox or a.modo != "ensaio":
++        raise Recusa("RECUPERACAO_417_SEM_DELIBERACAO: somente ensaio em copia")
++    if (a.fase != "pos_selo" or a.versao != "v417" or a.sem_bateria or a.forcar_regeracao
++            or a.reparo_de_pino or a.recibo_pre_selo or a.recibo_pre_selo_sha256 or a.evento
++            or a.eventos or a.evento_hash or a.selo_anterior or a.kernel_manifesto_anterior):
++        raise Recusa("RECUPERACAO_417_COMBINACAO_INVALIDA")
++    if not (a.bateria_sha256 and a.kernel_recibo and a.kernel_recibo_sha256 and a.criterios and a.criterios_sha256):
++        raise Recusa("RECUPERACAO_417_PINOS_INCOMPLETOS")
++    if anterior["deployment_id"] != "B22-v415-20261126-R1" or anterior["version"] != "v415":
++        raise Recusa("RECUPERACAO_417_ORIGEM_INVALIDA")
++    if not cadeia or cadeia["sha256"] != CADEIA_417 or cadeia["versoes"] != ["v415","v416","v417"]:
++        raise Recusa("RECUPERACAO_417_CADEIA_INVALIDA")
++    conferir_cadeia_com_a_bancada(cadeia, anterior)
++    conferir_cadeia_com_o_fim(cadeia, a.versao, nos_info["um_py"]["sha256"], nos_info["selo"]["sha256"],
++                             nos_info["kernel"]["sha256"], "v417 no ensaio tardio")
++    dispensas = {}
++    for i, (versao, esperado) in enumerate(DISPENSAS_417.items()):
++        elo = cadeia["elos"][i]
++        _, registro_raw = _arquivo_da_cadeia(elo["instalacao"]["registro"], "instalador")
++        registro = json_estrito(registro_raw)
++        if (registro.get("pino_recibo_pre_selo", {}).get("ok") is not False
++                or registro["base"] != elo["versao"] or registro["versao"] != versao):
++            raise Recusa("RECUPERACAO_417_HISTORICO_DIVERGENTE")
++        p = WORK / "custodia_G1" / "decisoes" / ("BN_DISPENSADO_" + versao + ".json")
++        raw = p.read_bytes()
++        if sha256(raw) != esperado:
++            raise Recusa("RECUPERACAO_417_DISPENSA_DIVERGENTE: " + versao)
++        decisao = json_estrito(raw)
++        origem = WORK.parent / decisao["ordem"]
++        if decisao["versao"] != versao or sha256(origem.read_bytes()) != decisao["ordem_sha256"]:
++            raise Recusa("RECUPERACAO_417_FONTE_DIVERGENTE: " + versao)
++        dispensas[versao] = dict(path=str(p), sha256=esperado, ordem_sha256=decisao["ordem_sha256"])
++    _, retro_raw = _arquivo_da_cadeia(RETROSPECTIVA_415, "diagnostico retrospectivo")
++    retro = json_estrito(retro_raw)
++    if (retro["passou"] is not True or retro["recibo_historico_pre_selo"] is not False
++            or retro["autorizacao_b23"] is not False or retro["base"]["sha256"] != anterior["um_py_pinado"]
++            or retro["grupo"] != "T12_T13_T14_ATRATOR" or retro["codigo_saida"] != 0
++            or retro["veredito_driver"] != "PASSA" or len(retro["resultado_comparado"]) != 3
++            or not all(t["passa"] and t["n_mismatch"] == 0 for t in retro["resultado_comparado"].values())):
++        raise Recusa("RECUPERACAO_417_DIAGNOSTICO_INVALIDO")
++    for key in ("resultado_driver", "driver", "log"):
++        if sha256(Path(retro[key]["path"]).read_bytes()) != retro[key]["sha256"]:
++            raise Recusa("RECUPERACAO_417_DIAGNOSTICO_DIVERGE: " + key)
++    base = cadeia["elos"][1]
++    kernel_base = kernel_do_selo_anterior(base["selo"]["path"], base["kernel_manifesto"]["path"],
++                                        base["selo"]["sha256"], base["versao"])
++    recuperacao = dict(contrato="ENSAIO_TARDIO_B22_V417_R3_8", pre_selos_ausentes=["v416", "v417"],
++                       autorizacao_operador=None, uso_producao=False, dispensas_publicacao=dispensas,
++                       retrospectiva_v415=RETROSPECTIVA_415, base_kernel_v416=kernel_base,
++                       cadeia_sha256=cadeia["sha256"])
++    return recuperacao
++
++
+ def main(argv=None):
+     ap = argparse.ArgumentParser(description="o elo B(n): sincroniza a Bancada Um com o um.py selado (esboco funcional %s)" % REVISAO)
+     ap.add_argument("--nos", default=str(NOS_PADRAO))
+@@ -2801,7 +3217,13 @@
+     falta_flags = _flags_que_faltam()
+     if falta_flags:
+         return recusa_sem_recibo("INTERPRETADOR_NAO_ISOLADO: o esboco grava a producao e exige python -I -B -X utf8; faltam: %s (R31-1)" % ", ".join(falta_flags))
++    ap.add_argument("--ensaio-tardio-v417", action="store_true",
++                    help="B22/v415 a v417 apenas em copia. Nao cria recibo pre-selo.")
+     a = ap.parse_args(argv)
++    if a.ensaio_tardio_v417 and (a.modo != "ensaio" or not a.sandbox or a.producao):
++        return recusa_sem_recibo("RECUPERACAO_417_SEM_DELIBERACAO")
++    if a.producao:
++        return recusa_sem_recibo("R38_CANDIDATA_AGUARDA_REVISAO_C1")
+ 
+     stamp = time.strftime("%Y%m%d_%H%M%S")
+ 
+@@ -3004,7 +3426,11 @@
+             cadeia = carregar_cadeia_de_selos(a.cadeia_de_selos, a.cadeia_de_selos_sha256)
+             recibo["cadeia_de_selos"] = cadeia_para_recibo(cadeia)
+         atrasada = a.fase == "pre_selo" and not ja_sincronizada and anterior["version"] != a.versao
+-        if atrasada:
++        recuperacao = None
++        if a.ensaio_tardio_v417:
++            recuperacao = conferir_recuperacao_417(a, anterior, cadeia, nos_info)
++            recibo["recuperacao_tardia"] = recuperacao
++        elif atrasada:
+             if versao_numero(anterior["version"]) > versao_numero(a.versao):
+                 raise Recusa("BANCADA_A_FRENTE_DO_NOS: a Bancada pina %s e o Nos tem %s; um salto so vai para a frente (R3.4)" % (anterior["version"], a.versao))
+             if cadeia is None:
+@@ -3043,6 +3469,13 @@
+         else:
+             novo, md, rotulo, n = regenerar(bancada, anterior, nos_info, a.versao, (evento or {}).get("evento"), script_sha, bateria_sha, a.modo,
+                                             a.forcar_regeracao, stamp, recibo.get("recibo_pre_selo"), a.reparo_de_pino, salto)
++            if recuperacao:
++                novo["sincronizacao"]["recuperacao_tardia"] = recuperacao
++                md = md.replace(b"(ausente: so em --sandbox)", b"(ausente na v416 e v417, ensaio retrospectivo em copia)")
++                md += ("\nBase formal v416. Cadeia v415/v416/v417 conferida por SHA256 " +
++                       recuperacao["cadeia_sha256"] + ". Autorizacao de producao ausente.\n").encode("utf-8")
++                item, = [r for r in novo["code"] if r["path"] == rotulo]
++                item.update(bytes=len(md), sha256=sha256(md))
+             novo["sincronizacao"]["evento_c1_hash"] = (evento or {}).get("hash")
+             novo["sincronizacao"]["kernel_recibo_sha256"] = str(a.kernel_recibo_sha256).lower() if a.kernel_recibo_sha256 else None
+             novo["sincronizacao"]["kernel_manifesto_sha256"] = (nos_info.get("kernel") or {}).get("sha256")
+@@ -3059,6 +3492,8 @@
+             recibo["staging"] = dict(candidate=str(cand), n_copias=len(copias), manifesto="o regenerado B%d" % n)
+             recibo["repinagem"] = conferir_repinagem(canonical_mod, cand, nos_info, a.versao, "ensaio_repinagem_B%d" % n)
+             veredito_base = "REPINADA_B%d" % n
++            if recuperacao:
++                veredito_base += "__CANDIDATA_TARDIA_V417"
+             if salto is not None:       # R3.4 (S): o veredito diz o salto (de onde a Bancada sai e a versao a que chega)
+                 veredito_base += "__SALTO_%s_%s" % (salto["de"]["versao"], a.versao)
+         # 6. a bateria (contra a copia; A1, A3, N1, N5, N14, N16)
+@@ -3071,6 +3506,8 @@
+                        recibos=str(saida / "recibos"), tunel=str(caminho_canonico(a.tunel)), saida=str(saida), rotulo="V" + stamp,
+                        kernel_recibo=a.kernel_recibo or "", kernel_recibo_sha256=(str(a.kernel_recibo_sha256).lower() if a.kernel_recibo_sha256 else ""),
+                        um_py_path=nos_info["um_py"]["path"], um_py_sha256=nos_info["um_py"]["sha256"], um_py_bytes=nos_info["um_py"]["bytes"], selo_sha256=nos_info["selo"]["sha256"])
++            if recuperacao:
++                ctx["recuperacao_tardia"] = recuperacao
+             recibo["bateria_resultado"] = rodar_bateria(bateria, ctx, saida / "recibos", a.modo, a.fase, a.sandbox, recibo.get("recibo_pre_selo"), nos_info, copias_feitas,
+                                                         criterios)
+             if recibo["bateria_resultado"]["veredito"] != "BATERIA_PASSA":

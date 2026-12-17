@@ -1,0 +1,226 @@
+{
+  "verdict": "PASS",
+  "blocking": [],
+  "candidate": "R13",
+  "unit": "F9.APP_SEIS_ETAPAS_20261214",
+  "task_id": "deploy",
+  "plan_sha256": "8c7309400171b33c5db6f96f1698bdc37bda43d829cbfdeddde80dcc6fab40b1",
+  "installer_sha256": "d33cfc74dd5a3d6735ddc2a107f66a7833eab45cc403f8f77a4eb85801220461",
+  "verifier_sha256": "113dc422b39ef97e3467fad302bad0e3ac74d7da668791565fe5f4b4d34a1197",
+  "reviewer": "codex-iald-seis-etapas-reviewer-r5",
+  "references": {
+    "r13/TIMING.json": "98875168cd555742ec7f786e79f1a24a6f34f1f34fd1a615686bcca070cbe10d",
+    "r13/test.py": "5ee647f0ad52452a3401dfd6fa9b62fb7b9e9dbc483cd048cbfcf292112592a4",
+    "r12/PLAN.json": "0c076c1e29662f24c305b14c698501c13a61621cf5b1ad7906ef3be792d0044d",
+    "review/REVIEW_R12.json": "b899d3eb4208ce2ce99e6c86427c202718678570c65f4869d1e5eed30bb3ca5e",
+    "r13/stage/iald_science_snapshot.py": "63075a50f353b3a94e5bdf4a8834815249678f5f7bc9090f8faf565706fc0b09",
+    "r13/stage/iald_web_server.py": "210482f21d6b77afd152de147f0af4c85f260f4b23788fb4eca09217ca00eea4"
+  },
+  "delta": {
+    "iald_web_server.py": {
+      "function": "_capture_science",
+      "lines": [
+        5647,
+        5670
+      ],
+      "baseline_sha256": "655dbadbf3a929935a10aa20ef6546d1358a2a07a11550e5465d1cae79c4450c",
+      "r12_sha256": "9b022c8944cec2289dfeaed042d982ab3bf948e063b291a56184f6703ecb0a1f",
+      "r13_sha256": "210482f21d6b77afd152de147f0af4c85f260f4b23788fb4eca09217ca00eea4"
+    },
+    "iald_science_snapshot.py": {
+      "function": "capture",
+      "lines": [
+        71,
+        154
+      ],
+      "baseline_sha256": "3b978ad55580efa7979554f683474e25716490b428f9ad632411a7ed9616c4e7",
+      "r12_sha256": "3b978ad55580efa7979554f683474e25716490b428f9ad632411a7ed9616c4e7",
+      "r13_sha256": "63075a50f353b3a94e5bdf4a8834815249678f5f7bc9090f8faf565706fc0b09"
+    }
+  },
+  "unchanged_rows": 16,
+  "guard_lines": [
+    209,
+    212,
+    225,
+    241,
+    265
+  ],
+  "approved_receipt_pins": 2,
+  "timing_seconds": {
+    "candidate": [
+      36.03136,
+      0.00048
+    ],
+    "prior_base": [
+      34.62335,
+      34.36492
+    ]
+  },
+  "scope": "[REAL] Parecer independente limitado ao delta R12 → R13 e à reavaliação de R12-01, R12-02 e R12-03 em cópia. Sem instalação ou aceite da missão.",
+  "preflight": {
+    "task": "deploy",
+    "revision": 29,
+    "projection_sha256": "6d82d2e5f5b3643ea525753b1b002246da7217eea07875f13b454e50fd25a8b2",
+    "ready": true,
+    "claim_sha256": "6391125d880618bfd06c342670120049e21b333f07b35f06d6a3d96301eb58c7",
+    "lease_matches": true,
+    "reference": "SESSION_REFERENCE.json",
+    "operation": "project/check",
+    "note": "Verificação do lease de deploy do integrador antes da análise e antes da gravação. Sem transição."
+  },
+  "findings": [
+    {
+      "id": "R12-01",
+      "status": "RESOLVED",
+      "where": "r13/stage/iald_web_server.py 5656–5669 e r13/stage/iald_science_snapshot.py 71–84",
+      "result": "A primeira leitura interna compara os bytes completos com expected_pointer antes de interpretar os vínculos. A sequência A → B → A foi recusada na leitura B sem criar entrada. O mesmo ocorreu com troca exclusiva de pacote sob o mesmo manifesto e com alteração de um único byte de formatação. As capturas estáveis conservaram o manifesto e o pacote esperados. Uma divergência no reúso levanta erro antes de entregar o objeto. A forma de chamada sem o novo argumento continua disponível."
+    },
+    {
+      "id": "R12-02",
+      "status": "RESOLVED",
+      "where": "r13/stage/iald_web_server.py 5647–5670",
+      "result": "A captura fica em request.environ, com a chave do job, usuário e caminho, e com os bytes do ponteiro. Dois POSTs distintos com o mesmo contexto de aplicação receberam capturas separadas, inclusive com o mesmo ID. Outro ID em novo POST recebeu captura própria. Mudança de ID no mesmo POST foi recusada. Reúso dentro do POST elegível e isolamento de requisições paralelas e aninhadas passaram."
+    },
+    {
+      "id": "R12-03",
+      "status": "RESOLVED",
+      "where": "integration/pilot_install_r13.py 171–181, 206–226, 241 e 262–266",
+      "result": "A intenção e o recibo final usam o hash aprovado do plano. A guarda verifica plano e parecer antes da intenção, no contexto de manutenção, antes da troca, após o registro de partida e antes do recibo final. Modificar um dos dois arquivos em cada ponto levou a dez recusas. A lista de destinos exige exatamente os dois módulos. O verificador R4 inalterado inclui ambos os hashes."
+    }
+  ],
+  "tests": {
+    "method": "[REAL] Fixtures independentes em memória com funções extraídas por AST. Flask local sem servidor. Dois manifestos mínimos e vínculos de pacotes sintéticos, sistema de arquivos virtual, kernel e validador JEV simulados. Guardas e trechos de recibo do instalador exercitados isoladamente. A função de reversão recebeu um adaptador simulado de restauração. PID, registro de partida e arquivos do verificador foram simulados. Nenhuma rotina de implantação executada.",
+    "pointer": {
+      "stable": {
+        "reads": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "A"
+        ],
+        "refused": false,
+        "cached": true,
+        "manifest_matches": true,
+        "package_matches": true
+      },
+      "package_alternate_stable": {
+        "reads": [
+          "C",
+          "C",
+          "C",
+          "C",
+          "C"
+        ],
+        "refused": false,
+        "cached": true,
+        "manifest_matches": true,
+        "package_matches": true
+      },
+      "inner_change": {
+        "reads": [
+          "A",
+          "A",
+          "B"
+        ],
+        "refused": true,
+        "cached": false,
+        "reason": "Active pointer changed during capture"
+      },
+      "outer_change": {
+        "reads": [
+          "A",
+          "A",
+          "A",
+          "B"
+        ],
+        "refused": true,
+        "cached": false,
+        "reason": "Scientific pointer changed during job capture"
+      },
+      "aba": {
+        "reads": [
+          "A",
+          "B"
+        ],
+        "refused": true,
+        "cached": false,
+        "reason": "Scientific pointer not as requested"
+      },
+      "packages_only": {
+        "reads": [
+          "A",
+          "C"
+        ],
+        "refused": true,
+        "cached": false,
+        "reason": "Scientific pointer not as requested"
+      },
+      "byte_only": {
+        "reads": [
+          "A",
+          "altered"
+        ],
+        "refused": true,
+        "cached": false,
+        "reason": "Scientific pointer not as requested"
+      },
+      "hit_drift": {
+        "reads": [
+          "A",
+          "A",
+          "A",
+          "A",
+          "C"
+        ],
+        "refused": true,
+        "cached": true,
+        "reason": "Scientific pointer or job changed within request"
+      },
+      "default_api_preserved": true
+    },
+    "requests": {
+      "outside_or_ineligible_no_reuse": 10,
+      "same_post_and_second_check": true,
+      "feature_disabled_or_user_switched_no_reuse": true,
+      "job_pointer_and_identity_changes_refused": true,
+      "separate_worker_contexts_same_id_distinct": true,
+      "first_failures_without_cache": 4,
+      "parallel_jobs_same_id_distinct": true,
+      "outer_app_context_second_post_same_id_reused": false,
+      "outer_app_context_another_job": "fresh",
+      "nested_posts_isolated": true,
+      "flask_version": "3.0.3"
+    },
+    "installer": {
+      "valid_guards_pass": true,
+      "both_receipts_bound_to_approval": true,
+      "plan_or_review_drift_refusals": 10,
+      "wrong_target_sets_refused": 2,
+      "simulated_recovery_after_n_replacements": [
+        0,
+        1,
+        2
+      ],
+      "damaged_backup_refused_in_mock": true
+    },
+    "startup_verifier": {
+      "valid_receipt_pass": true,
+      "refused": [
+        "stale",
+        "duplicate",
+        "wrong_web_hash",
+        "wrong_science_hash",
+        "wrong_routes",
+        "changed_verifier"
+      ]
+    }
+  },
+  "evidence": "[REAL] Os hashes dos dois arquivos alterados correspondem ao plano. Fora de _capture_science e ScienceSnapshot.capture os bytes desses módulos coincidem com R12. As outras 16 entradas do plano permanecem iguais. O plano mantém o vínculo com a RC11 e a identidade v417. Conferi r13/test.py e r13/TIMING.json. O recibo registra PASS, identidade igual à base e tempos em segundos. A base foi reutilizada de R12.",
+  "limits": [
+    "[DECLARADO] As durações vêm do ensaio do integrador em uma requisição Flask sintética. Não repeti as capturas reais. O resultado não mede o tempo de seleção JEV ou da conversa completa.",
+    "[OPEN] As verificações são pontuais. A última guarda do plano e do parecer ocorre após a fase de recuperação automática. Divergência nesse ponto impede o recibo de sucesso e exige conciliar o estado instalado antes de repetir qualquer ação.",
+    "[REAL] Sem acesso a produção, serviços, contas, credenciais ou rede. A conferência da base usou os pinos anteriores. Sem teste físico de troca, reinício, restauração ou disponibilidade autenticada."
+  ]
+}
