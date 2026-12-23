@@ -1,0 +1,75 @@
+--- live
++++ candidate
+@@ -2357,6 +2357,8 @@
+         native_terminal = False
+         intro_only = trial and getattr(verificar_payload, 'p10_intro', False)
+         intro_parts = []
++        pending_markup = ''
++        invalid_markup = False
+         for tipo, valor in model_lines():
+             if tipo == "keepalive":
+                 yield ": keepalive\n\n"
+@@ -2455,6 +2457,16 @@
+                     alvo["arguments"] += fn["arguments"]
+ 
+             pedaco = delta.get("content")
++            if trial and pedaco:
++                # A malformed tag can be split between arbitrary SSE chunks.
++                # Never parse a tool out of visible text or forward its payload.
++                if invalid_markup:
++                    continue
++                pedaco, pending_markup, invalid_markup = _p10_visible(pending_markup + pedaco)
++                if invalid_markup:
++                    if houve_texto or intro_parts:
++                        erro_stream = 'A Nativa misturou texto e ferramenta.'
++                    continue
+             if pedaco and intro_only:
+                 intro_parts.append(pedaco)
+                 continue
+@@ -2475,6 +2487,8 @@
+                                   "finish_reason": None}]},
+                     ensure_ascii=False) + "\n\n")
+ 
++        if trial and (pending_markup or (invalid_markup and (acumulador_tools or finish_reason != 'stop'))):
++            erro_stream = 'Fragmento de ferramenta inválido.'
+         if trial and erro_stream is None and not native_terminal:
+             erro_stream = 'Fluxo nativo interrompido antes do encerramento.'
+         if trial and (erro_stream is not None or finish_reason not in ('tool_calls', 'stop')):
+@@ -6447,6 +6461,18 @@
+     return True
+ 
+ 
++def _p10_visible(text):
++    markers = ('<tool_call', '</tool_call', '<function=', '<function ', '<|im_start|>', '<think>', '</think>')
++    lowered = text.lower()
++    if any(tag in lowered for tag in markers):
++        return '', '', True
++    start = lowered.rfind('<')
++    if start >= 0 and any(tag.startswith(lowered[start:]) for tag in markers):
++        size = len(lowered) - start
++        return text[:-size], text[-size:], False
++    return text, '', False
++
++
+ def _p10_valid_intro(text):
+     return ('IALD' in text and 'Luiz Antonio Rotoli Miguel' in text and
+             not re.search(r'(?i)<(?:tool|function|think)|\b(?:sou|fui)\s+(?:o\s+|a\s+)?(?:autor|criador)|\b(?:IALD|TGL)\s*=', text))
+@@ -6457,6 +6483,8 @@
+     _set_native_chat_thinking(data)
+     data['reasoning_budget_tokens'] = max(1, data['max_tokens'] * 3 // 4)
+     data['chat_template_kwargs'] = {'enable_thinking': True}
++    if not data.get('tools') and not (intro or finalize):
++        data['stop'] = ['<tool_call>', '<function=', '<|im_start|>']
+     if intro or finalize:
+         data['reasoning_budget_tokens'] = 48
+         data['reasoning_control'] = True
+@@ -6475,6 +6503,9 @@
+         data.pop('reasoning_control', None)
+         data.pop('reasoning_effort', None)
+         data['chat_template_kwargs'] = {'enable_thinking': False}
++        if not intro:
++            data['seed'] = 78
++            data['repeat_penalty'] = 1.1
+         if intro:
+             # Constrain identity and attribution from the pinned contract.
+             # The model selects its introduction and writes how it can help.

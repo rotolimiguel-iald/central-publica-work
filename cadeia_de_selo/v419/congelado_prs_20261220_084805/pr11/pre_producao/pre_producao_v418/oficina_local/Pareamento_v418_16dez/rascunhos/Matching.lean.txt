@@ -1,0 +1,134 @@
+import Guards
+import Split
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+namespace Pair418
+open TGLExt.APonteAoTM2 TGLExt.AFronteiraNaLinguaClassica
+open TGLExt.OTetoDoCorte TGLExt.OSentidoConstroiONome TGLExt.OTrianguloAberto
+open PaidCut418 Factored418
+
+variable {t : ℕ}
+
+def connects (a b : Fin t → ℕ) (i j : ℕ) : Prop := ∃ r, a r = i ∧ b r = j
+
+open Classical in
+noncomputable def color (a b : Fin t → ℕ) (x : Fin t → Bool) (i : ℕ) : Bool :=
+  if ∃ r, (a r = i ∨ b r = i) ∧ x r = true then true else false
+
+theorem colors (a b : Fin t → ℕ) (ha : Function.Injective a) (hb : Function.Injective b)
+    (sep : ∀ i j, a i ≠ b j) (x : Fin t → Bool) (r : Fin t) :
+    color a b x (a r) = x r ∧ color a b x (b r) = x r := by
+  constructor
+  · unfold color
+    split
+    · next h =>
+      obtain ⟨s,h1,h2⟩ := h
+      rcases h1 with e | e
+      · rwa [← ha e,eq_comm]
+      · exact absurd e.symm (sep r s)
+    · next h =>
+      cases e : x r with
+      | true => exact absurd ⟨r,Or.inl rfl,e⟩ h
+      | false => rfl
+  · unfold color
+    split
+    · next h =>
+      obtain ⟨s,h1,h2⟩ := h
+      rcases h1 with e | e
+      · exact absurd e (sep s r)
+      · rwa [← hb e,eq_comm]
+    · next h =>
+      cases e : x r with
+      | true => exact absurd ⟨r,Or.inr rfl,e⟩ h
+      | false => rfl
+
+noncomputable def paint (n : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ)
+    (x : Fin t → Bool) (i : ℕ) :=
+  control n (color a b x) (connects a b) (e.symm i)
+
+noncomputable def leftPart (n k : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ) (x : Fin t → Bool) :=
+  chunk 0 k (paint n e a b x)
+noncomputable def rightPart (n k : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ) (x : Fin t → Bool) :=
+  chunk k (size (renameAll e (protectedNet n))) (paint n e a b x)
+noncomputable def word (n k : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ) (x y : Fin t → Bool) :=
+  leftPart n k e a b x ++ rightPart n k e a b y
+
+theorem at_key (n k : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ) (x y : Fin t → Bool)
+    (i : ℕ) (h : e i < size (renameAll e (protectedNet n))) :
+    (word n k e a b x y)[e i]? = some
+      (if e i < k then control n (color a b x) (connects a b) i
+       else control n (color a b y) (connects a b) i) := by
+  unfold word leftPart rightPart
+  rw [splice _ _ _ _ _ h]
+  simp only [paint,Equiv.symm_apply_apply]
+
+theorem diagonal (n k : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ)
+    (ha : Function.Injective a) (hb : Function.Injective b) (sep : ∀ i j, a i ≠ b j)
+    (x : Fin t → Bool) :
+    verificaNaFita (renameAll e (protectedNet n)) (word n k e a b x x) = true := by
+  classical
+  have key (i : ℕ) (hi : i < n) :
+      (word n k e a b x x)[e i]? = some (color a b x i) := by
+    rw [at_key _ _ _ _ _ _ _ _ (wire_bound e n i i hi hi).1,ite_self,control,if_pos hi]
+  have tg (i j : ℕ) (hi : i < n) (hj : j < n) :
+      (word n k e a b x x)[e (tag n i j)]? = some
+        (if i=j then color a b x i else if connects a b i j then false else true) := by
+    rw [at_key _ _ _ _ _ _ _ _ (wire_bound e n i j hi hj).2,ite_self,read_tag _ _ _ hj]
+  apply (net_iff _ _ _).mpr
+  constructor
+  · intro i hi j hj
+    unfold liveEdge
+    rw [key i hi,key j hj,tg i j hi hj]
+    by_cases h : i = j
+    · subst j
+      cases color a b x i <;> simp
+    · rw [if_neg h]
+      by_cases q : connects a b i j
+      · rw [if_pos q]
+        obtain ⟨r,rfl,rfl⟩ := q
+        have hcol := colors a b ha hb sep x r
+        rw [hcol.1,hcol.2]
+        cases x r <;> simp
+      · simp [q]
+  · intro i hi
+    unfold linked
+    rw [key i hi,tg i i hi hi,if_pos rfl]
+    cases color a b x i <;> simp
+
+theorem exact_pair (n k : ℕ) (e : ℕ ≃ ℕ) (a b : Fin t → ℕ)
+    (ha : Function.Injective a) (hb : Function.Injective b)
+    (hl : ∀ i, a i < n ∧ e (a i) < k) (hr : ∀ i, b i < n ∧ k ≤ e (b i))
+    (x y : Fin t → Bool) :
+    verificaNaFita (renameAll e (protectedNet n)) (word n k e a b x y) = true ↔ x = y := by
+  classical
+  have sep (i j) : a i ≠ b j := fun eq => by
+    have h := (hl i).2
+    rw [eq] at h
+    exact Nat.not_lt.mpr (hr j).2 h
+  constructor
+  · intro h
+    funext r
+    obtain ⟨ai,al⟩ := hl r
+    obtain ⟨bi,br⟩ := hr r
+    have pair : connects a b (a r) (b r) := ⟨r,rfl,rfl⟩
+    have w := ((net_iff _ _ _).mp h).1 _ ai _ bi
+    have off (z : Fin t → Bool) :
+        control n (color a b z) (connects a b) (tag n (a r) (b r)) = false := by
+      rw [read_tag _ _ _ bi,if_neg (sep _ _),if_pos pair]
+    have vx : control n (color a b x) (connects a b) (a r) = x r := by
+      rw [control,if_pos ai,(colors a b ha hb sep x r).1]
+    have vy : control n (color a b y) (connects a b) (b r) = y r := by
+      rw [control,if_pos bi,(colors a b ha hb sep y r).2]
+    unfold liveEdge at w
+    rw [at_key _ _ _ _ _ _ _ _ (wire_bound e n _ _ ai bi).2,off,off,ite_self,
+        at_key _ _ _ _ _ _ _ _ (wire_bound e n _ _ ai bi).1,if_pos al,vx,
+        at_key _ _ _ _ _ _ _ _ (wire_bound e n _ _ bi ai).1,if_neg (Nat.not_lt.mpr br),vy] at w
+    cases hx : x r <;> cases hy : y r <;> simp [hx,hy] at w ⊢
+  · rintro rfl
+    exact diagonal _ _ _ _ _ ha hb sep x
+
+end Pair418
+#print axioms Pair418.colors
+#print axioms Pair418.at_key
+#print axioms Pair418.diagonal
+#print axioms Pair418.exact_pair

@@ -1,0 +1,184 @@
+import Layers
+set_option autoImplicit false
+set_option maxHeartbeats 4000000
+namespace Pair418
+open TGLExt.APonteAoTM2 TGLExt.AFronteiraNaLinguaClassica
+open TGLExt.OTetoDoCorte TGLExt.OSentidoConstroiONome TGLExt.OTrianguloAberto
+open PaidCut418 Factored418
+
+open TGLExt.OPontoDeContradicao TGLExt.ONomeEABordaDasMortas
+
+def verdict (l : List Fm) : Option Bool :=
+  if [] ∈ l then some true else if l.all (fun g => g == [[]]) then some false else none
+
+def tick (l : List Fm) : List Fm :=
+  if (verdict l).isSome then l else (advance l).1
+
+theorem yes_iff (f : Fm) (k : ℕ) :
+    verdict (camada f k) = some true ↔
+      ∃ w : List Bool, w.length = k ∧ verificaNaFita f w = true := by
+  have e : verdict (camada f k) = some true ↔ [] ∈ camada f k := by
+    unfold verdict
+    split_ifs <;> simp_all
+  rw [e]
+  constructor
+  · intro h
+    obtain ⟨w,len,eq⟩ := mem_camada f k [] h
+    exact ⟨w,len,(accepts_iff f w).mpr eq.symm⟩
+  · rintro ⟨w,len,h⟩
+    have hm := camada_mem f w
+    rwa [len,(accepts_iff f w).mp h] at hm
+
+theorem no_iff (f : Fm) (k : ℕ) :
+    verdict (camada f k) = some false ↔ PontoDeContradicao f k := by
+  have eq : (camada f k).all (fun g => g == [[]]) = true ↔ PontoDeContradicao f k := by
+    rw [List.all_eq_true]
+    simp only [beq_iff_eq]
+    constructor
+    · intro h w hw
+      apply h
+      rw [← hw]
+      exact camada_mem _ _
+    · intro h g hg
+      obtain ⟨w,hw,rfl⟩ := mem_camada _ _ _ hg
+      exact h w hw
+  unfold verdict
+  by_cases h : [] ∈ camada f k
+  · rw [if_pos h]
+    have hn : ¬ PontoDeContradicao f k := by
+      intro hp
+      have := depois_do_ponto f k k hp le_rfl [] h
+      contradiction
+    simp [hn]
+  · rw [if_neg h,← eq]
+    split <;> simp_all
+
+theorem sound (f : Fm) (k : ℕ) (v : Bool) (h : verdict (camada f k) = some v) :
+    decideSAT f = v := by
+  cases v with
+  | true =>
+    obtain ⟨w,_,ok⟩ := (yes_iff _ _).mp h
+    simp only [decideSAT,decide_eq_true_eq]
+    exact ⟨w,ok⟩
+  | false =>
+    simp only [decideSAT,decide_eq_false_iff_not]
+    exact com_ponto_nao_ha_nome f k ((no_iff _ _).mp h)
+
+theorem by_depth (f : Fm) (n : ℕ) (bound : ∀ c ∈ f, ∀ p ∈ c, p.1 < n) :
+    verdict (camada f n) ≠ none := by
+  rcases todo_traco_tem_borda f n bound with h | ⟨w,len,h,_⟩
+  · rw [(no_iff _ _).mpr h];simp
+  · rw [(yes_iff _ _).mpr ⟨w,len,h⟩];simp
+
+theorem always_stops (f : Fm) : ∃ k, verdict (camada f k) ≠ none :=
+  ⟨size f,by_depth _ _ (enough_bits f)⟩
+
+-- Certificate of first hitting time. No time argument enters tick or verdict.
+noncomputable def hit (f : Fm) := Nat.find (always_stops f)
+
+theorem hit_le (f : Fm) (n : ℕ) (bound : ∀ c ∈ f, ∀ p ∈ c, p.1 < n) :
+    hit f ≤ n := Nat.find_min' (always_stops f) (by_depth f n bound)
+
+theorem at_hit (f : Fm) : verdict (camada f (hit f)) = some (decideSAT f) := by
+  have h : verdict (camada f (hit f)) ≠ none := Nat.find_spec (always_stops f)
+  cases e : verdict (camada f (hit f)) with
+  | none => contradiction
+  | some b => rw [sound f _ b e]
+
+theorem before (f : Fm) (k : ℕ) (h : k < hit f) : verdict (camada f k) = none :=
+  not_ne_iff.mp (Nat.find_min (always_stops f) h)
+
+theorem walk (f : Fm) (k : ℕ) :
+    tick^[k] [norm f] = camada f (min k (hit f)) := by
+  induction k with
+  | zero => simp [camada]
+  | succ k ih =>
+    rw [Function.iterate_succ_apply',ih]
+    by_cases h : k < hit f
+    · rw [min_eq_left h.le,min_eq_left h,tick,before _ _ h]
+      exact (advance_paid _).1
+    · rw [min_eq_right (by omega),min_eq_right (by omega),tick,at_hit]
+      rfl
+
+theorem first_fixed (f : Fm) (k : ℕ) :
+    tick (tick^[k] [norm f]) = tick^[k] [norm f] ↔ hit f ≤ k := by
+  constructor
+  · intro fix
+    by_contra! lt
+    obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le lt.le
+    have e : tick^[hit f] [norm f] = tick^[k] [norm f] := by
+      rw [hj,Nat.add_comm,Function.iterate_add_apply,Function.iterate_fixed fix]
+    rw [walk,walk,min_self,min_eq_left lt.le] at e
+    have a := at_hit f
+    rw [e,before _ _ lt] at a
+    contradiction
+  · intro h
+    rw [walk,min_eq_right h,tick,at_hit]
+    rfl
+
+theorem rerun (f : Fm) (k : ℕ) :
+    verdict (tick^[k] [norm f]) = if hit f ≤ k then some (decideSAT f) else none := by
+  rw [walk]
+  split
+  · next h => rw [min_eq_right h,at_hit]
+  · next h => rw [min_eq_left (by omega),before _ _ (by omega)]
+
+theorem zero_one (f : Fm) (k : ℕ) (fixed : tick (tick^[k] [norm f]) = tick^[k] [norm f]) :
+    (verdict (tick^[k] [norm f]) = some true ↔ satisfazivel f) ∧
+    (verdict (tick^[k] [norm f]) = some false ↔ PontoDeContradicao f (hit f)) := by
+  rw [walk,min_eq_right ((first_fixed _ _).mp fixed),no_iff,at_hit]
+  simp [decideSAT]
+
+-- Per pass: inspect the entire layer twice, charge once per inspected record,
+-- plus every generated child and all residual comparisons in advance.
+def bill (l : List Fm) := 2*l.length + (if (verdict l).isSome then 0 else (advance l).2)
+
+theorem unit_price (l : List Fm) :
+    2*l.length ≤ bill l ∧ bill l ≤ 4*l.length + 2*l.length*l.length := by
+  have := (advance_paid l).2
+  unfold bill
+  split <;> omega
+
+def ledger (f : Fm) : ℕ → ℕ
+  | 0 => bill (camada f 0)
+  | k+1 => ledger f k + bill (camada f (k+1))
+
+theorem ledger_lower (f : Fm) (k d : ℕ) (le : k ≤ d) :
+    2*(camada f k).length ≤ ledger f d := by
+  induction d with
+  | zero =>
+    have : k=0 := by omega
+    rw [this,ledger];exact (unit_price _).1
+  | succ d ih =>
+    rw [ledger]
+    by_cases h : k = d+1
+    · rw [h]; exact (unit_price _).1.trans (Nat.le_add_left _ _)
+    · exact (ih (by omega)).trans (Nat.le_add_right _ _)
+
+theorem ledger_upper (f : Fm) (d r : ℕ) (w : ∀ k ≤ d, (camada f k).length ≤ r) :
+    ledger f d ≤ (d+1)*(4*r+2*r*r) := by
+  have h (k : ℕ) (hk : k ≤ d) : bill (camada f k) ≤ 4*r+2*r*r := by
+    have e := w k hk
+    exact (unit_price _).2.trans (by gcongr)
+  induction d with
+  | zero => simpa [ledger] using h 0 le_rfl
+  | succ d ih =>
+    rw [ledger,Nat.succ_mul (d+1)]
+    exact Nat.add_le_add (ih (fun k hk => w _ (by omega)) (fun k hk => h _ (by omega))) (h _ le_rfl)
+
+end Pair418
+#print axioms Pair418.yes_iff
+#print axioms Pair418.no_iff
+#print axioms Pair418.sound
+#print axioms Pair418.by_depth
+#print axioms Pair418.always_stops
+#print axioms Pair418.hit_le
+#print axioms Pair418.at_hit
+#print axioms Pair418.before
+#print axioms Pair418.walk
+#print axioms Pair418.first_fixed
+#print axioms Pair418.rerun
+#print axioms Pair418.zero_one
+#print axioms Pair418.unit_price
+#print axioms Pair418.ledger_lower
+#print axioms Pair418.ledger_upper

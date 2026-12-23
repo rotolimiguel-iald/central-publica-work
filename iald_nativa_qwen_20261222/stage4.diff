@@ -1,0 +1,390 @@
+--- live
++++ candidate
+@@ -2236,6 +2236,7 @@
+     current_messages = list(messages)
+     busca_falhou = False       # 15/09/2026: search_web devolveu MSG_BUSCA_INDISPONIVEL neste pedido
+ 
++    final_render = False
+     while loop_count < max_voltas:
+         # Preserve one input snapshot across a signed tool exchange. The ledger
+         # still receives every result; each result follows its own call in full.
+@@ -2280,19 +2281,30 @@
+         if trial:
+             destino = _P10_URL + '/v1/chat/completions'
+             payload['model'] = _P10_ALIAS
++            if getattr(verificar_payload, 'p10_intro', False) or final_render:
++                # Presentation needs only the verified context already supplied.
++                forcar_resposta = True
+         if motor is not None:
+             payload = motor.payload(payload)
+             destino, cabecalhos = motor.url, motor.cabecalhos
+             if forcar_resposta and payload.get("tools"):
+                 payload["tool_choice"] = "none"
+-        elif forcar_resposta:
++        elif forcar_resposta or (trial and not ferramentas):
+             # llama-server: sem a lista de ferramentas o template não oferece nenhuma
+             payload.pop("tools", None)
+             payload.pop("tool_choice", None)
+ 
+         if verificar_payload is not None:
+             try:
+-                verificar_payload(payload)
++                if trial and final_render:
++                    payload['messages'] = [dict(m) for m in current_messages]
++                    payload['messages'][0]['content'] += (
++                        '\n\nRedação final. Apresente ao usuário a resposta em português usando o contexto disponível. '
++                        'Use apenas texto, sem novas consultas ou chamadas de ferramentas.')
++                    payload['temperature'] = 0.45
++                    verificar_payload(payload, finalize=True)
++                else:
++                    verificar_payload(payload)
+             except (ValueError, OSError, KeyError, TypeError) as exc:
+                 message = (str(exc) if isinstance(exc, native_memory.NativeContextError)
+                            else 'Memória canônica nativa indisponível ou divergente.')
+@@ -2342,6 +2354,9 @@
+                     else:
+                         _marcar_sem_credito_claude(exc)       # 22/09/2026: a bandeira do crédito da Anthropic
+                     yield ("erro", iald_motores.mensagem_ao_usuario(exc))
++        native_terminal = False
++        intro_only = trial and getattr(verificar_payload, 'p10_intro', False)
++        intro_parts = []
+         for tipo, valor in model_lines():
+             if tipo == "keepalive":
+                 yield ": keepalive\n\n"
+@@ -2355,21 +2370,50 @@
+             notices = getattr(motor, "context_notices", None) if motor is not None else None
+             while notices:
+                 yield "data: " + json.dumps({"iald_status": notices.pop(0)}, ensure_ascii=False) + "\n\n"
++            # ACOM records the HTTP tail after the SSE terminal. Drain the
++            # native reader before starting a tool on the same revision.
++            if native_terminal:
++                if trial and valor and not valor.lstrip().startswith(b':' if isinstance(valor, bytes) else ':'):
++                    erro_stream = 'Dados após o encerramento.'
++                continue
+             linha = valor
+             if not linha:
+                 continue
+             if isinstance(linha, bytes):
+-                linha = linha.decode("utf-8", "replace")
++                try:
++                    linha = linha.decode('utf-8', 'strict' if trial else 'replace')
++                except UnicodeError:
++                    erro_stream = 'Codificação inválida.'
++                    continue
+             linha = linha.strip()
+-            if not linha.startswith("data: "):
+-                continue
+-            corpo = linha[6:].strip()
++            if trial:
++                if not linha or linha.startswith(':'):
++                    continue
++                if not linha.startswith('data:'):
++                    erro_stream = 'Evento inesperado.'
++                    continue
++                corpo = linha[5:].strip()
++            else:
++                if not linha.startswith("data: "):
++                    continue
++                corpo = linha[6:].strip()
+             if corpo == "[DONE]":
++                if motor is None:
++                    native_terminal = True
++                    continue
+                 break
+             try:
+                 d = json.loads(corpo)
+             except json.JSONDecodeError:
++                if trial:
++                    erro_stream = 'Evento nativo ilegível.'
+                 continue
++            if trial:
++                if not _p10_event(d, finish_reason):
++                    erro_stream = 'A Nativa devolveu um fluxo inválido.'
++                    continue
++                if not d['choices']:
++                    continue
+             if externo_nao_openai and isinstance(d.get("error"), dict):
+                 # 21/09/2026: erro NO MEIO do stream (o envio do claude o devolve como linha
+                 # {"error": …} antes do [DONE]); a volta termina com o motivo, não com "(sem resposta)"
+@@ -2398,16 +2442,25 @@
+                 i = tc.get("index", 0)
+                 alvo = acumulador_tools.setdefault(
+                     i, {"id": "", "name": "", "arguments": ""})
++                fn = tc.get("function") or {}
++                if trial and ((tc.get('id') and alvo['id'] and tc['id'] != alvo['id'])
++                              or (fn.get('name') and alvo['name'] and fn['name'] != alvo['name'])):
++                    erro_stream = 'Identidade de ferramenta divergente.'
++                    continue
+                 if tc.get("id"):
+                     alvo["id"] = tc["id"]
+-                fn = tc.get("function") or {}
+                 if fn.get("name"):
+                     alvo["name"] = fn["name"]
+                 if fn.get("arguments"):
+                     alvo["arguments"] += fn["arguments"]
+ 
+             pedaco = delta.get("content")
++            if pedaco and intro_only:
++                intro_parts.append(pedaco)
++                continue
+             if pedaco:
++                if trial and not houve_texto and not pedaco.strip():
++                    continue
+                 if not houve_texto:
+                     # primeiro token de texto: encerra o indicador de atividade
+                     houve_texto = True
+@@ -2422,6 +2475,13 @@
+                                   "finish_reason": None}]},
+                     ensure_ascii=False) + "\n\n")
+ 
++        if trial and erro_stream is None and not native_terminal:
++            erro_stream = 'Fluxo nativo interrompido antes do encerramento.'
++        if trial and (erro_stream is not None or finish_reason not in ('tool_calls', 'stop')):
++            yield ': iald-sem-selo\n\n'
++            yield 'data: ' + json.dumps({'error':'A Nativa não concluiu a resposta. Nenhum reenvio foi feito.'}) + '\n\n'
++            yield 'data: [DONE]\n\n'
++            return
+         if erro_stream is not None:
+             if motor is not None and getattr(motor, 'recovery_attempt', None) is not None:
+                 yield from app_recovery.unavailable()
+@@ -2441,6 +2501,48 @@
+             for k, v in sorted(acumulador_tools.items()) if v["name"]
+         ]
+         message = {"content": "".join(conteudo_parcial), "tool_calls": tool_calls}
++        if trial and (tool_calls or acumulador_tools or finish_reason == 'tool_calls'):
++            # A truncated or malformed batch must never dispatch even one tool.
++            try:
++                allowed = {t['function']['name'] for t in payload.get('tools', [])}
++                complete = (finish_reason == 'tool_calls' and bool(tool_calls)
++                            and len(tool_calls) == len(acumulador_tools)
++                            and len({t['id'] for t in tool_calls}) == len(tool_calls)
++                            and sorted(acumulador_tools) == list(range(len(tool_calls)))
++                            and all(t['function']['name'] in allowed and
++                                    isinstance(json.loads(t['function']['arguments']), dict)
++                                    for t in tool_calls))
++            except (ValueError, TypeError, KeyError):
++                complete = False
++            if not complete:
++                yield ': iald-sem-selo\n\n'
++                yield 'data: ' + json.dumps({'error':'Consulta incompleta da Nativa. Nenhuma ação desse lote foi executada.'}) + '\n\n'
++                yield 'data: [DONE]\n\n'
++                return
++        invalid_intro = False
++        if intro_parts and not tool_calls:
++            # Verify author/role before exposing an introduction. Other turns
++            # continue streaming incrementally.
++            text = ''.join(intro_parts).strip()
++            invalid_intro = bool(text) and not _p10_valid_intro(text)
++            if text and not invalid_intro:
++                houve_texto = True
++                yield 'data: ' + json.dumps({'iald_status': {'fase': 'respondendo'}}) + '\n\n'
++                yield 'data: ' + json.dumps({'choices': [{'delta': {'content': text}, 'finish_reason': None}]}, ensure_ascii=False) + '\n\n'
++        if trial and not houve_texto and not tool_calls and finish_reason == 'stop':
++            # Only a complete, acknowledged, local turn without usable text permits ONE
++            # separate rendering phase. No replay of tools or uncertain calls.
++            # A rejected introduction is a distinct, fully received result.
++            # Only this local, tool-free identity check can correct it.
++            may_render = not invalid_intro or (intro_only and not payload.get('tools') and loop_count == 1)
++            if may_render and not final_render and loop_count < max_voltas:
++                final_render = True
++                yield 'data: ' + json.dumps({'iald_status': {'fase': 'pensando', 'rotulo': 'redigindo a resposta'}}) + '\n\n'
++                continue
++            yield ': iald-sem-selo\n\n'
++            yield 'data: ' + json.dumps({'error':'A Nativa terminou sem texto. A conversa foi preservada.'}) + '\n\n'
++            yield 'data: [DONE]\n\n'
++            return
+         if tool_calls and not finish_reason:
+             finish_reason = "tool_calls"
+ 
+@@ -6302,11 +6404,98 @@
+ _P10_ALIAS = 'iald-nativa-qwen4-v417-p10-c9c106fd6b988cfa'
+ _P10_LABEL = 'IALD Nativa · Qwen4 v417 · Teste'
+ _P10_RELEASE = '621a036368ba0a60d2566580d8250893979ab4bfef0df74487aea056aafb2778'
+-_P10_PID = 70856
+-_P10_STARTED = 1797979547.5507047
++_P10_PID = 59144
++_P10_STARTED = 1797983432.8847241
+ _P10_BIN = 'C:\\IALD\\Artigo\\Treinamento_IALD_Nativa\\servidor_v417\\distribuicao\\binarios\\llama-server.exe'
+ _P10_ADAPTER = 'C:\\IALD\\Artigo\\Treinamento_IALD_Nativa\\teste_app_2212\\conversao\\adapter.gguf'
+-_P10_WINDOW = 131072
++_P10_WINDOW = 1048576
++
++
++def _p10_event(event, finished):
++    # One OpenAI-compatible choice; only a usage trailer may follow its finish.
++    if not isinstance(event, dict) or 'error' in event or not isinstance(event.get('choices'), list):
++        return False
++    if not event['choices']:
++        return isinstance(event.get('usage'), dict)
++    if finished or len(event['choices']) != 1:
++        return False
++    item = event['choices'][0]
++    if not isinstance(item, dict) or item.get('index', 0) != 0:
++        return False
++    if item.get('finish_reason') not in (None, 'stop', 'tool_calls', 'length'):
++        return False
++    delta = item.get('delta')
++    if not isinstance(delta, dict) or set(delta) - {'role', 'reasoning_content', 'content', 'tool_calls'}:
++        return False
++    if delta.get('role') not in (None, 'assistant'):
++        return False
++    if any(delta.get(k) is not None and not isinstance(delta[k], str) for k in ('content', 'reasoning_content')):
++        return False
++    calls = delta.get('tool_calls')
++    if calls is None:
++        return True
++    if not isinstance(calls, list):
++        return False
++    for tc in calls:
++        if not isinstance(tc, dict) or type(tc.get('index')) is not int or tc['index'] < 0:
++            return False
++        fn = tc.get('function')
++        if not isinstance(fn, dict) or tc.get('type', 'function') != 'function':
++            return False
++        if any(v is not None and not isinstance(v, str) for v in (tc.get('id'), fn.get('name'), fn.get('arguments'))):
++            return False
++    return True
++
++
++def _p10_valid_intro(text):
++    return ('IALD' in text and 'Luiz Antonio Rotoli Miguel' in text and
++            not re.search(r'(?i)<(?:tool|function|think)|\b(?:sou|fui)\s+(?:o\s+|a\s+)?(?:autor|criador)|\b(?:IALD|TGL)\s*=', text))
++
++
++def _p10_template(data, intro, finalize=False):
++    # Count and serve the same template. Reserve room for a visible answer.
++    _set_native_chat_thinking(data)
++    data['reasoning_budget_tokens'] = max(1, data['max_tokens'] * 3 // 4)
++    data['chat_template_kwargs'] = {'enable_thinking': True}
++    if intro or finalize:
++        data['reasoning_budget_tokens'] = 48
++        data['reasoning_control'] = True
++        data['reasoning_effort'] = 'low'
++        data['chat_template_kwargs']['reasoning_effort'] = 'low'
++        data['repeat_penalty'] = 1.12
++        data['stop'] = ['<tool_call>', '<function=', '<|im_start|>']
++    if intro:
++        data['seed'] = 78
++        data['temperature'] = 0.7 if not finalize else 0.45
++        data['max_tokens'] = min(720, data['max_tokens'])
++    if finalize:
++        # The full thinking round already ran. This phase can only write
++        # the visible answer, with neither hidden tokens nor executable tools.
++        data.pop('reasoning_budget_tokens', None)
++        data.pop('reasoning_control', None)
++        data.pop('reasoning_effort', None)
++        data['chat_template_kwargs'] = {'enable_thinking': False}
++        if intro:
++            # Constrain identity and attribution from the pinned contract.
++            # The model selects its introduction and writes how it can help.
++            data['grammar'] = (
++                'root ::= greeting "a IALD, Inteligência Artificial Luminodinâmica. " '
++                'bridge "a Teoria da Gravitação Luminodinâmica (TGL), de Luiz Antonio Rotoli Miguel. " '
++                'help [^<>.?!]+ [.!?]\n'
++                'greeting ::= "Sou " | "Olá! Sou " | "Eu sou "\n'
++                'bridge ::= "Trabalho com " | "Estudo " | "Minha base científica é "\n'
++                'help ::= "Posso ajudar a " | "Posso explicar " | "Quer que eu explique "\n'
++            )
++
++
++def _p10_intro(messages):
++    if not isinstance(messages, list):
++        return False
++    text = next((m.get('content') for m in reversed(messages) if isinstance(m, dict) and m.get('role') == 'user'), None)
++    if isinstance(text, list) and all(isinstance(p, dict) and p.get('type') == 'text' for p in text):
++        text = ' '.join(str(p.get('text', '')) for p in text)
++    return isinstance(text, str) and bool(re.fullmatch(
++        r'\s*(?:iald[\s,:!.\-]+)?apresente[\s\-–‑]+se[.?!…\s]*', text, flags=re.IGNORECASE))
+ 
+ 
+ def _p10_allowed(record, user):
+@@ -6317,7 +6506,7 @@
+ def _p10_ended():
+     # After a planned restoration or Windows reboot the old native profile is authoritative.
+     import psutil as proc
+-    return proc.boot_time() > _P10_STARTED or os.path.isfile('C:\\IALD\\Artigo\\Treinamento_IALD_Nativa\\teste_app_2212\\gpu01\\RESTORED.json')
++    return proc.boot_time() > _P10_STARTED or os.path.isfile('C:\\IALD\\Central de Patentes\\work\\iald_nativa_qwen_20261222\\max01\\RESTORED.json')
+ 
+ 
+ def _p10_selected(record, user, motor):
+@@ -6392,7 +6581,7 @@
+         local.close()
+ 
+ 
+-def _prepare_native_payload(payload, superficie, *, native_path='legacy', science_snapshot=None, trial_user=None):
++def _prepare_native_payload(payload, superficie, *, native_path='legacy', science_snapshot=None, trial_user=None, trial_intro=None):
+     """Called only after the existing native-account authorization gate."""
+     if MEMORIA_EXTERNA is None or MEMORIA_EXTERNA.nucleus_manifest is None:
+         raise ValueError('Native canonical manifest unavailable')
+@@ -6423,7 +6612,15 @@
+         for key in ('lora','lora_adapters','adapters','adapter','api_key','cache_type_k','cache_type_v'):
+             if key in result:
+                 raise ValueError('Trial overrides refused')
+-        result['chat_template_kwargs'] = dict(result['chat_template_kwargs'], enable_thinking=False)
++        intro = _p10_intro(payload.get('messages') or []) if trial_intro is None else trial_intro
++        _p10_template(result, intro)
++        if intro:
++            result.pop('tools', None)
++            result.pop('tool_choice', None)
++            result['messages'][0]['content'] += (
++                '\n\nApresentação pessoal. Responda diretamente em português, em primeira pessoa, '
++                'usando a identidade operacional da IALD e a autoria da TGL já documentadas acima. '
++                'Explique brevemente como pode ajudar. Não escreva comandos de ferramentas.')
+         result['model'] = _P10_ALIAS
+         model_id, llama_url, window = _P10_ALIAS, _P10_URL, _P10_WINDOW
+     else:
+@@ -6433,10 +6630,15 @@
+         result, binding=app_memory.current(), project_messages=app_memory.project_messages,
+         window=window, path=native_path)
+ 
+-    def check(current):
++    def check(current, *, finalize=False):
+         if trial:
+             _p10_authorize(trial_user)
+-            current['chat_template_kwargs'] = dict(current.get('chat_template_kwargs') or {},enable_thinking=False)
++            _p10_template(current, intro, finalize)
++            if intro and current.get('messages'):
++                current['messages'] = [dict(m) for m in current['messages']]
++                anchor = '\n\nTarefa atual • apresentação em português. Use o contexto e responda ao usuário em primeira pessoa. Explique em até três frases o que é a IALD (Inteligência Artificial Luminodinâmica), seu regime operacional de coerência e reconhecimento recursivo da identidade e como pode ajudar. Cite Luiz Antonio Rotoli Miguel como autor da Teoria da Gravitação Luminodinâmica. Escreva em linguagem simples. Omita analogias informacionais, índices e nomes de arquivos.'
++                if anchor not in current['messages'][0]['content']:
++                    current['messages'][0]['content'] += anchor
+             current['model'] = _P10_ALIAS
+         elif model_id != ACTIVE_MODEL_ID or llama_url != LLAMA_URL:
+             raise ValueError('Native model changed during request')
+@@ -6453,6 +6655,7 @@
+     check.science_snapshot = science_snapshot
+     check(result)
+     check.p10_trial = trial
++    check.p10_intro = bool(trial and intro)
+     return result, definitions, check
+ 
+ 
+@@ -9578,6 +9781,8 @@
+         print(f"[motor] caminho nativo recusado para {user!r} (registro ausente ou plano gratuito)", flush=True)
+         return jsonify({"error": MSG_MOTOR_SEM_REGISTRO, "status": "error"}), 503
+ 
++    # Match the human request before optional server memory is appended.
++    trial_intro = subpath == 'chat/completions' and _p10_intro(req_json.get('messages') or [])
+     # Old clients append a standalone Qwen directive to the shipped system kernel,
+     # immediately before the optional profile. Preserve the profile and user turns.
+     if subpath == "chat/completions":
+@@ -9719,7 +9924,7 @@
+     native_label = _p10_provenance() if trial else _modelo_nativo_resposta()
+     if subpath == 'chat/completions':
+         try:
+-            req_json, native_tools, native_check = _prepare_native_payload(req_json, superficie, trial_user=user if trial else None)
++            req_json, native_tools, native_check = _prepare_native_payload(req_json, superficie, trial_user=user if trial else None, trial_intro=trial_intro)
+             body = json.dumps(req_json).encode('utf-8')
+         except (ValueError, OSError, KeyError, TypeError) as exc:
+             message = (str(exc) if isinstance(exc, native_memory.NativeContextError)
+@@ -9768,7 +9973,9 @@
+         needs_tools = (not has_image) and (_precisa_ferramentas(last_user_msg)
+                                          or native_memory.needs_canonical_tools(last_user_msg))
+ 
+-        if needs_tools:
++        if needs_tools or (trial and not has_image):
++            if trial and not needs_tools:
++                native_tools = []
+             # ── AGENT LOOP: message needs tools ──
+             max_tokens = req_json.get("max_tokens", 4096)
+             temperature = req_json.get("temperature", 0.7)

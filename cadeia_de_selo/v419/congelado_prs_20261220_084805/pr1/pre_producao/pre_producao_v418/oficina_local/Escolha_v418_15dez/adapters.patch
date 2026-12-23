@@ -1,0 +1,57 @@
+--- combined
++++ portable
+@@ -88,7 +88,7 @@
+ 
+ theorem o_fecho_guarda_os_modelos (S : Set Cl) (w : List Bool) :
+     modelo (fecho S) w ↔ modelo S w :=
+-  ⟨fun h C hC => h C (o_fecho_e_extensivo S hC), fun h C hC => hC w h⟩
++  ⟨fun h C hC => h C (o_fecho_e_extensivo S hC), fun h _ hC => hC w h⟩
+ 
+ /-- ★ O fecho é projeção: aplicado de novo, não muda. -/
+ theorem o_fecho_e_projecao (S : Set Cl) : fecho (fecho S) = fecho S := by
+@@ -969,7 +969,7 @@
+ 
+ theorem tira_cons_self (i : ℕ) (b : Bool) (C : Cl) :
+     tira i b ((i, b) :: C) = tira i b C := by
+-  simp [tira, List.filter_cons]
++  simp [tira]
+ 
+ theorem tira_le (i : ℕ) (b : Bool) (C : Cl) : (tira i b C).length ≤ C.length :=
+   List.length_filter_le _ C
+@@ -2416,7 +2416,7 @@
+   apply parse_ok a
+   rw [List.length_append]
+   induction l with
+-  | nil => simp [encList]; omega
++  | nil => simp [encList]
+   | cons x l ih =>
+     simp only [encList,List.length_cons,List.length_append]
+     omega
+@@ -2456,7 +2456,7 @@
+   | zero => rfl
+   | succ k ih =>
+     simp only [send,List.map_cons,key,reindex,List.length_map,frames]
+-    change Frame.mk k _ _ :: reindex (List.map key _) = _
++
+     rw [ih]
+     rfl
+ 
+@@ -4848,7 +4848,8 @@
+   (raw_multiplicity t).trans (copies_le _)
+ 
+ theorem two_indices : ∀ c ∈ pair, ∀ p ∈ c, p.1 < 2 := by
+-  simp [pair] <;> grind
++  simp [pair]
++  grind
+ 
+ theorem first_stable : est 2 2 pair 1 := by
+   have h : (sucK 2 2 2 pair).all (fun c => (sucK 2 2 1 pair).contains c) = true := by decide
+@@ -5203,7 +5204,7 @@
+     nlinarith [hz'.2]
+ 
+ /-- A margem cabe: com a cauda até um terço, qualquer erro abaixo de metade serve. -/
+-theorem a_margem_cabe (ε δ : ℝ) (hε : 0 ≤ ε) (hε2 : ε < 1 / 2) (hδ0 : 0 ≤ δ)
++theorem a_margem_cabe (ε δ : ℝ) (hε : 0 ≤ ε) (hε2 : ε < 1 / 2) (_hδ0 : 0 ≤ δ)
+     (hδ : δ ≤ 1 / 3) : (1 + ε) * δ < 1 - ε := by
+   have h1 : (1 + ε) * δ ≤ (1 + ε) * (1 / 3) :=
+     mul_le_mul_of_nonneg_left hδ (by linarith)

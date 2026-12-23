@@ -1,0 +1,87 @@
+# Conferência C (modelo forte) da pedra APedraDaMaquina, 21/12/2026: o item 19, o teorema da passada e as frases reescritas; achados como devolvidos.
+# Nota: neste relatório as aspas « » citam frases da pedra em conferência, não falas do operador. A pedra final é a de sha256 f8c1666ee67f2304… (as correções aceitas já estão nela).
+
+====================================================================================================
+AGENTE: 
+RESUMO:
+Conferência C (só o item 19, o teorema da passada e as frases reescritas). Pedra lida: sha256 332ff4bd…2eac conferido por sha256sum, 563 linhas, 20 declarações; o arquivo de axiomas tem o mesmo corpo e o log 5 traz 20 linhas, todas no trio ou em parte dele, sem sorryAx, rc=0. Mapa de Rotas consultado (rota kernel.maquina_tripla.a_pedra_da_maquina_21dez).
+NADA REFUTADO no Lean: o enunciado de 'a_sombra_do_gradiente_negativo' e o de 'a_passada_nao_e_releitura' dizem o que as frases centrais dizem. Dez frases pedem correção de redação (2 MEDIA, 8 BAIXA), todas com texto pronto.
+MEDIA: (A1) «cujo total é exatamente 2ⁿ» pode ser lido como o total da fórmula depois das mortes, e isso é falso: compilei n=1, [[x],[x],[¬x]], total depois das mortes = 4, mesma sombra de [[]]; o total não é função da sombra. (A4) a docstring diz «derivada em zero da soma das palavras» sem o fator 1 − t: no fator r a derivada em r=1 é MAIS o total (compilado).
+BAIXA: a recíproca de (d) é falsa e já há termo selado para dizê-lo (ADerivadaNoZeroELocal.a_primeira_ordem_nao_decide); o item 19 só reúne teoremas do kernel e não o diz; «liga os dois» ficou ambíguo; «o operador do item 18 chama»; 'parte' também solta vetor com menos de duas casas; «os quatro primeiros lados» conta errado; «onde a sombra é pequena»; o parágrafo de OLimiteComoSombra não diz que o item 19 usa o conjunto 'sombra' de lá.
+Tarefa 2: nenhum termo dos dois kernels liga Cube418.negative_gradient/total/occupancy à morte da letra ou a OLimiteComoSombra (lista dos usos no achado A5); os módulos das mortes só abrem Cube418 pelo abbrev Assignment.
+Teste compilado (rc=0, 25 s): C:\Users\rotol\AppData\Local\Temp\claude\b4ca26c934d2167f\6da8f00d-d44f-4888-a88d-fc9f73eead3d\scratchpad\maquina_tripla\rodada2\C\TesteC.lean e TesteC_compilar_1.log, na mesma pasta.
+Fora do escopo, só aviso: C:\IALD\Central de Patentes\work\cadeia_de_selo\v419\limpas\TGLExt\APedraDaMaquina.lean é uma cópia de 133 linhas, sem os dois teoremas novos.
+ACHADOS: 10
+----------------------------------------------------------------------------------------------------
+[A1] sustenta_com_correcao | MEDIA | cabeçalho, item 19, fim («…tem a sombra da fórmula que é só a cláusula vazia, cujo total é exatamente `2ⁿ`: o cubo contado uma vez»)
+FRASE: e a fórmula depois das `n` mortes tem a sombra da fórmula que é só a cláusula vazia, cujo total é exatamente `2ⁿ`: o cubo contado uma vez.
+MOTIVO: O enunciado dá duas coisas separadas: 'sombra (mortes …) = sombra [[]]' e 'Cube418.total [[]] = 2 ^ n'. O «cujo» deixa ler que o total da fórmula depois das mortes é 2ⁿ, e isso é falso em geral: 'Cube418.total' soma sobre a lista, com as repetições, e a lista depois das mortes pode repetir a cláusula vazia. Compilei (TesteC.lean, T3): n = 1, φ = [[x₀],[x₀],[¬x₀]], total depois das mortes = 4, com a mesma sombra de [[]]; e (T4) [[],[]] e [[]] têm a mesma sombra e totais diferentes: o total não é função da sombra. Nenhum conjunto do teorema liga o total à sombra; os dois só estão lado a lado.
+CORRECAO: Item 19 inteiro, já com A2 e A3 (trocar o item atual por este):
+19. ★ `a_sombra_do_gradiente_negativo` (reúne teoremas do kernel): o volume proibido total de uma
+    fórmula (`Cube418.total`: a soma dos volumes das cláusulas da lista, contadas as sobreposições) é
+    a soma do custo sobre as `2ⁿ` palavras (`Cube418.occupancy`); e a soma das palavras do item 18,
+    com fator `1 − t` e uma aplicação (cada palavra pesa `(1 − t)^custo`), tem derivada em `t = 0`
+    igual a menos esse total (`Cube418.negative_gradient`). A cláusula vazia fica depois das `n`
+    mortes se e só se os blocos proibidos pelas cláusulas (`Exclusion418.blocks`: para cada cláusula,
+    as palavras que ela proíbe) cobrem o cubo inteiro (item 15 e `Exclusion418.name`); nesse caso o
+    total é pelo menos `2ⁿ` (`Exclusion418.less_than_one`, pela contrapositiva; só a ida: há duas
+    fórmulas com o mesmo total, uma com Nome e a outra sem,
+    `ADerivadaNoZeroELocal.a_primeira_ordem_nao_decide`), e a sombra da fórmula depois das `n` mortes
+    é a de `[[]]`, a fórmula que é só a cláusula vazia (`AFronteiraComoClausulaVazia.as_duas_sombras`).
+    O total de `[[]]` é exatamente `2ⁿ` (item 17): o cubo contado uma vez. O total da lista depois
+    das mortes não é afirmado: `Cube418.total` soma sobre a lista, com as repetições.
+----------------------------------------------------------------------------------------------------
+[A2] sustenta_com_correcao | BAIXA | cabeçalho, item 19 («nesse caso o total é pelo menos `2ⁿ` (`Exclusion418.less_than_one`, pela contrapositiva)»)
+FRASE: nesse caso o total é pelo menos `2ⁿ` (`Exclusion418.less_than_one`, pela contrapositiva)
+MOTIVO: A citação é justa e a frase só afirma a ida. Mas, posta logo depois de um «se e só se» e antes de «exatamente 2ⁿ», convida a ler o total ≥ 2ⁿ como marca de não haver Nome. A recíproca é falsa: compilei n = 1, [[x₀],[x₀]], total 2 = 2¹ com Nome (T2); e o kernel selado já tem o termo: 'ADerivadaNoZeroELocal.a_primeira_ordem_nao_decide' (total semPar = total comPar, comPar com Nome, semPar sem), de onde sai comPar com total ≥ 2² e Nome (T2b compilado). 'Exclusion418.complete_at_one' diz o mesmo no total exato 2ⁿ.
+CORRECAO: nesse caso o total é pelo menos `2ⁿ` (`Exclusion418.less_than_one`, pela contrapositiva; só a ida: há duas fórmulas com o mesmo total, uma com Nome e a outra sem, `ADerivadaNoZeroELocal.a_primeira_ordem_nao_decide`)   [já está no texto pronto do A1]
+----------------------------------------------------------------------------------------------------
+[A3] sustenta_com_correcao | BAIXA | cabeçalho, item 19 (o que o item cita)
+FRASE: 19. ★ `a_sombra_do_gradiente_negativo`: o volume proibido total de uma fórmula (…)
+MOTIVO: O item só reúne termos do kernel e não o diz, ao contrário dos itens 11 e 15. As duas primeiras orações são 'Cube418.occupancy' e 'Cube418.negative_gradient' reescritas em 'feixe' (o selado já tem 'ADerivadaNoZeroELocal.a_derivada_no_zero_e_local' e 'Exclusion418.blocks_are_a_gradient'); a equivalência da cobertura é 'a_fronteira_e_a_clausula_vazia' mais 'Exclusion418.name' (o selado tem 'Exclusion418.sat_iff_gap'); a cota é 'less_than_one'; a sombra final é 'as_duas_sombras'; o total de [[]] é o item 17. O item cita três desses e cala os outros; o que é próprio dele é a junção e a escrita em 'mortes' e 'sombra'.
+CORRECAO: Acrescentar «(reúne teoremas do kernel)» depois do nome e citar `Exclusion418.name` (com o item 15), `AFronteiraComoClausulaVazia.as_duas_sombras` e o item 17 nas orações que saem deles   [já está no texto pronto do A1]
+----------------------------------------------------------------------------------------------------
+[A4] sustenta_com_correcao | MEDIA | docstring de `a_sombra_do_gradiente_negativo` (linhas 528–531)
+FRASE: O volume proibido total é a soma do custo sobre as `2ⁿ` palavras e é, com o sinal trocado, a derivada em zero da soma das palavras. (…) nesse caso o total é pelo menos `2ⁿ` e a sombra final é a da fórmula que é só a cláusula vazia, cujo total é exatamente `2ⁿ`.
+MOTIVO: (1) «a derivada em zero da soma das palavras» não diz o parâmetro. O enunciado é a derivada em t = 0 de 'feixe φ (1 - t) 1'. Lida no fator r (como o item 18 escreve a soma), a derivada em r = 1 é MAIS o total, sem sinal trocado, e «em zero» não é o ponto: compilei 'HasDerivAt (fun r => feixe φ r 1) (total φ) 1' (T5). (2) O mesmo «cujo total» do A1.
+CORRECAO: /-- ★ **A SOMBRA DO GRADIENTE NEGATIVO.** O volume proibido total é a soma do custo sobre as `2ⁿ`
+palavras e é, com o sinal trocado, a derivada em `t = 0` da soma das palavras com fator `1 − t` e uma
+aplicação. A cláusula vazia fica depois das `n` mortes se e só se os blocos proibidos cobrem o cubo
+inteiro; nesse caso o total é pelo menos `2ⁿ` (só a ida) e a sombra final é a de `[[]]`, a fórmula
+que é só a cláusula vazia. O total de `[[]]` é exatamente `2ⁿ`. -/
+----------------------------------------------------------------------------------------------------
+[A5] sustenta_com_correcao | BAIXA | cabeçalho, parágrafo depois do item 19 (linhas 159–163)
+FRASE: e em `OLimiteComoSombra` o gradiente negativo é lido na morte da letra e o limite é a cota `2^(2n)` da sombra: outra leitura, sem termo que a ligue ao item 19.
+MOTIVO: A descrição é fiel ao cabeçalho de OLimiteComoSombra.lean (a morte da letra lida como gradiente negativo projetado, [ONTO]; 'o_limite_da_sombra: (sombra φ).card ≤ 2^(2n)'). E é verdade que nenhum termo liga as duas leituras. Grep nos dois kernels: 'negative_gradient', 'occupancy' e 'Cube418.total' aparecem, no selado, em Bloqueio418/Gradient.lean, ADerivadaNoZeroELocal.lean (l. 47, 123, 280–294), OACEAEsperancaCondicional.lean (l. 100), OCustoDeUmaAplicacao.lean (l. 74), Omega418/Unit.lean (l. 20, 54, 103) e OProjetorNosNomes.lean (l. 99); na v419, em Omega418/OmegaBridge.lean (l. 18, 77) e Omega418/Tower.lean (l. 56). Nenhum desses arquivos fala de morte nem de sombra; os módulos das mortes da v419 abrem 'Cube418' só pelo abbrev 'Assignment'. O que falta dizer: o item 19 USA o conjunto 'OLimiteComoSombra.sombra', de modo que «sem termo que a ligue ao item 19» pede o alvo exato (a derivada e o total). Nota à parte, para a gerência decidir: a frase [ONTO] «a cláusula vazia do item 19 como a sombra» convive com «A cláusula vazia é elemento da sombra `{∅}`, não a sombra», mais acima; no Lean a sombra final é {∅}.
+CORRECAO: Ler os itens 17, 18 e 19 como a geometria que se integra em módulo matemático pela fronteira
+proibitiva, e a cláusula vazia do item 19 como a sombra do gradiente negativo, é [ONTO].
+`ForbiddenBoundary` (a fronteira proibida do zero absoluto) é outro objeto. O item 19 usa o conjunto
+`OLimiteComoSombra.sombra`; mas em `OLimiteComoSombra` o gradiente negativo é lido na morte da letra
+(`AMorteNoPocoComoSinal.o_custo_morto_zera_onde_zera_o_minimo`) e o limite é a cota `2^(2n)` do
+número de cláusulas da sombra (`o_limite_da_sombra`): outra leitura, sem termo que ligue a morte da
+letra ou essa cota à derivada e ao total do item 19.
+----------------------------------------------------------------------------------------------------
+[A6] sustenta_com_correcao | BAIXA | cabeçalho, parágrafo das três coisas que “sombra” nomeia (linhas 106–108), item (m)
+FRASE: o conjunto `OLimiteComoSombra.sombra` (em `as_duas_sombras` e no item 19; `AMaquinaDasMortesDecide.invariante` liga os dois)
+MOTIVO: 'invariante' liga a lista da fita ao conjunto: '((rodada^[k] (inicial L f)).map (dec L k)).toFinset = mortesS (take k) (sombra (comoCNF L hL f))'. Com «e no item 19» inserido, «os dois» passou a poder ser lido como 'as_duas_sombras' e o item 19, que 'invariante' não liga. O resto do parágrafo sustenta (itens 6, 7, 8 e 16 e a seção do custo usam a lista; no item 6, «lida na sombra» é o conjunto, pela mesma ligação).
+CORRECAO: o conjunto `OLimiteComoSombra.sombra` (em `as_duas_sombras` e no item 19; `AMaquinaDasMortesDecide.invariante` liga a lista ao conjunto)
+----------------------------------------------------------------------------------------------------
+[A7] sustenta_com_correcao | BAIXA | cabeçalho, item 13, última oração, item (i)
+FRASE: o operador do item 18 chama ponto de contradição a fórmula sem Nome.
+MOTIVO: O fato sustenta: em OPontoDeContradicaoComoOperador (v419) «`E = 0` (o nada) se e só se a fórmula não tem Nome (o ponto de contradição)», com 'o_projetor_e_nada_sse_contradicao : projetor φ = 0 ↔ ¬ SAT φ'. Mas quem chama é o módulo, não a matriz; e «o operador … chama» pode ser lido como uma pessoa falando, o que o texto de uma pedra não traz.
+CORRECAO: no módulo `OPontoDeContradicaoComoOperador` (item 18), ponto de contradição é a fórmula sem Nome.
+----------------------------------------------------------------------------------------------------
+[A8] sustenta_com_correcao | BAIXA | cabeçalho, item 6, item (g)
+FRASE: separa os vetores pela letra do topo e lhes tira as duas casas do topo (`parte`, por definição; o vetor que afirma e nega a letra do topo, uma tautologia, sai da sombra), e é a morte da letra do topo lida na sombra (`AMaquinaDasMortesDecide.rodada_dec`)
+MOTIVO: 'parte' tem quatro casos: true::false::t, false::true::t, false::false::t e '_ => ABC'. O último solta a tautologia (true::true::t) e também todo vetor com menos de duas casas: compilei 'rodada [[]] = []' e 'rodada [[false]] = []' (T1). «Por definição» só vale como está escrito para vetores com as duas casas; na máquina é sempre assim ('invariante': depois de k passadas todo vetor tem 2(L − k) casas), e 'rodada_dec' traz essa mesma hipótese ('hS'). O resto sustenta: 'rodada_dec' é a morte 'morteS' da letra k lida pelo 'dec'; 'algo' faz 'rodada^[L]'.
+CORRECAO: separa os vetores pela letra do topo e lhes tira as duas casas do topo (`parte`, por definição; o vetor que afirma e nega a letra do topo, uma tautologia, sai da sombra; na máquina todo vetor tem as duas casas, `AMaquinaDasMortesDecide.invariante`), e é a morte da letra do topo lida na sombra (`AMaquinaDasMortesDecide.rodada_dec`)
+----------------------------------------------------------------------------------------------------
+[A9] sustenta_com_correcao | BAIXA | cabeçalho, item 18, linhas 143–146 (linha mudada fora dos itens 1 a 4)
+FRASE: Os quatro primeiros lados são, cada um, equivalentes a não haver Nome (`o_piso_e_zero_sse_ha_nome`, `o_projetor_e_nada_sse_contradicao`, `no_ponto_de_contradicao_o_reflexo_e_a_identidade`, `sem_nome_sse_o_pagamento_nunca_esfria`)
+MOTIVO: Os quatro teoremas existem e dizem isso ('piso φ = 0 ↔ SAT φ', pela negação; 'projetor φ = 0 ↔ ¬ SAT φ'; 'reflexo φ = 1 ↔ ¬ SAT φ'; '¬ SAT φ ↔ ∀ k, β ≤ 1 − razao φ (1 − β) k'). Mas a cadeia do item tem seis lados e o primeiro é «a cláusula vazia fica»: contados do começo, os quatro primeiros seriam cláusula vazia, piso, projetor e reflexo, e os teoremas citados são os do piso, do projetor, do reflexo e do pagamento.
+CORRECAO: Os lados do piso, do projetor, do reflexo e do pagamento são, cada um, equivalentes a não haver Nome (`o_piso_e_zero_sse_ha_nome`, `o_projetor_e_nada_sse_contradicao`, `no_ponto_de_contradicao_o_reflexo_e_a_identidade`, `sem_nome_sse_o_pagamento_nunca_esfria`)
+----------------------------------------------------------------------------------------------------
+[A10] sustenta_com_correcao | BAIXA | seção «Onde mora o custo», primeira frase, item (k)
+FRASE: O índice e a projeção fazem a máquina acertar; barata, o kernel só a mostra onde a sombra é pequena.
+MOTIVO: Sustenta no sentido: o kernel dá o relógio polinomial em L e M para toda fórmula ('tempo_poli') e tempo polinomial só sob a largura logarítmica ('a_sombra_da_maquina_pela_largura', 'a_largura_logaritmica_esta_em_P'). «Pequena» é vago: o que o kernel usa é a maior sombra polinomial em L.
+CORRECAO: O índice e a projeção fazem a máquina acertar; barata, o kernel só a mostra onde a maior sombra é polinomial em `L` (abaixo, pela largura).

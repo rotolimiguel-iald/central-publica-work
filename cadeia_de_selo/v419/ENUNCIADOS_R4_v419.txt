@@ -1,0 +1,464 @@
+-- o_passo_e_a_leitura_mais_o_residuo  [OCorteEmH4EALuz]
+   | /-- O passo é a leitura inteira mais o resíduo `(1 − β)` do que a leitura não fixa. -/
+   theorem o_passo_e_a_leitura_mais_o_residuo (P : Matrix ι ι ℂ) (hP : P * P = P) (hH : Pᴴ = P)
+       {β : ℝ} (hb : 0 ≤ β) (ρ : Matrix ι ι ℂ) :
+       passo P β ρ = leituraDe P ρ + ((1 - β : ℝ) : ℂ) • (ρ - leituraDe P ρ) := by
+-- o_passo_composto_e_o_corte_composto  [OCorteEmH4EALuz]
+   | /-- ★★★ Dois passos são um passo: as taxas compõem pelo corte, `β + γ − βγ`. -/
+   theorem o_passo_composto_e_o_corte_composto (P : Matrix ι ι ℂ) (hP : P * P = P) (hH : Pᴴ = P)
+       {β γ : ℝ} (hb : 0 ≤ β) (hg : 0 ≤ γ) (hbg : 0 ≤ somaDoCorte β γ) (ρ : Matrix ι ι ℂ) :
+       passo P β (passo P γ ρ) = passo P (somaDoCorte β γ) ρ := by
+-- n_passos_sao_um_corte  [OCorteEmH4EALuz]
+   | /-- ★★ `n` passos de taxa `β` são um passo de taxa `1 − (1 − β)ⁿ`. -/
+   theorem n_passos_sao_um_corte (P : Matrix ι ι ℂ) (hP : P * P = P) (hH : Pᴴ = P)
+       {β : ℝ} (hb : 0 ≤ β) (hb1 : β ≤ 1) (ρ : Matrix ι ι ℂ) (n : ℕ) :
+       (passo P β)^[n] ρ = passo P (corteRepetido β n) ρ := by
+-- o_passo_inteiro_e_a_leitura  [OCorteEmH4EALuz]
+   | /-- ★★ O passo inteiro é a leitura inteira. -/
+   theorem o_passo_inteiro_e_a_leitura (P : Matrix ι ι ℂ) (hP : P * P = P) (hH : Pᴴ = P)
+       (ρ : Matrix ι ι ℂ) : passo P 1 ρ = leituraDe P ρ := by
+-- o_passo_em_H4_compoe_como_a_luz  [OCorteEmH4EALuz]
+   | /-- ★★★ A composição dos passos em H4 é a soma de Einstein das velocidades dos cortes. -/
+   theorem o_passo_em_H4_compoe_como_a_luz (P : Matrix ι ι ℂ) (hP : P * P = P) (hH : Pᴴ = P)
+       {c β γ : ℝ} (hc : c ≠ 0) (hb : 0 ≤ β) (hb1 : β < 1) (hg : 0 ≤ γ) (hg1 : γ < 1)
+       (ρ : Matrix ι ι ℂ) :
+       passo P β (passo P γ ρ) = passo P (somaDoCorte β γ) ρ
+       ∧ velocidadeDoCorte c (somaDoCorte β γ)
+           = somaDeEinstein c (velocidadeDoCorte c β) (velocidadeDoCorte c γ) := by
+-- a_constante_da_luz_e_o_corte_inteiro  [OCorteEmH4EALuz]
+   | /-- ★★★ A CONSTANTE DA LUZ É A IMAGEM DO CORTE INTEIRO. Para o passo do PsiBit em H4 e
+   |     `c > 0`: (1) o passo inteiro é a leitura, e o corte inteiro vai em `c`; (2) dois passos são
+   |     um passo e a velocidade compõe pela soma de Einstein; (3) `n` passos parciais são um passo
+   |     parcial, abaixo de `c`, e tendem a `c`; (4) o resíduo `1 − β` é o retorno do eco em `v(β)`;
+   |     (5) a luz é a única direção própria do impulso. -/
+   theorem a_constante_da_luz_e_o_corte_inteiro (P : Matrix ι ι ℂ) (hP : P * P = P)
+       (hH : Pᴴ = P) {c : ℝ} (hc : 0 < c) (ρ : Matrix ι ι ℂ) :
+       (passo P 1 ρ = leituraDe P ρ ∧ velocidadeDoCorte c 1 = c)
+       ∧ (∀ β γ : ℝ, 0 ≤ β → β < 1 → 0 ≤ γ → γ < 1 →
+           passo P β (passo P γ ρ) = passo P (somaDoCorte β γ) ρ
+           ∧ velocidadeDoCorte c (somaDoCorte β γ)
+               = somaDeEinstein c (velocidadeDoCorte c β) (velocidadeDoCorte c γ))
+       ∧ (∀ β : ℝ, 0 < β → β < 1 →
+           (∀ n : ℕ, (passo P β)^[n] ρ = passo P (corteRepetido β n) ρ
+             ∧ velocidadeDoCorte c (corteRepetido β n) < c)
+           ∧ Tendsto (fun n : ℕ => velocidadeDoCorte c (corteRepetido β n)) atTop (𝓝 c))
+       ∧ (∀ β : ℝ, β < 1 → retornoDoEco c (velocidadeDoCorte c β) = 1 - β)
+       ∧ (∀ s w l : ℝ, s ≠ 0 → OTauEstrelaEAEscalaDaCunha.boost s (c, w) = (l * c, l * w) →
+           w = c ∨ w = -c) := by
+-- em_H4_com_o_par_ligado  [OCorteEmH4EALuz]
+   | /-- ★★ Em H4, com o projetor do par ligado `Ppar = |Φ⁺⟩⟨Φ⁺|` da resolução do PsiBit. -/
+   theorem em_H4_com_o_par_ligado {c β γ : ℝ} (hc : c ≠ 0) (hb : 0 ≤ β) (hb1 : β < 1)
+       (hg : 0 ≤ γ) (hg1 : γ < 1) (ρ : Matrix (Bool × Bool) (Bool × Bool) ℂ) :
+       passo Ppar β (passo Ppar γ ρ) = passo Ppar (somaDoCorte β γ) ρ
+       ∧ passo Ppar 1 ρ = leituraDe Ppar ρ
+       ∧ velocidadeDoCorte c (somaDoCorte β γ)
+           = somaDeEinstein c (velocidadeDoCorte c β) (velocidadeDoCorte c γ) :=
+-- a_luz_e_a_direcao_propria_nos_dois_planos  [OCorteEmH4EALuz]
+   | /-- ★★ Na interface a luz `(1, i)` é própria da rotação (autovalor `e^{iθ}`); no cone `(c, c)` é
+   |     própria do impulso (autovalor `e^{s}`). -/
+   theorem a_luz_e_a_direcao_propria_nos_dois_planos (θ s c : ℝ) :
+       (TGLExt.angFamily θ).mulVec TGLExt.lightPlus
+           = Complex.exp (θ * Complex.I) • TGLExt.lightPlus
+       ∧ OTauEstrelaEAEscalaDaCunha.boost s (c, c) = (Real.exp s * c, Real.exp s * c) :=
+-- a_parede_da_luz  [OCorteEmH4EALuz]
+   | /-- ★★★ PAREDE DA LUZ: (1) para quaisquer `c, c′ ≠ 0` a conjugação vale e o corte lido de
+   |     volta é o mesmo: o corte fixa `v/c`, não o valor de `c`; (2) a leitura de ida também compõe
+   |     como a soma de Einstein e também leva o inteiro em `c`, mas difere da de volta: a
+   |     composição sozinha não escolhe a volta. -/
+   theorem a_parede_da_luz {c c' : ℝ} (hc : c ≠ 0) (hc' : c' ≠ 0) :
+       ((∀ β : ℝ, β ≠ 2 → velocidadeDoCorte c' β = c' / c * velocidadeDoCorte c β)
+         ∧ (∀ β : ℝ, β ≠ 2 → corteDaVelocidade c' (velocidadeDoCorte c' β)
+             = corteDaVelocidade c (velocidadeDoCorte c β)))
+       ∧ ((∀ β γ : ℝ, β < 1 → γ < 1 → velocidadeDeIda c (somaDoCorte β γ)
+             = somaDeEinstein c (velocidadeDeIda c β) (velocidadeDeIda c γ))
+         ∧ velocidadeDeIda c 1 = c
+         ∧ velocidadeDeIda c (1 / 2) ≠ velocidadeDoCorte c (1 / 2)) :=
+-- o_modulo_fixa_o_digito  [OTriploEspectralDoPar]
+   | /-- ★ (1) |1| = 1: o dígito é ponto fixo do módulo. -/
+   theorem o_modulo_fixa_o_digito (h : Fin 2 → ℝ) : moduloDe h (digito h) = digito h := by
+-- o_espelho_fixa_o_digito  [OTriploEspectralDoPar]
+   | /-- ★ (1) |1| = 1: o dígito é ponto fixo do espelho. -/
+   theorem o_espelho_fixa_o_digito (h : Fin 2 → ℝ) : opJ (digito h) = digito h :=
+-- o_digito_gera_o_modulo  [OTriploEspectralDoPar]
+   | /-- ★ (2) O dígito gera o módulo: todo vetor é aΩ (Ω cíclico). -/
+   theorem o_digito_gera_o_modulo (h : Fin 2 → ℝ) (ξ : H) : ∃ a : H, a * digito h = ξ :=
+-- o_digito_separa  [OTriploEspectralDoPar]
+   | /-- ★ (2) O dígito separa: aΩ = 0 ⇒ a = 0. -/
+   theorem o_digito_separa (h : Fin 2 → ℝ) (a : H) (ha : a * digito h = 0) : a = 0 := by
+-- a_polar  [OTriploEspectralDoPar]
+   | /-- ★★ (3) A decomposição polar: S(aΩ) = J(|S|(aΩ)) = a*Ω. -/
+   theorem a_polar (h : Fin 2 → ℝ) (a : H) :
+       tomitaS h (a * digito h) = opJ (moduloDe h (a * digito h))
+       ∧ tomitaS h (a * digito h) = aᴴ * digito h := by
+-- o_quadrado_do_modulo_e_delta  [OTriploEspectralDoPar]
+   | /-- (3) |S|² = Δ. -/
+   theorem o_quadrado_do_modulo_e_delta (h : Fin 2 → ℝ) (ξ : H) :
+       moduloDe h (moduloDe h ξ) = deltaDe h ξ := by
+-- as_tres_leituras_sao_uma  [OTriploEspectralDoPar]
+   | /-- ★★★ AS TRÊS LEITURAS SÃO UMA. Para todo estado fiel ρ = e^{−h}, com o dígito Ω = ρ^{1/2}:
+   |     (1) |1| = 1: |S|Ω = Ω e JΩ = Ω; (2) o dígito gera o módulo (cíclico) e separa; (3) o módulo como operação:
+   |     S(aΩ) = J|S|(aΩ) = a*Ω, |S|² = Δ, e |S| = exp(−D/2) em cada entrada, com D = [h, ·] o hamiltoniano modular. -/
+   theorem as_tres_leituras_sao_uma (h : Fin 2 → ℝ) :
+       (moduloDe h (digito h) = digito h ∧ opJ (digito h) = digito h)
+       ∧ ((∀ ξ : H, ∃ a : H, a * digito h = ξ) ∧ (∀ a : H, a * digito h = 0 → a = 0))
+       ∧ (∀ a : H, tomitaS h (a * digito h) = opJ (moduloDe h (a * digito h))
+                   ∧ tomitaS h (a * digito h) = aᴴ * digito h)
+       ∧ (∀ ξ : H, moduloDe h (moduloDe h ξ) = deltaDe h ξ)
+       ∧ (∀ (ξ : H) (i j : Fin 2),
+           moduloDe h ξ i j = ((Real.exp (-(h i - h j) / 2) : ℝ) : ℂ) * ξ i j
+           ∧ diracD (hamDiag h) ξ i j = ((h i - h j : ℝ) : ℂ) * ξ i j) :=
+-- ordem_zero  [OTriploEspectralDoPar]
+   | /-- ★ Ordem zero: J b J é a ação à direita por bᴴ, e comuta com toda ação à esquerda. -/
+   theorem ordem_zero (A : Set H) : OrdemZero A := by
+-- primeira_ordem_diracD  [OTriploEspectralDoPar]
+   | /-- Primeira ordem para o Dirac de dois lados D = [h, ·], em qualquer álgebra. -/
+   theorem primeira_ordem_diracD (A : Set H) (h : H) : PrimeiraOrdem A (diracD h) := by
+-- diracD_auto_adjunto  [OTriploEspectralDoPar]
+   theorem diracD_auto_adjunto (h : H) (hh : hᴴ = h) : AutoAdjunto (diracD h) := by
+-- o_triplo_do_par_e_impar_de_KO_um  [OTriploEspectralDoPar]
+   | /-- ★★ O TRIPLO DO PAR (A = M₂(ℂ) inteira, H = H4, D = [h, ·], J = espelho) é real, ímpar, de KO-dimensão 1, e só 1. -/
+   theorem o_triplo_do_par_e_impar_de_KO_um (h : H) (hh : hᴴ = h) :
+       OrdemZero Set.univ ∧ PrimeiraOrdem Set.univ (diracD h) ∧ AutoAdjunto (diracD h)
+       ∧ SinaisImpar (diracD h) 1 (-1) ∧ (∀ n : Fin 8, KODim n 1 (-1) 0 ↔ n = 1) :=
+-- ko_um_unico  [OTriploEspectralDoPar]
+   | /-- ★ (+, −) sem graduação é a KO-dimensão 1, e só ela. -/
+   theorem ko_um_unico : ∀ n : Fin 8, KODim n 1 (-1) 0 ↔ n = 1 := by
+-- o_triplo_do_sinal_e_par_de_KO_zero  [OTriploEspectralDoPar]
+   | /-- ★★ O TRIPLO DO SINAL (A = diagonais, H = H4, D = m(X⊗1 + 1⊗X), J = espelho, γ = paridade do PsiBit) é real, par,
+   |     de KO-dimensão 0, e só 0. -/
+   theorem o_triplo_do_sinal_e_par_de_KO_zero (m : ℝ) :
+       OrdemZero algSinal ∧ PrimeiraOrdem algSinal (diracSinal m) ∧ AutoAdjunto (diracSinal m)
+       ∧ Graduacao algSinal (diracSinal m) paridade
+       ∧ SinaisPar (diracSinal m) paridade 1 1 1 ∧ (∀ n : Fin 8, KODim n 1 1 1 ↔ n = 0) :=
+-- ko_zero_unico  [OTriploEspectralDoPar]
+   | /-- ★ (+, +, +) é a KO-dimensão 0, e só ela. -/
+   theorem ko_zero_unico : ∀ n : Fin 8, KODim n 1 1 1 ↔ n = 0 := by
+-- a_paridade_e_o_produto_dos_dois_sinais  [OTriploEspectralDoPar]
+   | /-- ★★ A CASA DO PSIBIT: o sinal da palavra está na álgebra; o sinal do verbo é o espelho dele (−J(Z⊗1)J, na álgebra
+   |     oposta); a graduação γ = Π é o produto dos dois sinais. -/
+   theorem a_paridade_e_o_produto_dos_dois_sinais :
+       matZ ∈ algSinal
+       ∧ (∀ ξ, sinalVerbo ξ = -opJ (sinalPalavra (opJ ξ)))
+       ∧ (∀ ξ, paridade ξ = sinalPalavra (sinalVerbo ξ)) := by
+-- o_quadrado_do_dirac_e_a_dobra_do_espelho  [OTriploEspectralDoPar]
+   | /-- ★ O QUADRADO DO DIRAC É A DOBRA DO ESPELHO: D² = 2m²(1 + X⊗X). -/
+   theorem o_quadrado_do_dirac_e_a_dobra_do_espelho (m : ℝ) (ξ : H) :
+       diracSinal m (diracSinal m ξ) = ((2 * m ^ 2 : ℝ) : ℂ) • (ξ + espelho ξ) := by
+-- o_nome_sai_do_quadrado_do_dirac  [OTriploEspectralDoPar]
+   | /-- ★★ O NOME SAI DO QUADRADO DO DIRAC: no lado igual (paridade −1), D² = 4m²·|Φ⁺⟩⟨Φ⁺|. -/
+   theorem o_nome_sai_do_quadrado_do_dirac (m : ℝ) (ξ : H) :
+       diracSinal m (diracSinal m (ladoIgual ξ)) = ((4 * m ^ 2 : ℝ) : ℂ) • projNome ξ := by
+-- no_par_nao_ha_graduacao  [OTriploEspectralDoPar]
+   | /-- ★★ PAREDE: NO PAR NÃO HÁ GRADUAÇÃO. Se γ comuta com toda a álgebra do par, é involução e Jγ = ±γJ, então γ = ±1. -/
+   theorem no_par_nao_ha_graduacao (γ : H → H) (e : ℤ) (he : e = 1 ∨ e = -1)
+       (hc : ∀ a ξ : H, γ (a * ξ) = a * γ ξ) (hinv : ∀ ξ, γ (γ ξ) = ξ)
+       (hJ : ∀ ξ, opJ (γ ξ) = (e : ℂ) • γ (opJ ξ)) :
+       (∀ ξ, γ ξ = ξ) ∨ (∀ ξ, γ ξ = -ξ) := by
+-- a_graduacao_do_par_mata_o_dirac  [OTriploEspectralDoPar]
+   | /-- ★★ PAREDE: a graduação do par mata o Dirac. Com a álgebra inteira do par, γ graduação compatível com J força D = 0. -/
+   theorem a_graduacao_do_par_mata_o_dirac (D γ : H → H) (e : ℤ) (he : e = 1 ∨ e = -1)
+       (hg : Graduacao Set.univ D γ) (hJ : ∀ ξ, opJ (γ ξ) = (e : ℂ) • γ (opJ ξ))
+       (hD : ∀ ξ, D (-ξ) = -D ξ) : ∀ ξ, D ξ = 0 := by
+-- no_par_exato_nao_ha_relogio  [OTriploEspectralDoPar]
+   | /-- ★ NO PAR EXATO NÃO HÁ RELÓGIO: com h₀ = h₁ (ρ = 1/2, o dígito é Φ⁺) o Dirac modular é zero e o módulo é a identidade. -/
+   theorem no_par_exato_nao_ha_relogio (h : Fin 2 → ℝ) (h01 : h 0 = h 1) :
+       (∀ ξ, diracD (hamDiag h) ξ = 0) ∧ (∀ ξ, moduloDe h ξ = ξ) := by
+-- o_reflexo_e_a_meia_volta  [OTriploEspectralDoPar]
+   | /-- ★★ A INVERSÃO É A MEIA VOLTA IMAGINÁRIA: M = P + e^{iπ}(1 − P). -/
+   theorem o_reflexo_e_a_meia_volta (ξ : H) :
+       reflexoNome ξ = projNome ξ + Complex.exp (↑Real.pi * Complex.I) • (ξ - projNome ξ) := by
+-- o_nome_e_a_media_da_inversao  [OTriploEspectralDoPar]
+   | /-- ★★ A INVERSÃO GERA A PROJEÇÃO: P = (1 + M)/2. -/
+   theorem o_nome_e_a_media_da_inversao (ξ : H) :
+       projNome ξ = (1 / 2 : ℂ) • (ξ + reflexoNome ξ) := by
+-- o_reflexo_do_nome_e_a_metrica  [OTriploEspectralDoPar]
+   | /-- ★★★ O REFLEXO DO NOME É A MÉTRICA: nos vetores reais do espelho (Jξ = ξ), ⟨ξ, Mξ⟩ = det ξ. -/
+   theorem o_reflexo_do_nome_e_a_metrica (ξ : H) (hξ : ξᴴ = ξ) : ip ξ (reflexoNome ξ) = ξ.det := by
+-- as_coordenadas_de_minkowski  [OTriploEspectralDoPar]
+   | /-- ★★ AS COORDENADAS DE MINKOWSKI: o vetor (t, x, y, z) é real para o espelho e det = t² − x² − y² − z². -/
+   theorem as_coordenadas_de_minkowski (t x y z : ℝ) :
+       (minkowski t x y z)ᴴ = minkowski t x y z
+       ∧ (minkowski t x y z).det = ((t ^ 2 - x ^ 2 - y ^ 2 - z ^ 2 : ℝ) : ℂ) := by
+-- o_nome_e_o_tempo  [OTriploEspectralDoPar]
+   | /-- ★ O DÍGITO É O TEMPO: M1 = 1; as direções sem traço são o espaço: Mσ = −σ. -/
+   theorem o_nome_e_o_tempo :
+       reflexoNome 1 = 1 ∧ ∀ σ : H, σ.trace = 0 → reflexoNome σ = -σ := by
+-- lorentz_preserva  [OTriploEspectralDoPar]
+   | /-- ★ LORENTZ: ξ ↦ gξgᴴ com |det g| = 1 guarda a realidade do espelho e a forma det. -/
+   theorem lorentz_preserva (g ξ : H) (hg : g.det * star g.det = 1) (hξ : ξᴴ = ξ) :
+       (g * ξ * gᴴ)ᴴ = g * ξ * gᴴ ∧ (g * ξ * gᴴ).det = ξ.det := by
+-- a_raiz_e_forcada  [OTriploEspectralDoPar]
+   | /-- ★ O MÓDULO FORÇA O ½: o fator positivo cujo quadrado é e é e^{1/2}, e só ele. -/
+   theorem a_raiz_e_forcada (s : ℝ) : Real.exp s ^ 2 = Real.exp 1 ↔ s = 1 / 2 := by
+-- o_modulo_e_o_fluxo_na_meia_faixa  [OTriploEspectralDoPar]
+   | /-- ★★★ O MÓDULO É O FLUXO NA MEIA FAIXA IMAGINÁRIA: Δ^{it} em t = −i/2 é |S| = Δ^{1/2}. -/
+   theorem o_modulo_e_o_fluxo_na_meia_faixa (h : Fin 2 → ℝ) (ξ : H) :
+       fluxo h (-(Complex.I / 2)) ξ = moduloDe h ξ := by
+-- o_modulo_na_letra_num_nat  [OTriploEspectralDoPar]
+   | /-- ★★ NUM NAT, O MÓDULO NA LETRA É √e. -/
+   theorem o_modulo_na_letra_num_nat (h : Fin 2 → ℝ) (hg : h 1 - h 0 = 1) :
+       moduloDe h letra = ((Real.sqrt (Real.exp 1) : ℝ) : ℂ) • letra := by
+-- a_raiz_de_e_e_o_fluxo_imaginario  [OTriploEspectralDoPar]
+   | /-- ★★★ A IDENTIDADE DOS IMAGINÁRIOS NO √e: num nat, o fluxo modular levado a t = −i/2 dá √e na letra. -/
+   theorem a_raiz_de_e_e_o_fluxo_imaginario (h : Fin 2 → ℝ) (hg : h 1 - h 0 = 1) :
+       fluxo h (-(Complex.I / 2)) letra = ((Real.sqrt (Real.exp 1) : ℝ) : ℂ) • letra := by
+-- o_nat_nao_sai_do_triplo  [OTriploEspectralDoPar]
+   | /-- ★★ PAREDE: O NAT NÃO SAI DO TRIPLO. Para todo gap g, o triplo do par com h = (0, g) vale inteiro (ordem zero, primeira
+   |     ordem, D autoadjunto, sinais (+, −)), o módulo na letra é e^{g/2}, e ele é √e se e só se g = 1. -/
+   theorem o_nat_nao_sai_do_triplo (g : ℝ) :
+       OrdemZero Set.univ ∧ PrimeiraOrdem Set.univ (diracD (hamDiag ![0, g]))
+       ∧ AutoAdjunto (diracD (hamDiag ![0, g])) ∧ SinaisImpar (diracD (hamDiag ![0, g])) 1 (-1)
+       ∧ moduloDe ![0, g] letra = ((Real.exp (g / 2) : ℝ) : ℂ) • letra
+       ∧ (Real.exp (g / 2) = Real.sqrt (Real.exp 1) ↔ g = 1) := by
+-- seguro_e_completo_e_o_complemento  [PombosNaFita418.AParedeDaFamilia]
+   | /-- Seguro e completo é exatamente o complemento do bit. -/
+   theorem seguro_e_completo_e_o_complemento {R : List (List (ℕ × Bool)) → Bool}
+       (hs : ReconhecedorSeguro R) (hc : ReconhecedorCompleto R) :
+       ∀ f, R f = !decideSAT f := by
+-- a_parede_das_familias  [PombosNaFita418.AParedeDaFamilia]
+   | /-- ★ A parede das famílias: um reconhecedor na fita, seguro e completo, existe se e
+   | somente se vale `AFronteira`. -/
+   theorem a_parede_das_familias :
+       (∃ R, ReconhecedorNaFita R ∧ ReconhecedorSeguro R ∧ ReconhecedorCompleto R) ↔
+         AFronteira := by
+-- o_reconhecedor_PHP_e_seguro  [PombosNaFita418.AParedeDaFamilia]
+   | /-- O reconhecedor PHP está na fita e é seguro. -/
+   theorem o_reconhecedor_PHP_e_seguro :
+       ReconhecedorNaFita reconhecePHP ∧ ReconhecedorSeguro reconhecePHP :=
+-- o_reconhecedor_PHP_nao_e_completo  [PombosNaFita418.AParedeDaFamilia]
+   | /-- Parede: o reconhecedor PHP não é completo. -/
+   theorem o_reconhecedor_PHP_nao_e_completo : ¬ ReconhecedorCompleto reconhecePHP := by
+-- phpTrocada_sem_nome  [PombosNaFita418.AParedeDaFamilia]
+   theorem phpTrocada_sem_nome (p b : ℕ) (h : b < p) : decideSAT (phpTrocada p b) = false := by
+-- phpTrocada_escapa  [PombosNaFita418.AParedeDaFamilia]
+   | /-- O reconhecedor não vê a PHP com os grupos trocados. -/
+   theorem phpTrocada_escapa (p b : ℕ) (hbp : b < p) (hb : 1 ≤ b) :
+       reconhecePHP (phpTrocada p b) = false := by
+-- a_escrita_exata_nao_e_fechada_por_permutacao  [PombosNaFita418.AParedeDaFamilia]
+   | /-- Parede: para todo `b < p` com `b ≥ 1` há uma permutação das cláusulas da PHP, sem Nome,
+   | que o reconhecedor pela escrita exata não vê. -/
+   theorem a_escrita_exata_nao_e_fechada_por_permutacao (p b : ℕ) (hbp : b < p) (hb : 1 ≤ b) :
+       ∃ g : List (List (ℕ × Bool)), g.Perm (aFormulaNaFita (phpCNF p b)) ∧
+         decideSAT g = false ∧ reconhecePHP g = false :=
+-- a_diagonal_esta_nos_negativos  [PombosNaFita418.ADiagonalDosNegativos]
+   | /-- Para todo `u < p·b`, o par diagonal `¬u ∨ ¬u` está nos negativos. -/
+   theorem a_diagonal_esta_nos_negativos (p b u : ℕ) (hu : u < p * b) :
+       [(u, false), (u, false)] ∈ negativosPHPSerial p b := by
+-- o_primeiro_bloco_esta_na_formula  [PombosNaFita418.ADiagonalDosNegativos]
+   | /-- O bloco do primeiro pombo está na fórmula. -/
+   theorem o_primeiro_bloco_esta_na_formula (p b : ℕ) (hp : 1 ≤ p) :
+       blocoPHPSerial b 0 ∈ aFormulaNaFita (phpCNF p b) := by
+-- bloco_na_verdadeira  [Fronteira418.QWEN.PombosFechamento]
+   theorem bloco_na_verdadeira {p b : ℕ} (i : Fin p) : blocoPHP (p := p) (b := b) i ∈ phpVerdadeira p b := by
+-- par_na_verdadeira  [Fronteira418.QWEN.PombosFechamento]
+   theorem par_na_verdadeira {p b : ℕ} (u v : Fin (p * b)) (hc : compPHP u = compPHP v) (hne : u ≠ v) :
+       parNegativoPHP u v ∈ phpVerdadeira p b := by
+-- PHP_insatisfativel  [Fronteira418.QWEN.PombosFechamento]
+   theorem PHP_insatisfativel (n : ℕ) : decideSAT (PHP_formula n) = false := by
+-- betatgl  [Fronteira418.QWEN.ConstantesTGL]
+   | /-- O acoplamento da TGL, lido do `TGLCoupling` em runtime. -/
+   def betatgl (c : TGLCoupling) : ℝ := c.beta
+-- decideSAT_iff  [Fronteira418.QWEN.TiposBase]
+   | /-- O bit é o da casa: `decideSAT φ = true` se e só se `SAT φ` (via `satNaFita_da_casa`). -/
+   theorem decideSAT_iff {n : ℕ} (φ : Formula n) : decideSAT φ = true ↔ SAT φ := by
+-- decideSAT_true_iff  [Fronteira418.QWEN.TiposBase]
+   theorem decideSAT_true_iff {n : ℕ} (φ : Formula n) :
+       decideSAT φ = true ↔ ∃ x : Fin n → Bool, ∀ C ∈ φ, satisfeita C x = true :=
+-- decideSAT_false_iff  [Fronteira418.QWEN.TiposBase]
+   theorem decideSAT_false_iff {n : ℕ} (φ : Formula n) :
+       decideSAT φ = false ↔ ∀ x : Fin n → Bool, ∃ C ∈ φ, satisfeita C x = false := by
+-- maxLiteral_mem  [Fronteira418.QWEN.TiposBase]
+   theorem Clause.maxLiteral_mem {n : ℕ} (C : Clause n) (x : Fin n → Bool) :
+       Clause.maxLiteral C x = 0 ∨ Clause.maxLiteral C x = 1 := by
+-- maxLiteral_le_one  [Fronteira418.QWEN.TiposBase]
+   theorem Clause.maxLiteral_le_one {n : ℕ} (C : Clause n) (x : Fin n → Bool) :
+       Clause.maxLiteral C x ≤ 1 := by
+-- maxLiteral_eq_one_iff  [Fronteira418.QWEN.TiposBase]
+   theorem Clause.maxLiteral_eq_one_iff {n : ℕ} (C : Clause n) (x : Fin n → Bool) :
+       Clause.maxLiteral C x = 1 ↔ satisfeita C x = true := by
+-- lagrangiana_nonneg  [Fronteira418.QWEN.ALagrangianaDaTGL]
+   theorem lagrangiana_nonneg {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ)
+       (hμ : ∀ j, 0 ≤ μ j) : 0 ≤ lagrangiana φ x μ :=
+-- a_escrita_e_a_fronteira  [Fronteira418.QWEN.ALagrangianaDaTGL]
+   | /-- Um habitante de `AEscrita` existe se e só se `AFronteira`. -/
+   theorem a_escrita_e_a_fronteira : Nonempty AEscrita ↔ TGLExt.AFronteiraNaLinguaClassica.AFronteira :=
+-- o_que_falta_e_escrever_o_leitor  [Fronteira418.QWEN.ALagrangianaDaTGL]
+   | /-- O que falta, em teorema: escrever o leitor da fórmula numa TM2 polinomial dá `AFronteira`. -/
+   theorem o_que_falta_e_escrever_o_leitor
+       (M : Turing.TM2ComputableInPolyTime TGLExt.AFronteiraNaLinguaClassica.codificaSoFormula codificaEntrada
+         (fun f => (f, leitorClassico f))) :
+       TGLExt.AFronteiraNaLinguaClassica.AFronteira :=
+-- diagonalNegativos_naoNegativa  [Fronteira418.QWEN.ADagonalDosNegativos]
+   | /-- A diagonal dos negativos é não negativa (é zero). -/
+   theorem diagonalNegativos_naoNegativa {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ) :
+       ∀ i, 0 ≤ HessianaNegativa φ x μ i i :=
+-- diferencaMista_do_par  [Fronteira418.QWEN.ADagonalDosNegativos]
+   theorem diferencaMista_do_par (x : Fin 2 → Bool) :
+       diferencaMista formulaDoPar x (fun _ => 0) 0 1 = 1 := by
+-- leitorDoSentido_certo  [Fronteira418.PonteDecisorEscritor]
+   | /-- A saída do leitor do sentido verifica toda fórmula satisfazível. -/
+   theorem leitorDoSentido_certo (f : FormulaCrua) (hf : satisfazivel f) :
+       verificaNaFita f (leitorDoSentido f) = true := by
+-- leitorDoSentido_length  [Fronteira418.PonteDecisorEscritor]
+   | /-- O leitor escreve exatamente uma letra por nome da fita. -/
+   theorem leitorDoSentido_length (f : FormulaCrua) :
+       (leitorDoSentido f).length = nomesDaFita f := by
+-- a_fronteira_se_o_nome_for_polinomial  [Fronteira418.PonteDecisorEscritor]
+   | /-- Basta produzir polinomialmente os bits do Nome; toda a montagem posterior é automática. -/
+   theorem a_fronteira_se_o_nome_for_polinomial
+       (N : Turing.TM2ComputableInPolyTime codificaSoFormula codificaBits leitorDoSentido) :
+       AFronteira :=
+-- a_escrita_do_sentido_fecha  [Fronteira418.PonteDecisorEscritor]
+   | /-- Uma máquina polinomial para o laço do sentido fecha a fronteira pela Lagrangiana. -/
+   theorem a_escrita_do_sentido_fecha
+       (M : Turing.TM2ComputableInPolyTime codificaSoFormula codificaEntrada
+         (fun f => (f, leitorDoSentido f))) :
+       AFronteira := by
+-- a_fronteira_se_o_laco_for_polinomial  [Fronteira418.IteracaoDoSentido]
+   | /-- O laço polinomial fecha a fronteira, sem hipótese sobre famílias restritas de fórmulas. -/
+   theorem a_fronteira_se_o_laco_for_polinomial
+       (N : LacoPolinomialDoSentido) : AFronteira := by
+-- fixaOnTape  [Fronteira418.FixaOnTape]
+   | /-- Para cada bit, uma `FinTM2` concreta executa `fixa b` em tempo linear. -/
+   noncomputable def fixaOnTape (b : Bool) :
+       Turing.TM2ComputableInPolyTime codificaSoFormula codificaSoFormula
+         (TGLExt.OSentidoConstroiONome.fixa b) where
+-- consultaComEstado  [Fronteira418.ConsultaComEstado]
+   | /-- Executa a consulta e preserva o estado, produzindo `bit ‖ estado`. -/
+   noncomputable def consultaComEstado {S Ω : Type} [Fintype Ω]
+       (eS : S → List Ω) {consulta : S → FormulaCrua}
+       (P : Turing.TM2ComputableInPolyTime eS codificaSoFormula consulta)
+       (D : Turing.TM2ComputableInPolyTime codificaSoFormula codificaSaida decideSAT)
+       (bitSymbol : Bool → Ω)
+       (encode : Ω → UnaryFrameSym × UnaryFrameSym)
+       (decode : UnaryFrameSym → UnaryFrameSym → Ω)
+       (hleft : ∀ symbol, decode (encode symbol).1 (encode symbol).2 = symbol) :
+       Turing.TM2ComputableInPolyTime eS id
+         (fun s => (codificaSaida (decideSAT (consulta s))).map bitSymbol ++ eS s) := by
+-- muxComputableInPolyTime  [Fronteira418.SeletorBool]
+   | /-- O mux booleano é computado em tempo constante. -/
+   noncomputable def muxComputableInPolyTime :
+       Turing.TM2ComputableInPolyTime codificaMux Turing.TM2Comp.boolEncoding mux where
+-- maquinaDaRodadaConcreta  [Fronteira418.ColetaOnTape]
+   | /-- A rodada completa depende apenas do decisor polinomial `D`. -/
+   noncomputable def maquinaDaRodadaConcreta
+       (D : Turing.TM2ComputableInPolyTime codificaSoFormula codificaSaida decideSAT) :
+       Turing.TM2ComputableInPolyTime codificaEntrada codificaEntrada
+         (passoParcial decideSAT) :=
+-- round_run_concreto  [Fronteira418.ColetaOnTape]
+   | /-- Execução da rodada concreta, com saída e relógio explícitos. -/
+   noncomputable def round_run_concreto
+       (D : Turing.TM2ComputableInPolyTime codificaSoFormula codificaSaida decideSAT)
+       (s : EstadoParcial) :=
+-- loop_run  [Fronteira418.LoopRun]
+   | /-- Execução completa do laço, com saída e relógio explícitos. -/
+   noncomputable def loop_run (M : DecisorCompleto)
+       [Fintype (M.tm.Γ M.tm.k₁)] (n : ℕ) (s : EstadoParcial) :
+       StateTransition.EvalsToInTime
+         (machine M.tm Simbolo.sep M.inputAlphabet.invFun (readOutM M)).step
+         (entryLoop M.tm (canonicalFuel M n)
+           (List.map M.inputAlphabet.invFun (codificaEntrada s)))
+         (some (haltList (machine M.tm Simbolo.sep M.inputAlphabet.invFun (readOutM M))
+           (List.map M.outputAlphabet.invFun
+             (codificaEntrada ((passoParcial decideSAT)^[n + 1] s)))))
+         (loopClock M n s) := by
+-- loopClock  [Fronteira418.LoopRun]
+   | /-- O relógio do laço, contando a primeira rodada e todos os reinícios. -/
+   noncomputable def loopClock (M : DecisorCompleto) : ℕ → EstadoParcial → ℕ
+     | 0, s => M.time.eval (codificaEntrada s).length + 1
+     | n + 1, s =>
+         (M.time.eval (codificaEntrada s).length +
+             2 * (codificaEntrada (passoParcial decideSAT s)).length + 3) +
+           loopClock M n (passoParcial decideSAT s)
+   
+   /-- Execução completa do laço, com saída e relógio explícitos. -/
+   noncomputable def loop_run (M : DecisorCompleto)
+       [Fintype (M.tm.Γ M.tm.k₁)] (n : ℕ) (s : EstadoParcial) :
+       StateTransition.EvalsToInTime
+         (machine M.tm Simbolo.sep M.inputAlphabet.invFun (readOutM M)).step
+         (entryLoop M.tm (canonicalFuel M n)
+           (List.map M.inputAlphabet.invFun (codificaEntrada s)))
+         (some (haltList (machine M.tm Simbolo.sep M.inputAlphabet.invFun (readOutM M))
+           (List.map M.outputAlphabet.invFun
+====================================================================================================
+CABECALHO Fronteira418.FixaOnTape
+   /-!
+   # Autorredução diretamente na fita
+   
+   A máquina copia uma cláusula para uma pilha, percorre essa cópia de trás para
+   a frente e escreve a cláusula rebaixada em uma segunda pilha. Nessa leitura
+   reversa, os ticks vêm antes do marcador: o primeiro tick pode ser apagado sem
+   lookahead. Um marcador sem ticks atualiza o teste de satisfação da cláusula.
+   Ao final, a cláusula transformada é apagada ou transferida ao arquivo, conforme
+   esse teste. A última fase reverte o arquivo para a pilha de saída.
+   -/
+====================================================================================================
+CABECALHO Fronteira418.ColetaOnTape
+   /-!
+   # A coleta condicional concreta
+   
+   A resposta e a fórmula são recuperadas por filtros. As duas máquinas `fixa`
+   são executadas, a seleção usa o bit decidido por `D`, e a saída termina com a
+   testemunha ampliada. O único oráculo computacional restante é o decisor `D`.
+   -/
+====================================================================================================
+CABECALHO Fronteira418.LoopEmbed
+   /-!
+   # Imersão de uma rodada em um controlador de laço
+   
+   A imersão preserva as pilhas externas, incluindo o combustível. O `halt` da
+   rodada salta para `check`; a parada global só ocorrerá quando o controlador
+   decidir que o trabalho terminou.
+   -/
+====================================================================================================
+CABECALHO Fronteira418.LoopMachine
+   /-! Máquina de iteração com combustível externo e recarga ordenada da saída. -/
+====================================================================================================
+CABECALHO Fronteira418.LoopRun
+   /-!
+   # O laço completo da autoredutibilidade
+   
+   O combustível é canônico por construção: `n` marcas idênticas. A primeira
+   rodada é sempre executada; as marcas contam os reinícios posteriores.
+   -/
+====================================================================================================
+CABECALHO Fronteira418.SeletorBool
+   /-! Um mux booleano elementar, executado por uma `FinTM2` de uma pilha. -/
+====================================================================================================
+CABECALHO Fronteira418.ConsultaComEstado
+   /-!
+   # Consulta com preservação do estado
+   
+   Duas máquinas leem a mesma entrada: a consulta e a identidade do estado. A
+   saída é o bit da consulta seguido do estado intacto, pronto para a coleta.
+   -/
+====================================================================================================
+CABECALHO Fronteira418.IteracaoDoSentido
+   /-!
+   # O estado finito da autoredutibilidade
+   
+   O contador limita as iterações; a fórmula residual não cresce; a pilha de bits
+   recebe uma letra por consulta. A leitura final da pilha reversa é `oNome`.
+   -/
+====================================================================================================
+CABECALHO Fronteira418.QWEN.ADagonalDosNegativos
+   /-!
+   # A Hessiana nos negativos
+   
+   A Hessiana é a da extensão multilinear da
+   Lagrangiana (a única extensão de `L` do cubo `{0,1}ⁿ` que é afim em cada variável), restrita às variáveis que
+   aparecem negadas:
+   
+   * diagonal zero (`a_diagonal_e_zero`): a extensão é afim em cada variável; daí
+     `diagonalNegativos_naoNegativa`;
+   * fora da diagonal, a diferença mista `L(1,1) − L(1,0) − L(0,1) + L(0,0)` nas duas variáveis;
+   * parede `hessiana_nao_e_semidefinida`: na cláusula `¬x₀ ∨ ¬x₁` a Hessiana é `[[0,1],[1,0]]` e a forma
+     quadrática em `(1, −1)` vale `−2`. A Lagrangiana não é convexa nos negativos.
+   
+   O par diagonal `(u, u)` dos negativos está em `PombosNaFita418.ADiagonalDosNegativos` e em
+   `QWEN.PombosFechamento`.
+   
+   Sem sorry, sem axioma novo.
+   -/
+====================================================================================================
+sem enunciado no modulo da linha (nomes do kernel ou de outro item): [('AFronteira', []), ('rigidity', ['OTriploEspectralDoPar']), ('decideSAT', ['PombosNaFita418.AParedeDaFamilia']), ('phpCNF', ['PombosNaFita418.ADiagonalDosNegativos']), ('equality_iff_frontier', []), ('a_parede', []), ('o_triangulo_aberto_esta_em_P', []), ('a_largura_logaritmica_esta_em_P', []), ('a_familia_PHP_na_fita', []), ('cunha_covariante', []), ('bisognano_wichmann_em_toda_cunha', [])]

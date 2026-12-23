@@ -1,0 +1,365 @@
+====================================================================================================
+Fronteira418/QWEN/ConstantesTGL.lean
+-- β_TGL_pos
+   theorem β_TGL_pos (c : TGLCoupling) : 0 < β_TGL c := c.beta_pos
+-- β_TGL_lt_one
+   theorem β_TGL_lt_one (c : TGLCoupling) : β_TGL c < 1 := c.beta_lt_one
+-- β_TGL_da_emergencia
+   | /-- No acoplamento construído de α, `β_TGL = α·√e`. -/
+   theorem β_TGL_da_emergencia (α : ℝ) (h0 : 0 < α) (h1 : α < Real.exp (-(1 / 2))) :
+       β_TGL (TheWholeIsOne.couplingOfAlpha α h0 h1) = α * Real.sqrt (Real.exp 1) :=
+====================================================================================================
+Fronteira418/QWEN/ALagrangianaDaTGL.lean
+-- termo_nonneg
+   theorem termo_nonneg {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ)
+       (j : Fin φ.length) (hμ : 0 ≤ μ j) : 0 ≤ termo φ x μ j :=
+-- lagrangiana_eq_zero_iff
+   | /-- O resíduo zero é o Nome na atribuição: `L = 0` se e só se `x` satisfaz toda cláusula. -/
+   theorem lagrangiana_eq_zero_iff {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ)
+       (hμ : ∀ j, 0 ≤ μ j) : lagrangiana φ x μ = 0 ↔ ∀ C ∈ φ, satisfeita C x = true := by
+-- um_le_lagrangiana
+   | /-- Uma cláusula violada põe a Lagrangiana em pelo menos `1`. -/
+   theorem um_le_lagrangiana {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ)
+       (hμ : ∀ j, 0 ≤ μ j) (hC : ∃ C ∈ φ, satisfeita C x = false) : 1 ≤ lagrangiana φ x μ := by
+-- o_gap_e_um
+   | /-- Sem Nome, a Lagrangiana vale pelo menos `1` em todo `x` e todo `μ ≥ 0`: o gap é `1`, uniforme em
+   | toda fórmula. -/
+   theorem o_gap_e_um {n : ℕ} (φ : Formula n) (h : decideSAT φ = false) (x : Fin n → Bool)
+       (μ : Fin φ.length → ℝ) (hμ : μ ∈ dominioMultiplicadores φ) : 1 ≤ lagrangiana φ x μ :=
+-- teoremaDoGap
+   | /-- ★ O teorema do gap, com `β_TGL = betatgl` do acoplamento. -/
+   theorem teoremaDoGap (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n) :
+       (decideSAT φ = true → ∃ (x : Fin n → Bool) (μ : Fin φ.length → ℝ),
+         CondicoesKKT φ x μ ∧ lagrangiana φ x μ = 0) ∧
+       (decideSAT φ = false → ∀ (x : Fin n → Bool) (μ : Fin φ.length → ℝ),
+         μ ∈ dominioMultiplicadores φ → β_TGL c ≤ lagrangiana φ x μ) := by
+-- kkt_no_nome
+   | /-- Parede: numa atribuição que satisfaz toda cláusula, TODO `μ ≥ 0` cumpre as condições KKT. As
+   | condições KKT não fixam os multiplicadores. -/
+   theorem kkt_no_nome {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ)
+       (hx : ∀ C ∈ φ, satisfeita C x = true) (hμ : ∀ j, 0 ≤ μ j) : CondicoesKKT φ x μ where
+     complementaridade := fun j => by
+-- com_nome_ha_kkt_de_residuo_zero
+   theorem com_nome_ha_kkt_de_residuo_zero {n : ℕ} (φ : Formula n) (h : decideSAT φ = true) :
+       ∃ (x : Fin n → Bool) (μ : Fin φ.length → ℝ), CondicoesKKT φ x μ ∧ lagrangiana φ x μ = 0 := by
+-- convergenciaDoDual
+   | /-- O enunciado do Qwen, provado: com Nome, para todo `k` há `(x, μ)` com `L < β_TGL + 1/(k+1)`. É
+   | existencial: não conta iterações do passo. -/
+   theorem convergenciaDoDual (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n) (h_sat : decideSAT φ = true) :
+       ∃ K : ℕ, ∀ k ≥ K, ∃ (x : Fin n → Bool) (μ : Fin φ.length → ℝ),
+         lagrangiana φ x μ < β_TGL c + 1 / ((k : ℝ) + 1) := by
+-- dual_sem_nome
+   | /-- Sem Nome, o dual nos multiplicadores constantes `t ≥ 0` vale pelo menos `1 + t`. -/
+   theorem dual_sem_nome {n : ℕ} (φ : Formula n) (h : decideSAT φ = false) (t : ℝ) (ht : 0 ≤ t) :
+       1 + t ≤ dual φ (fun _ => t) := by
+-- sem_nome_o_dual_nao_tem_otimo
+   | /-- Parede: sem Nome, o dual não tem máximo em `μ ≥ 0` (cresce sem cota). -/
+   theorem sem_nome_o_dual_nao_tem_otimo {n : ℕ} (φ : Formula n) (h : decideSAT φ = false) :
+       ¬ ∃ μ : Fin φ.length → ℝ, (∀ j, 0 ≤ μ j) ∧
+         ∀ ν : Fin φ.length → ℝ, (∀ j, 0 ≤ ν j) → dual φ ν ≤ dual φ μ := by
+-- com_nome_todo_multiplicador_e_otimo
+   | /-- Parede: com Nome, todo `μ ≥ 0` é ótimo no dual (o dual é constante zero). -/
+   theorem com_nome_todo_multiplicador_e_otimo {n : ℕ} (φ : Formula n) (h : decideSAT φ = true)
+       (μ ν : Fin φ.length → ℝ) (hμ : ∀ j, 0 ≤ μ j) (hν : ∀ j, 0 ≤ ν j) : dual φ ν ≤ dual φ μ := by
+-- ponteComDecideSAT
+   | /-- ★ A ponte: o zero do dual em `μ = 0` é o bit da fronteira. -/
+   theorem ponteComDecideSAT {n : ℕ} (φ : Formula n) : dual φ (fun _ => 0) = 0 ↔ decideSAT φ = true := by
+-- ponteComDecideSAT_enunciado_original_falha
+   | /-- Parede: o enunciado original do Qwen para `ponteComDecideSAT` é falso. Em `[[x₀]]` há Nome, mas a soma
+   | dos multiplicadores nos pares KKT não tem cota. -/
+   theorem ponteComDecideSAT_enunciado_original_falha :
+       ¬ ((∃ poly : ℕ → ℕ, ∀ (x : Fin 1 → Bool) (μ : Fin formulaUnitaria.length → ℝ),
+           CondicoesKKT formulaUnitaria x μ →
+             (∑ j, μ j) ≤ ((poly (1 + formulaUnitaria.length) : ℕ) : ℝ)) ↔
+         decideSAT formulaUnitaria = true) := by
+-- conjecturaCotaPolinomial_falsa
+   | /-- Parede: assim enunciada, a conjectura é falsa (as condições KKT não fixam `μ`). -/
+   theorem conjecturaCotaPolinomial_falsa : ¬ ConjecturaCotaPolinomial := by
+-- eusounada_ida
+   theorem eusounada_ida {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ)
+       (hkkt : CondicoesKKT φ x μ) (h : lagrangiana φ x μ = 0) : decideSAT φ = true :=
+-- eusounadaEresiduoZero
+   | /-- O resíduo zero num par KKT existe se e só se há Nome. -/
+   theorem eusounadaEresiduoZero {n : ℕ} (φ : Formula n) :
+       (∃ (x : Fin n → Bool) (μ : Fin φ.length → ℝ), CondicoesKKT φ x μ ∧ lagrangiana φ x μ = 0) ↔
+         decideSAT φ = true :=
+-- eusounadaEresiduoZero_enunciado_original_falha
+   | /-- Parede: o enunciado original (para todo par KKT, `L = 0 ↔ Nome`) é falso. -/
+   theorem eusounadaEresiduoZero_enunciado_original_falha :
+       ¬ ∀ (x : Fin 1 → Bool) (μ : Fin formulaUnitaria.length → ℝ),
+         CondicoesKKT formulaUnitaria x μ →
+           (lagrangiana formulaUnitaria x μ = 0 ↔ decideSAT formulaUnitaria = true) := by
+-- zeroDaLagrangiana_eq_decideSAT
+   theorem zeroDaLagrangiana_eq_decideSAT :
+       zeroDaLagrangiana = TGLExt.AFronteiraNaLinguaClassica.decideSAT := by
+-- a_lagrangiana_na_fita_e_a_fronteira
+   | /-- ★★ A Lagrangiana na fita é a fronteira: uma TM2 polinomial que escreva o bit «a Lagrangiana tem zero»
+   | existe se e só se `AFronteira`. -/
+   theorem a_lagrangiana_na_fita_e_a_fronteira :
+       Nonempty (Turing.TM2ComputableInPolyTime TGLExt.AFronteiraNaLinguaClassica.codificaSoFormula
+         codificaSaida zeroDaLagrangiana) ↔ TGLExt.AFronteiraNaLinguaClassica.AFronteira := by
+-- a_escrita_com_o_leitor_e_polinomial
+   | /-- ★ Com o leitor na fita, a escrita da Lagrangiana é uma TM2 polinomial. -/
+   theorem a_escrita_com_o_leitor_e_polinomial :
+       Nonempty (Turing.TM2ComputableInPolyTime codificaEntrada codificaSaida escritaComLeitor) := by
+-- o_leitor_existe
+   | /-- ★ O leitor existe: para toda fórmula há uma palavra com a qual a escrita é a da Lagrangiana. -/
+   theorem o_leitor_existe (f : List (List (ℕ × Bool))) :
+       ∃ bs : List Bool, escritaComLeitor (f, bs) = zeroDaLagrangiana f := by
+-- a_escrita_do_leitor_fecha
+   | /-- ★★ A escrita do leitor fecha: uma TM2 polinomial que escreve, da fórmula, a fórmula com um leitor certo dá
+   | um habitante de `AEscrita`. -/
+   theorem a_escrita_do_leitor_fecha (leitor : List (List (ℕ × Bool)) → List Bool)
+       (certo : ∀ f, TGLExt.AFronteiraNaLinguaClassica.satisfazivel f → verificaNaFita f (leitor f) = true)
+       (M : Turing.TM2ComputableInPolyTime TGLExt.AFronteiraNaLinguaClassica.codificaSoFormula codificaEntrada
+         (fun f => (f, leitor f))) :
+       Nonempty AEscrita := by
+====================================================================================================
+Fronteira418/QWEN/ConexaoKMSGKLS.lean
+-- gerador_anula_os_nomes
+   | /-- ★ Os Nomes são o núcleo do gerador: `G(Pv) = 0`. -/
+   theorem gerador_anula_os_nomes (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n) (v : espacoHilbert n) :
+       geradorTGL c φ (projetorNomes φ v) = 0 := by
+-- gerador_no_complemento
+   | /-- ★ No complemento dos Nomes o gerador é `−β_TGL`: `G(v − Pv) = −β_TGL (v − Pv)`. -/
+   theorem gerador_no_complemento (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n) (v : espacoHilbert n) :
+       geradorTGL c φ (v - projetorNomes φ v) = (-(β_TGL c : ℂ)) • (v - projetorNomes φ v) := by
+-- gapEspectralPolinomial_vale
+   theorem gapEspectralPolinomial_vale (c : TGLExt.TGLCoupling) (n : ℕ) : gapEspectralPolinomial c n := by
+-- o_projetor_le_o_nome
+   | /-- ★ Parede: o projetor nos Nomes lê o Nome. `P 1 ≠ 0` se e só se a fórmula tem Nome. -/
+   theorem o_projetor_le_o_nome {n : ℕ} (φ : Formula n) :
+       projetorNomes φ (fun _ => 1) ≠ 0 ↔ decideSAT φ = true := by
+-- a_seletora_anula_so_os_nomes
+   | /-- ★ `A_C v = 0` se e só se `v` mora nos Nomes (`P v = v`). -/
+   theorem a_seletora_anula_so_os_nomes {n : ℕ} (φ : Formula n) (v : espacoHilbert n) :
+       seletoraDaFormula φ v = 0 ↔ projetorNomes φ v = v := by
+-- passo_iterado
+   | /-- ★ `k` passos: `P v + (1 − β_TGL)ᵏ (v − P v)`. -/
+   theorem passo_iterado (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n) (v : espacoHilbert n) (k : ℕ) :
+       (passo c φ)^[k] v =
+         projetorNomes φ v + (((1 - β_TGL c) ^ k : ℝ) : ℂ) • (v - projetorNomes φ v) := by
+-- o_sinal_negativo_apaga_o_que_nao_e_nome
+   | /-- ★ O sinal negativo apaga o que não é Nome: os passos tendem a `P v`. -/
+   theorem o_sinal_negativo_apaga_o_que_nao_e_nome (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n)
+       (v : espacoHilbert n) (x : Fin n → Bool) :
+       Filter.Tendsto (fun k : ℕ => (passo c φ)^[k] v x) Filter.atTop (nhds (projetorNomes φ v x)) := by
+-- fluxo_iterado
+   theorem fluxo_iterado (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n) (v : espacoHilbert n) (k : ℕ)
+       (x : Fin n → Bool) :
+       (fluxo c φ)^[k] v x = (((1 - β_TGL c) ^ lagrangiana φ x (fun _ => 0) : ℝ) : ℂ) ^ k * v x := by
+-- o_fluxo_da_lagrangiana_deixa_so_os_nomes
+   | /-- ★ O fluxo da Lagrangiana deixa só os Nomes: `fluxoᵏ v → P v`. -/
+   theorem o_fluxo_da_lagrangiana_deixa_so_os_nomes (c : TGLExt.TGLCoupling) {n : ℕ} (φ : Formula n)
+       (v : espacoHilbert n) (x : Fin n → Bool) :
+       Filter.Tendsto (fun k : ℕ => (fluxo c φ)^[k] v x) Filter.atTop (nhds (projetorNomes φ v x)) := by
+====================================================================================================
+Fronteira418/QWEN/ADagonalDosNegativos.lean
+-- a_diagonal_e_zero
+   theorem a_diagonal_e_zero {n : ℕ} (φ : Formula n) (x : Fin n → Bool) (μ : Fin φ.length → ℝ) (i : Fin n) :
+       HessianaNegativa φ x μ i i = 0 := by
+-- hessiana_nao_e_semidefinida
+   | /-- Parede: a Hessiana nos negativos não é semidefinida: forma quadrática `−2` em `(1, −1)`. -/
+   theorem hessiana_nao_e_semidefinida :
+       ∃ (x : Fin 2 → Bool) (v : Fin 2 → ℝ),
+         ∑ i, ∑ k, v i * HessianaNegativa formulaDoPar x (fun _ => 0) i k * v k < 0 := by
+====================================================================================================
+Fronteira418/QWEN/MapaDeBloqueios.lean
+-- contagemBloqueios
+   | /-- Contagem: seis bloqueios fechados em teorema, um [OPEN]. -/
+   theorem contagemBloqueios :
+       (bloqueios.filter (fun b => b.resolvivel)).length = 6 ∧
+       (bloqueios.filter (fun b => !b.resolvivel)).length = 1 := by
+-- o_mapa_em_teorema
+   | /-- ★ O mapa em teorema: os enunciados das sete entradas num termo só. -/
+   theorem o_mapa_em_teorema (c : TGLExt.TGLCoupling) :
+       (0 < β_TGL c ∧ β_TGL c < 1) ∧
+       (Nonempty (Turing.TM2ComputableInPolyTime TGLExt.AFronteiraNaLinguaClassica.codificaSoFormula
+           codificaSaida zeroDaLagrangiana) ↔ TGLExt.AFronteiraNaLinguaClassica.AFronteira) ∧
+       (∃ (x : Fin 2 → Bool) (v : Fin 2 → ℝ),
+           ∑ i, ∑ k, v i * HessianaNegativa formulaDoPar x (fun _ => 0) i k * v k < 0) ∧
+       (∀ n : ℕ, decideSAT (PHP_formula n) = false) ∧
+       ¬ ConjecturaCotaPolinomial ∧
+       (∀ (n : ℕ) (φ : Formula n), dual φ (fun _ => 0) = 0 ↔ decideSAT φ = true) ∧
+       (∀ (n : ℕ) (φ : Formula n) (v : espacoHilbert n),
+           geradorTGL c φ (v - projetorNomes φ v) = (-(β_TGL c : ℂ)) • (v - projetorNomes φ v)) :=
+====================================================================================================
+Fronteira418/ParedeEstrela.lean
+-- estrela_nao_preserva_satisfacao
+   | /-- A operação não pode ser usada, sem outra prova, como redução que preserve SAT. -/
+   theorem estrela_nao_preserva_satisfacao :
+       ∃ f : List (List (ℕ × Bool)), satisfazivel f ∧ ¬ satisfazivel (estrela f) :=
+====================================================================================================
+Fronteira418/PesoEstrela.lean
+-- ponderada_nao_tem_zero_universal
+   | /-- A recíproca universal é falsa: satisfação não força o zero da soma ponderada. -/
+   theorem ponderada_nao_tem_zero_universal :
+       ¬ ∀ (ω : List (ℕ × Bool) → ℕ) (f : List (List (ℕ × Bool))) (x : List Bool),
+         satisfazivel f → energiaPonderada ω f x = 0 := by
+====================================================================================================
+Fronteira418/ParedeEusounada.lean
+-- eusounada_universal_e_falso
+   | /-- Logo `L = 0 ↔ decideSAT = true` não vale para toda solução KKT. -/
+   theorem eusounada_universal_e_falso :
+       ∃ (φ : List (List (ℕ × Bool))) (clauses : Fin 1 → List (ℕ × Bool))
+         (x : List Bool) (lam : Fin 1 → ℝ),
+         decideSAT φ = true ∧ KKTElementar clauses x lam ∧ lagrangeElementar clauses x lam ≠ 0 := by
+====================================================================================================
+Fronteira418/EusounadaCorrigida.lean
+-- eusounada_existencial
+   | /-- Versão existencial correta do caso satisfatível. -/
+   theorem eusounada_existencial {m : ℕ} (clauses : Fin m → List (ℕ × Bool)) :
+       satisfazivel (List.ofFn clauses) →
+         ∃ x : List Bool, ∃ lam : Fin m → ℝ,
+           KKTElementar clauses x lam ∧ lagrangeElementar clauses x lam = 0 := by
+-- decideSAT_de_lagrange_zero
+   | /-- O zero também produz `decideSAT = true`; não é necessária unicidade KKT. -/
+   theorem decideSAT_de_lagrange_zero {m : ℕ} (clauses : Fin m → List (ℕ × Bool))
+       (x : List Bool) (lam : Fin m → ℝ) (hdom : ∀ j, 0 ≤ lam j)
+       (hz : lagrangeElementar clauses x lam = 0) : decideSAT (List.ofFn clauses) = true := by
+-- lagrange_zero_de_decideSAT
+   | /-- Em sentido inverso, SAT fornece uma solução KKT com zero. -/
+   theorem lagrange_zero_de_decideSAT {m : ℕ} (clauses : Fin m → List (ℕ × Bool))
+       (hs : decideSAT (List.ofFn clauses) = true) :
+       ∃ x : List Bool, ∃ lam : Fin m → ℝ,
+         KKTElementar clauses x lam ∧ lagrangeElementar clauses x lam = 0 := by
+====================================================================================================
+Fronteira418/ComputabilidadeDoSentido.lean
+-- fixa_primrec
+   | /-- A transformação completa entre duas consultas é primitivo recursiva. -/
+   theorem fixa_primrec : Primrec₂ fixa := by
+====================================================================================================
+Fronteira418/FixaOnTape.lean
+-- fixa_run
+   private theorem fixa_run (b : Bool) (f : Formula) :
+       (tick b)^[runSteps b f]
+         (some (initList (fixaMachine b) (codificaSoFormula f))) =
+         some (haltList (fixaMachine b) (codificaSoFormula (fixa b f))) := by
+-- fixa_mass_le
+   private theorem fixa_mass_le (b : Bool) (f : Formula) : mass (fixa b f) ≤ mass f := by
+-- runSteps_le
+   private theorem runSteps_le (b : Bool) (f : Formula) :
+       runSteps b f ≤ (8 * Polynomial.X + 8).eval (codificaSoFormula f).length := by
+====================================================================================================
+Fronteira418/RodadaDoSentido.lean
+-- custo_decisor_da_consulta
+   | /-- A consulta residual nunca custa ao decisor mais que sua execução na fórmula inicial. -/
+   theorem custo_decisor_da_consulta
+       (D : Turing.TM2ComputableInPolyTime codificaSoFormula codificaSaida decideSAT)
+       (f : FormulaCrua) :
+       D.time.eval (codificaSoFormula (fixa true f)).length ≤
+         D.time.eval (codificaSoFormula f).length :=
+====================================================================================================
+Fronteira418/ColetaDoSentido.lean
+-- passoParcial_eq_passoSentido
+   | /-- O passo parcial é a parte de dados do passo com contador positivo. -/
+   theorem passoParcial_eq_passoSentido (σ : FormulaCrua → Bool) (n : ℕ) (s : EstadoParcial) :
+       (passoSentido σ (n + 1, s.1, s.2)).2 = passoParcial σ s := by
+====================================================================================================
+Fronteira418/FiltrosDaResposta.lean
+-- soFormula_resposta
+   | /-- O filtro da fórmula recupera exatamente a fórmula do estado. -/
+   theorem soFormula_resposta (p : RespostaParcial) :
+       (codificaRespostaParcial p).flatMap emitSoFormula = codificaSoFormula p.2.1 := by
+-- soBits_resposta
+   | /-- O filtro dos bits recupera exatamente a resposta seguida da testemunha. -/
+   theorem soBits_resposta (p : RespostaParcial) :
+       (codificaRespostaParcial p).flatMap emitSoBits = codificaBits (p.1 :: p.2.2) := by
+====================================================================================================
+Fronteira418/GuardaResposta.lean
+-- guardaDriver_pass
+   | /-- A varredura da resposta termina exatamente na guarda armazenada. -/
+   theorem guardaDriver_pass (p : RespostaParcial) :
+       (guardaDriver.pass guardaDriver.start (codificaRespostaParcial p)).1 = some p.1 := by
+====================================================================================================
+Fronteira418/SeletorLista.lean
+-- nestedLoopOutput_corpoPacote
+   | /-- O laço aninhado seleciona exatamente uma lista, sem repetir a guarda nos dados. -/
+   theorem nestedLoopOutput_corpoPacote {Ω : Type} (p : EntradaSelecao Ω) :
+       nestedLoopOutput (corpoPacote Ω) (codificaPacote p) = if p.1 then p.2.1 else p.2.2 := by
+====================================================================================================
+Fronteira418/SelecaoEntreMaquinas.lean
+-- nestedLoopOutput_corpoPacoteFrame
+   | /-- A filtragem conserva exatamente a codificação da lista escolhida. -/
+   theorem nestedLoopOutput_corpoPacoteFrame {Ω : Type}
+       (encode : Ω → Frame × Frame) (p : EntradaSelecao Ω) :
+       nestedLoopOutput corpoPacoteFrame (pacoteTotal encode p) =
+         fixedPairEncode encode (if p.1 then p.2.1 else p.2.2) := by
+====================================================================================================
+Fronteira418/LoopEmbed.lean
+-- loopMap_init
+   | /-- O início da rodada continua sendo seu `main`, agora imerso. -/
+   theorem loopMap_init (R : FinTM2) (γ : Type) (raw scratch : List γ)
+       (w : List (R.Γ R.k₀)) :
+       loopMap R γ raw scratch (initList R w) =
+         ⟨some (.inr R.main), (none, R.initialState), banks R raw scratch (initList R w).stk⟩ := by
+-- loopMap_halt
+   | /-- O fim da rodada chega a `check`, com a saída preservada. -/
+   theorem loopMap_halt (R : FinTM2) (γ : Type) (raw scratch : List γ)
+       (w : List (R.Γ R.k₁)) :
+       loopMap R γ raw scratch (haltList R w) =
+         ⟨some (.inl .check), (none, R.initialState), banks R raw scratch (haltList R w).stk⟩ := by
+====================================================================================================
+Fronteira418/LoopMachine.lean
+-- starts
+   | /-- A configuração inicial é a fase de carga. -/
+   theorem starts (packed : List (Option (Sum γ (R.Γ R.k₁)))) :
+       initList (machine R fallback readIn readOut) packed =
+         stage R .scan packed [] [] := by
+-- ends
+   | /-- A saída final do controlador coincide com `haltList`. -/
+   theorem ends (out : List (R.Γ R.k₁)) :
+       haltList (machine R fallback readIn readOut) out = haltStage R out := by
+====================================================================================================
+Fronteira418/LoopBound.lean
+-- loopClock_le_bound
+   | /-- O relógio do laço é limitado por um polinômio fixo na entrada inicial. -/
+   theorem loopClock_le_bound (M : DecisorCompleto) (n : ℕ) (s : EstadoParcial)
+       (hn : n ≤ (codificaEntrada s).length) :
+       loopClock M n s ≤ (loopBound M).eval (2 * (codificaEntrada s).length) := by
+====================================================================================================
+Fronteira418/NomePorIteracao.lean
+-- bits_iterate_reverse
+   | /-- A pilha final invertida é exatamente `oNome`, com o acumulador inicial. -/
+   theorem bits_iterate_reverse (σ : FormulaCrua → Bool) (n : ℕ)
+       (f : FormulaCrua) (rev : List Bool) :
+       ((passoParcial σ)^[n] (f, rev)).2 = (oNome σ n f).reverse ++ rev := by
+====================================================================================================
+Fronteira418/IteracaoDoSentido.lean
+-- nome_da_iteracao
+   | /-- A leitura final do laço é exatamente o Nome. -/
+   theorem nome_da_iteracao (σ : FormulaCrua → Bool) (n : ℕ) (f : FormulaCrua) :
+       (((passoSentido σ)^[n] (n, f, [])).2.2).reverse = oNome σ n f := by
+-- leitorDoSentido_eq_iteracao
+   | /-- O leitor exigido pela fronteira é a execução iterativa no número de nomes da fita. -/
+   theorem leitorDoSentido_eq_iteracao (f : FormulaCrua) :
+       leitorDoSentido f = nomePorIteracao decideSAT (nomesDaFita f) f := by
+====================================================================================================
+PombosNaFita418/ADiagonalDosNegativos.lean
+-- php_sem_nome_para_todo_b
+   | /-- ★ Com pelo menos um pombo, a fórmula é sem Nome para todo número de buracos. -/
+   theorem php_sem_nome_para_todo_b (p b : ℕ) (hp : 1 ≤ p) :
+       decideSAT (aFormulaNaFita (phpCNF p b)) = false := by
+-- um_pombo_num_buraco
+   | /-- …e ela é sem Nome, embora um pombo caiba num buraco. -/
+   theorem um_pombo_num_buraco : decideSAT (aFormulaNaFita (phpCNF 1 1)) = false :=
+-- sem_a_diagonal_um_pombo_cabe
+   | /-- Sem a diagonal, `[[x₀]]` tem Nome. -/
+   theorem sem_a_diagonal_um_pombo_cabe : decideSAT [[(0, true)]] = true := by
+====================================================================================================
+Fronteira418/QWEN/PombosFechamento.lean
+-- phpVerdadeira_sem_nome
+   | /-- ★ A casa dos pombos verdadeira não tem Nome quando há mais pombos que buracos. -/
+   theorem phpVerdadeira_sem_nome {p b : ℕ} (h : b < p) : ¬ SAT (phpVerdadeira p b) := by
+-- phpVerdadeira_tem_nome
+   | /-- ★ Com buracos que bastem, a casa dos pombos verdadeira tem Nome. -/
+   theorem phpVerdadeira_tem_nome {p b : ℕ} (h : p ≤ b) : SAT (phpVerdadeira p b) := by
+-- a_diagonal_muda_o_sentido
+   | /-- ★ A diagonal muda o sentido: com `1 ≤ p ≤ b`, a casa dos pombos verdadeira tem Nome e a família `phpCNF` não tem. -/
+   theorem a_diagonal_muda_o_sentido {p b : ℕ} (hp : 1 ≤ p) (h : p ≤ b) :
+       decideSAT (phpVerdadeira p b) = true ∧ decideSAT (phpCNF p b) = false :=
+-- na_casa_dos_pombos_a_lagrangiana_nunca_zera
+   | /-- Na casa dos pombos verdadeira com `b < p`, a Lagrangiana nunca zera: `1 ≤ L` em todo `x`, `μ ≥ 0`. -/
+   theorem na_casa_dos_pombos_a_lagrangiana_nunca_zera {p b : ℕ} (h : b < p) (x : Fin (p * b) → Bool)
+       (μ : Fin (phpVerdadeira p b).length → ℝ) (hμ : ∀ j, 0 ≤ μ j) :
+       1 ≤ lagrangiana (phpVerdadeira p b) x μ := by

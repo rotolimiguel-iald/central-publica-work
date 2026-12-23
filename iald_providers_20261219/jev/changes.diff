@@ -1,0 +1,232 @@
+--- a/iald_jev_control.py
++++ b/iald_jev_control.py
+@@ -9,7 +9,24 @@
+ import re
+ 
+ SCHEMA = "iald.jev-control.v1"
+-MODEL = "jev-1.13.0"
++MODEL = "jev-1.16.0"
++
++
++def input_rate(instant):
++    """USD per million input tokens, frozen at request admission. Output is free."""
++    from datetime import datetime, timezone
++    if instant.utcoffset() is None:
++        raise ValueError("Missing routing timezone")
++    return 0.021 if instant < datetime(2027, 1, 1, tzinfo=timezone.utc) else 0.042
++
++
++def input_cost(tokens, rate):
++    if type(tokens) is not int or tokens < 0 or rate not in (0.021, 0.042):
++        raise ValueError("Invalid routing charge")
++    return (tokens * (21 if rate == 0.021 else 42)) / 1_000_000_000
++
++
++
+ MAX_CONTRACT_BYTES = 10000
+ MAX_STATE_BYTES = 30000
+ MAX_REQUEST_BYTES = 60000
+--- a/iald_auto_router.py
++++ b/iald_auto_router.py
+@@ -139,52 +139,43 @@
+     if row.get('status')!='failed_or_uncertain' or row.get('error_type')!='BudgetRefusal':return False
+     health=row.get('connection_health',{})
+     if (health.get('status')=='response_received' and health.get('http_status')==200
+-            and health.get('model')=='jev-1.13.0' and isinstance(health.get('response_sha256'),str)
++            and health.get('model')==jev_control.MODEL and isinstance(health.get('response_sha256'),str)
+             and len(health['response_sha256'])==64
+             and all(c in '0123456789abcdef' for c in health['response_sha256'])):return True
+-    # Legacy repair is additive evidence, never an edited route or fake success.
+-    evidence=json.loads((Path(ROOT)/'iald_jev_connection_evidence.json').read_bytes())
+-    raw=json.dumps(row,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()
+-    entry=evidence.get('verified_local_refusals',{}).get(hashlib.sha256(raw).hexdigest())
+-    if not isinstance(entry,dict) or entry.get('request_sha256')!=row.get('request_sha256'):return False
+-    digest=entry.get('response_artifact_sha256','')
+-    if len(digest)!=64 or any(c not in '0123456789abcdef' for c in digest):return False
+-    path=Path('C:/IALD/MEMORIA_IALD/state/activity_artifacts')/(digest+'.json')
+-    response_raw=path.read_bytes()
+-    if hashlib.sha256(response_raw).hexdigest()!=digest:return False
+-    artifact=json.loads(response_raw)
+-    if artifact.get('context_id')!=entry.get('context_id') or artifact.get('scope')!=entry.get('scope'):return False
+-    payload=artifact['payload']
+-    wire=payload['wire_utf8'].encode('utf-8')
+-    if hashlib.sha256(wire).hexdigest()!=payload['wire_sha256'] or len(wire)!=payload['wire_bytes']:return False
+-    data=json.loads(wire);answer=data['answers']['media_policy']
+-    result_digest=entry.get('result_artifact_sha256','')
+-    if len(result_digest)!=64 or any(c not in '0123456789abcdef' for c in result_digest):return False
+-    result_raw=(path.parent/(result_digest+'.json')).read_bytes()
+-    if hashlib.sha256(result_raw).hexdigest()!=result_digest:return False
+-    result_artifact=json.loads(result_raw)
+-    if result_artifact.get('context_id')!=artifact['context_id'] or result_artifact.get('scope')!=artifact['scope']:return False
+-    result=result_artifact['payload']['data']['result']
+-    if result.get('http_status')!=200 or result['response']['ref']['sha256']!=digest:return False
+-    return (entry.get('http_status')==200 and data.get('model')=='jev-1.13.0'
+-            and entry.get('reason')=='MEDIA_POLICY_CONFIDENCE_BELOW_REQUIRED_THRESHOLD'
+-            and type(answer.get('confidence')) in (int,float) and 0<=answer['confidence']<.7)
++    return False
++
++
++def _probe_time():
++    # Installed by the integrator after a real synthetic probe. No remote I/O.
++    raw=(Path(ROOT)/'iald_jev_probe_1_16_0.json').read_bytes()
++    if hashlib.sha256(raw).hexdigest()!='5d50f73eb883b0f5e764423b83d12539942dd0589419e8174ee9cf1d0c6da6f9':
++        raise ValueError('JEV probe hash mismatch')
++    probe=json.loads(raw)
++    digest=probe['response_sha256']
++    stamp=datetime.fromisoformat(probe['timestamp'])
++    if (probe['model']!=jev_control.MODEL or probe['status']!='ready'
++            or type(probe['http_status']) is not int or probe['http_status']!=200
++            or type(probe['input_tokens']) is not int or probe['input_tokens']<=0
++            or type(digest) is not str or len(digest)!=64
++            or any(c not in '0123456789abcdef' for c in digest)
++            or stamp.utcoffset()!=timezone.utc.utcoffset(None)
++            or stamp>datetime.now(timezone.utc)):
++        raise ValueError('Invalid JEV activation evidence')
++    return stamp
+ 
+ 
+ def _available(rows):
+     try:
+-        # Backend ready is the existing validated connection/activation receipt;
+-        # a route decision is not a connection probe or a successful execution.
+         if backend().availability().get('status')!='ready':return False
++        baseline=_probe_time()
+         for row in rows():
+-            status=row.get('status')
+-            if status=='started':continue
+-            # Only the dedicated local media-budget/policy exception is safe to
+-            # ignore here. Network/auth/protocol/unknown failures stay closed.
+-            # Never change the failed receipt, retry it, or promote it to selected.
++            # A newer verified probe supersedes older connectivity history.
++            if datetime.fromisoformat(row['utc']) < baseline:continue
++            if row.get('status')=='started':continue
++            if row.get('requested_model')!=jev_control.MODEL:return False
+             if _verified_local_routing_refusal(row):continue
+-            return status=='selected'
+-        return False  # No prior selected validation; never manufacture success.
++            return row.get('status')=='selected' and row.get('model')==jev_control.MODEL
++        return True
+     except Exception:return False
+ 
+ def available():
+@@ -221,7 +212,7 @@
+             'iald_kernel_search','iald_kernel_read','iald_kernel_verification','iald_public_search','iald_public_read'])
+ 
+ def parse_answer(data, candidates):
+-    if data.get('model') != 'jev-1.13.0':raise ValueError('unverified_router_model')
++    if data.get('model') != jev_control.MODEL:raise ValueError('unverified_router_model')
+     answer=data['answers']['executor'];probs=answer['probabilities'];conf=answer['confidence']
+     if set(probs)!=set(candidates) or answer['choice'] not in candidates:raise ValueError('candidate_mismatch')
+     vals=list(probs.values())+[conf]
+@@ -448,7 +439,7 @@
+         if common_memory is not None:
+             questions['memory_continuity']['instructions'] += '\n' + bootstrap_intent.instructions()
+     guide=execution_guide.routing_guide(task,candidates,worker=worker,operator_available=operator_context is not None)
+-    body={'model':'jev-1.13.0','state':{'request':prompt,'canonical_memory':memory,'source':source,
++    body={'model':jev_control.MODEL,'state':{'request':prompt,'canonical_memory':memory,'source':source,
+           'iald_control':control_state,'observed_usage':observations(candidates,root,{k:v for k,v in identities.items() if v is not None},task=task,modality_counts=media_counts),
+           'executor_capabilities':catalog,'execution_guide':guide,
+           'role':'implementation_worker' if worker else 'user_facing_manager',
+@@ -484,7 +475,11 @@
+     rid=uuid.uuid4().hex
+     folder=Path(root)/'.iald_runtime/app_routing';folder.mkdir(parents=True,exist_ok=True)
+     path=folder/(rid+'.json')
+-    record={'id':rid,'utc':datetime.now(timezone.utc).isoformat(),'status':'started',
++    admitted=datetime.now(timezone.utc)
++    rate=jev_control.input_rate(admitted)
++    cap=jev_control.input_cost(wire_size(body),rate)
++    record={'id':rid,'utc':admitted.isoformat(),'status':'started',
++            'requested_model':jev_control.MODEL,'input_usd_per_million':rate,'reservation_usd':cap,
+             'payload_sha256':hashlib.sha256(raw).hexdigest(),'request_sha256':hashlib.sha256(prompt.encode()).hexdigest(),
+             'memory':source,'control_binding':control_sha,'candidates':candidates,'executor_models':identities,
+             'capability_catalog_sha256':hashlib.sha256(encode(catalog)).hexdigest(),
+@@ -507,7 +502,7 @@
+         record['pilot_pins']=note
+         record['pilot_projection']={'mode':included,'jev':'full_note','executor_policy':'full_note','coverage':'typed_subset_of_pinned_catalog'}
+     save();start=time.monotonic()
+-    wallet_event=wallet_runtime.routing_begin(wire_size(body)*0.042/1000000)
++    wallet_event=wallet_runtime.routing_begin(cap)
+     billing_usage=None
+     try:
+         # The complete contract is frozen for this one request and checked again
+@@ -520,11 +515,11 @@
+                       json=body,timeout=(10,25),allow_redirects=False)
+         if response.status_code!=200:raise ValueError('Routing request rejected')
+         data=response.json()
+-        if isinstance(data,dict):billing_usage=data.get('usage')
++        if isinstance(data,dict) and data.get('model')==jev_control.MODEL:billing_usage=data.get('usage')
+         if type(data) is not dict or type(data.get('answers')) is not dict or set(data['answers'])!=set(questions):
+             raise ValueError('Invalid decision envelope')
+         if data['answers']['executor'].get('type')!='choice':raise ValueError('Invalid executor type')
+-        if data.get('model')=='jev-1.13.0':
++        if data.get('model')==jev_control.MODEL:
+             record['connection_health']=dict(status='response_received',http_status=200,model=data['model'],
+                 response_sha256=hashlib.sha256(encode(data)).hexdigest())
+         chosen,details=parse_answer(data,candidates)
+@@ -577,7 +572,7 @@
+             raise ValueError('Invalid routing usage')
+         record['regime']=jev_control.transition(record['regime'],'resolved')
+         record.update(status='selected',selected=chosen,model=data['model'],usage=usage,
+-                      estimated_cost_usd=usage['input_tokens']*0.042/1000000,
++                      estimated_cost_usd=jev_control.input_cost(usage['input_tokens'],rate),
+                       scientific_status='ENGINEERING_CONTROL_NOT_A_NEW_FORMAL_THEOREM',control=decision,
+                       delivery_plan=task_policy.delivery_steps(decision),collaboration=collaboration,**details)
+         record['memory_continuity']=continuity
+@@ -594,7 +589,15 @@
+         record['transitions'].append('FAILED_OR_UNCERTAIN_NO_RETRY')
+         raise
+     finally:
+-        wallet_runtime.routing_end(wallet_event,billing_usage)
++        count=billing_usage.get('input_tokens') if type(billing_usage) is dict else None
++        if type(count) is int and count>=0:
++            record['billed_input_tokens']=count
++            record['estimated_cost_usd']=jev_control.input_cost(count,rate)
++            record['cost_basis']='reported_input_tokens'
++        else:
++            record['estimated_cost_usd']=cap
++            record['cost_basis']='reserved_bound_unverified_usage'
++        wallet_runtime.routing_end(wallet_event,billing_usage,rate=rate)
+         record['elapsed_s']=round(time.monotonic()-start,4);save()
+ 
+ def _report_paths(root):
+--- a/iald_wallet_runtime.py
++++ b/iald_wallet_runtime.py
+@@ -11,6 +11,7 @@
+ import math
+ import threading
+ import uuid
++import iald_jev_control as jev_control
+ 
+ from iald_monthly_wallet import Wallet, TERMINAL_STATUSES
+ 
+@@ -245,16 +246,16 @@
+     if not enabled():
+         return None
+     event = uuid.uuid4().hex
+-    current().begin_call(event, cap, 'jev', 'jev-1.13.0')
++    current().begin_call(event, cap, 'jev', jev_control.MODEL)
+     return event
+ 
+ 
+-def routing_end(event, usage=None):
++def routing_end(event, usage=None, *, rate):
+     if not event:
+         return
+     count = usage.get('input_tokens') if isinstance(usage, dict) else None
+     if type(count) is int and count >= 0:
+-        current().settle(event, count * 0.042 / 1_000_000, 'measured')
++        current().settle(event, jev_control.input_cost(count, rate), 'measured')
+     else:
+         current().settle(event)  # Recorded upper bound, never silent zero.
+ 
+--- a/iald_web_server.py
++++ b/iald_web_server.py
+@@ -7903,7 +7903,7 @@
+                        consentimento=_consentimento_do_motor(registro, motor), consentimentos=_consentimentos_registrados(registro))
+     if motor == app_router.AUTO:
+         options = _opcoes_de_motor(registro, username, catalog=True)
+-        return jsonify(dict(motor=motor,motor_selecao=motor,modelo='jev-1.13.0',rotulo='IALD Automática',
++        return jsonify(dict(motor=motor,motor_selecao=motor,modelo=app_router.jev_control.MODEL,rotulo='IALD Automática',
+             provedor=app_router.PROVIDER,plano=plano,cota=None,
+             classe_usuario='operador' if operator_bench.is_operator(registro,username) else 'usuario',
+             provedores_automaticos=_provedores_automaticos(registro,username,options),

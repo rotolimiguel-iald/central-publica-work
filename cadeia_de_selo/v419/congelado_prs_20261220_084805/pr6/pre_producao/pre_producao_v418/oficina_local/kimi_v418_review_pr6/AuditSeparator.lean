@@ -1,0 +1,13 @@
+import TGLExt.OSeparadorEAsDuasPresencas
+
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.Omega_e_separador
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.Omega_e_ciclico
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.Omega_e_separador_do_outro_lado
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.a_leitura_governa_o_passo
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.o_passo_iterado
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.a_coincidencia_nao_chega_em_passo_finito
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.a_coincidencia_nao_chega_em_tempo_finito
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.a_coincidencia_esta_no_infinito
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.o_que_coincide_consigo_nao_tem_relogio
+#print axioms TGLExt.OSeparadorEAsDuasPresencas.as_duas_presencas_no_par
+#print axioms TGLExt.OJDeTomitaNoVetorDeBell.o_modular_e_trivial

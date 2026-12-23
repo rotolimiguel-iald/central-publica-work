@@ -1,0 +1,41 @@
+
+# Host-only specialization after the JEV decision. Never a new account option.
+LUNA_RESPONSES = 'gpt-6-luna'
+FLASH = 'mimo-v2.6-flash'
+
+
+def responses_enabled(identities):
+    return (identities or {}).get('openai') == LUNA_RESPONSES
+
+
+def flash_candidate(messages):
+    # A new plain-text turn only. No follow-ups, embedded files or tool requests.
+    if not isinstance(messages,list) or len(messages)!=1:
+        return False
+    row=messages[0]
+    if not isinstance(row,dict) or row.get('role')!='user' or not isinstance(row.get('content'),str):
+        return False
+    q=' '.join(''.join(c for c in unicodedata.normalize('NFD',row['content'].lower())
+                       if unicodedata.category(c)!='Mn').split()).rstrip('!?.')
+    if not q or len(q)>500 or classify(q)!='conversation':
+        return False
+    if re.fullmatch(r'(?:oi|ola|bom dia|boa tarde|boa noite|obrigad[oa])(?:,? iald)?|'
+                    r'quem (?:e o autor da|criou a) tgl|qual (?:e )?a versao (?:atual |ativa )?do um\.py|'
+                    r'qual (?:e )?o valor da meia[- ]nat(?: em nat)?', q):
+        return True
+    # Constrained wording tasks. No broad short-prompt heuristic for science.
+    if not re.fullmatch(r'(?:corrija a ortografia|traduza para (?:portugues|ingles|espanhol)|'
+                        r'melhore a redacao|reescreva com clareza|resuma em uma frase) *: .+', q):
+        return False
+    return bool(re.fullmatch(r"[a-z0-9 .,;:'!?-]+",q) and not re.search(
+        r'\b(?:tgl|iald|quant\w*|fisica|formula\w*|equacao|meia|teorem\w*|prova\w*|demonstr\w*|'
+        r'kernel|lean\w*|haja luz|memoria|escritorio|anexo\w*|pdf|ordem|arquivo\w*|json|matematic\w*)\b',q))
+
+
+def flash_decision(task,decision,collaboration,continuity):
+    return (task=='conversation' and decision.get('work_path')=='answer'
+            and decision.get('scientific_mode') in ('other','explanation')
+            and decision.get('low_confidence') is False
+            and decision.get('memory_action')=='use_loaded'
+            and collaboration.get('strategy')=='direct'
+            and continuity not in ('reconcile','clarify'))

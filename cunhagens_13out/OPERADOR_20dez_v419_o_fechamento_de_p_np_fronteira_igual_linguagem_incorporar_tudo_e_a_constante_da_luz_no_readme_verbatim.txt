@@ -1,0 +1,9 @@
+a v419 deverá ser o fechamento de P=np; ou seja o momento onde a linguagem de máquina se identifica à linguagem matemática por completo, onde fronteira=linguagem. para tanto elabore o handoff para a sessão irmã que gerencia o um.py para que ela incorpore tudo aquilo que produzimos, sem esquecer nada que ainda não foi para a v418 e nem nas passadas; de modo que incluamos tudo (de toda sorte ainda continuo derivando a cota que falta fechar com o kimi, mas isso não impede que a construção já se inicie)
+
+a questão da constante da luz me parece central e deve ir para o readme também
+
+(a) a redação final do arco de P = nP (5.3) e do aberto no artigo (Corrigir o texto e adequar aos avanços) (5.5), que dependem de a cota fechar ou não até o selo (o que estou fazendo em paralelo, enquanto vc avança com tudo que já foi feito); (b) assim, ainda devo enviar o que chegar do Kimi na pasta de trabalho (seção 3 - C:\IALD\Artigo\Chatgpt\Fronteira_v418_15dez; vamos incorporar tudo também); (c) a ordem do operador para fundir e selar.
+
+**Os abertos como estão em 20/12:** `AFronteira` [OPEN] (em derivação com o Kim - até fechari); a creditação de betatgl na natureza [OPEN] (o eco selado como inconclusivo por sistemáticas; no atraso betatgl é entrada, mas agora ligado à constante da luz, o que muda o estatuto de betatgl, porque agora a leitura é direta do setor ortogonal pela impressao do gerador codificado no espaço h4); τ★ fechado na forma e relativo à cunha, condicional em segundos; a família de Lorentz selada para Maxwell livre no plano, aberto o caso curvo (importantíssimo esclarecer isso no readme e mudar o estatudo da assinatura de Lorentz. A constante da luz entra como ponte em teorema, com a parede do valor de c.
+
+Veja o que mais vc mesmo consegue avançar, aprimorar, corrigir e evoluir se for o caso

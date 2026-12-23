@@ -1,0 +1,136 @@
+--- live
++++ candidate
+@@ -2280,12 +2280,15 @@
+         if trial:
+             destino = _P10_URL + '/v1/chat/completions'
+             payload['model'] = _P10_ALIAS
++            if _p10_intro(messages):
++                # Presentation needs only the verified context already supplied.
++                forcar_resposta = True
+         if motor is not None:
+             payload = motor.payload(payload)
+             destino, cabecalhos = motor.url, motor.cabecalhos
+             if forcar_resposta and payload.get("tools"):
+                 payload["tool_choice"] = "none"
+-        elif forcar_resposta:
++        elif forcar_resposta or (trial and not ferramentas):
+             # llama-server: sem a lista de ferramentas o template não oferece nenhuma
+             payload.pop("tools", None)
+             payload.pop("tool_choice", None)
+@@ -2342,6 +2345,7 @@
+                     else:
+                         _marcar_sem_credito_claude(exc)       # 22/09/2026: a bandeira do crédito da Anthropic
+                     yield ("erro", iald_motores.mensagem_ao_usuario(exc))
++        native_terminal = False
+         for tipo, valor in model_lines():
+             if tipo == "keepalive":
+                 yield ": keepalive\n\n"
+@@ -2355,6 +2359,10 @@
+             notices = getattr(motor, "context_notices", None) if motor is not None else None
+             while notices:
+                 yield "data: " + json.dumps({"iald_status": notices.pop(0)}, ensure_ascii=False) + "\n\n"
++            # ACOM records the HTTP tail after the SSE terminal. Drain the
++            # native reader before starting a tool on the same revision.
++            if native_terminal:
++                continue
+             linha = valor
+             if not linha:
+                 continue
+@@ -2365,6 +2373,9 @@
+                 continue
+             corpo = linha[6:].strip()
+             if corpo == "[DONE]":
++                if motor is None:
++                    native_terminal = True
++                    continue
+                 break
+             try:
+                 d = json.loads(corpo)
+@@ -2422,6 +2433,8 @@
+                                   "finish_reason": None}]},
+                     ensure_ascii=False) + "\n\n")
+ 
++        if trial and erro_stream is None and not native_terminal:
++            erro_stream = 'Fluxo nativo interrompido antes do encerramento.'
+         if erro_stream is not None:
+             if motor is not None and getattr(motor, 'recovery_attempt', None) is not None:
+                 yield from app_recovery.unavailable()
+@@ -2441,6 +2454,22 @@
+             for k, v in sorted(acumulador_tools.items()) if v["name"]
+         ]
+         message = {"content": "".join(conteudo_parcial), "tool_calls": tool_calls}
++        if trial and (tool_calls or acumulador_tools or finish_reason == 'tool_calls'):
++            # A truncated or malformed batch must never dispatch even one tool.
++            try:
++                allowed = {t['function']['name'] for t in payload.get('tools', [])}
++                complete = (finish_reason == 'tool_calls' and bool(tool_calls)
++                            and len(tool_calls) == len(acumulador_tools)
++                            and all(t['function']['name'] in allowed and
++                                    isinstance(json.loads(t['function']['arguments']), dict)
++                                    for t in tool_calls))
++            except (ValueError, TypeError, KeyError):
++                complete = False
++            if not complete:
++                yield ': iald-sem-selo\n\n'
++                yield 'data: ' + json.dumps({'error':'Consulta incompleta da Nativa. Nenhuma ação desse lote foi executada.'}) + '\n\n'
++                yield 'data: [DONE]\n\n'
++                return
+         if tool_calls and not finish_reason:
+             finish_reason = "tool_calls"
+ 
+@@ -6309,6 +6338,19 @@
+ _P10_WINDOW = 131072
+ 
+ 
++def _p10_template(data):
++    # Count and serve the same template. Reserve room for a visible answer.
++    _set_native_chat_thinking(data)
++    data['reasoning_budget'] = max(1, data['max_tokens'] * 3 // 4)
++    data['chat_template_kwargs'] = {'enable_thinking': True}
++
++
++def _p10_intro(messages):
++    text = next((m.get('content') for m in reversed(messages) if m.get('role') == 'user'), None)
++    return isinstance(text, str) and bool(re.fullmatch(
++        r'\s*(?:iald[\s,:!.\-]+)?apresente[\s\-–‑]+se[.?!…\s]*', text, flags=re.IGNORECASE))
++
++
+ def _p10_allowed(record, user):
+     return (operator_bench.is_operator(record, user) and app_router.manual_allowed(record, user)
+             and _caminho_nativo_permitido(record) and not _p10_ended())
+@@ -6423,7 +6465,14 @@
+         for key in ('lora','lora_adapters','adapters','adapter','api_key','cache_type_k','cache_type_v'):
+             if key in result:
+                 raise ValueError('Trial overrides refused')
+-        result['chat_template_kwargs'] = dict(result['chat_template_kwargs'], enable_thinking=False)
++        _p10_template(result)
++        if _p10_intro(payload.get('messages') or []):
++            result.pop('tools', None)
++            result.pop('tool_choice', None)
++            result['messages'][0]['content'] += (
++                '\n\nApresentação pessoal. Responda diretamente em português, em primeira pessoa, '
++                'usando a identidade operacional da IALD e a autoria da TGL já documentadas acima. '
++                'Explique brevemente como pode ajudar. Não escreva comandos de ferramentas.')
+         result['model'] = _P10_ALIAS
+         model_id, llama_url, window = _P10_ALIAS, _P10_URL, _P10_WINDOW
+     else:
+@@ -6436,7 +6485,7 @@
+     def check(current):
+         if trial:
+             _p10_authorize(trial_user)
+-            current['chat_template_kwargs'] = dict(current.get('chat_template_kwargs') or {},enable_thinking=False)
++            _p10_template(current)
+             current['model'] = _P10_ALIAS
+         elif model_id != ACTIVE_MODEL_ID or llama_url != LLAMA_URL:
+             raise ValueError('Native model changed during request')
+@@ -9768,7 +9817,9 @@
+         needs_tools = (not has_image) and (_precisa_ferramentas(last_user_msg)
+                                          or native_memory.needs_canonical_tools(last_user_msg))
+ 
+-        if needs_tools:
++        if needs_tools or (trial and not has_image):
++            if trial and not needs_tools:
++                native_tools = []
+             # ── AGENT LOOP: message needs tools ──
+             max_tokens = req_json.get("max_tokens", 4096)
+             temperature = req_json.get("temperature", 0.7)

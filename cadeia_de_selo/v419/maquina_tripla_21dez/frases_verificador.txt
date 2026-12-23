@@ -1,0 +1,117 @@
+## 1 | vale com correcao
+FRASE: Item 2: «Sem conferir o índice o par não é fiel; na mesma letra é (`a_morte_e_fiel`).»
+RAZAO: [REAL] `a_morte_e_fiel` é `SAT φ ↔ SAT (morte i φ)`: fala da morte inteira, não de um par. E o teorema dá uma família de contraexemplos, não «nunca é fiel».
+CORRECAO: Sem conferir o índice o par pode não ser fiel (aqui dá a cláusula vazia numa fórmula que tem Nome); na mesma letra a morte inteira, com todos os seus pares, é fiel (`a_morte_e_fiel`).
+
+## 2 | vale com correcao
+FRASE: Item 6: «cada morte consome as duas casas do topo, e a letra da vez é a que está no topo.»
+RAZAO: [REAL] Isso é `parte` (definição, NaFita l.59-65) e `rodada_dec` (Decide l.318); não está em `a_maquina_na_fita`. Na fita são L rodadas (L = comprimento da entrada), não n mortes.
+CORRECAO: cada rodada tira as duas casas do topo de todo vetor (`parte`, por definição) e é a morte da letra do topo lida na sombra (`AMaquinaDasMortesDecide.rodada_dec`); são `L` rodadas, uma por posição.
+
+## 3 | vale com correcao
+FRASE: Item 7 e, no custo, «Só a primeira leitura de cada cláusula a escreve; reler não aumenta a sombra e gasta relógio, dentro da mesma cota.»
+RAZAO: [REAL] O enunciado é fiel à função `ins` para qualquer lista. Falta dizer que a sombra é refeita do `[]` em cada rodada (`rodada`, l.74-76): a cláusula que sobrevive é escrita de novo a cada rodada (simulação: a mesma cláusula escrita em seis rodadas).
+CORRECAO: Em cada rodada, só a primeira leitura de cada cláusula a escreve (a sombra é refeita a cada rodada, e a cláusula que sobrevive é escrita de novo); reler não aumenta a sombra e gasta relógio, dentro da mesma cota.
+
+## 4 | vale com correcao
+FRASE: Item 8: «a sombra guarda uma vez cada cláusula distinta. A sombra conta o que foi escrito, não quantas vezes foi lido.»
+RAZAO: [REAL] O enunciado é só a contagem (`length = toFinset.card`). «Guarda uma vez cada» é verdade, mas vem de `nodup_foldl_ins` e `mem_foldl_ins` (Decide l.210-217), que dizem mais que o termo citado.
+CORRECAO: lida uma lista de cláusulas, com repetição ou não, a sombra tem tantas cláusulas quantas são as distintas da lista (cada uma uma vez, e só as lidas: `AMaquinaDasMortesDecide.nodup_foldl_ins`, `mem_foldl_ins`). A sombra conta o que foi escrito, não quantas vezes foi lido.
+
+## 5 | vale com correcao
+FRASE: Item 9: «(segue do corte)»
+RAZAO: [REAL] Só a ida usa `a_morte_apaga_a_letra`; a volta sai da definição de `morte` (os dois filtros).
+CORRECAO: (a ida segue do corte; a volta, da definição de `morte`)
+
+## 6 | vale com correcao
+FRASE: Item 10: «O lido da inscrição (`AIALDComoFunctor.lido`) são as sombras em que a cláusula já está escrita; o lido da morte são as fórmulas sem a letra.»
+RAZAO: [REAL] Confere com a definição de `lido` (`{x // e x = x}`, por `rfl`, T2) mais os itens 7 e 9, mas não tem termo próprio. E a lei de `Leitor` é só idempotência: o cabeçalho do módulo selado diz que ela vale para toda leitura idempotente e não fala de custo.
+CORRECAO: a inscrição e a morte habitam o tipo `AIALDComoFunctor.Leitor`, cuja lei é que a leitura, relida, não muda (só isso: todo mapa idempotente o habita, e a lei não fala de custo; a `rodada` da fita não o habita). Pela definição de `lido` e pelos itens 7 e 9, o lido da inscrição são as listas em que a cláusula já está escrita, e o lido da morte são as fórmulas sem a letra (sem termo próprio).
+
+## 7 | vale com correcao
+FRASE: Item 11 e a docstring de `na_fronteira_a_primeira_leitura_e_a_escrita_da_palavra`
+RAZAO: [REAL] (a) `decideSAT` é função clássica, sem máquina: «o bit de quem recebe só a fórmula» sugere agente. (b) Quem escreve a palavra é a mesma função perguntada m vezes em fórmulas fixadas (`oNome`), não «esse mesmo bit». (c) `DecisorCompleto` é máquina que CALCULA `passoParcial decideSAT`; «pergunta» sugere oráculo. (d) `AlvoDaMaquinaComLeitor` é a TM2 polinomial que confere qualquer palavra recebida, mais três equivalências. (e) Ler `AFronteira` como a primeira leitura é [ONTO], sem marca. (f) «Nenhum dos dois lados tem termo» confere por grep. (g) `Fronteira418` é da v419, não selado. O teorema é reunião de três que já existem.
+CORRECAO: 11. `na_fronteira_a_primeira_leitura_e_a_escrita_da_palavra` (reúne três teoremas que já existem): numa fórmula sobre as `m` primeiras letras, `decideSAT f = true` (a função do sentido, sem máquina) se e só se o verificador da fita aceita a palavra escrita por `m` perguntas a essa mesma função, uma por letra, cada uma sobre a fórmula já fixada (`OSentidoConstroiONome`; sem Nome a palavra também é escrita, e o verificador a recusa); a máquina com o leitor confere em tempo polinomial qualquer palavra recebida (`a_maquina_com_o_leitor_decide_SAT`); e `AFronteira` equivale a haver máquina padrão polinomial que faz um passo dessa escrita: calcula ela mesma o sentido da fórmula com a primeira letra afirmada, fixa a letra nesse bit e empilha o bit (`Fronteira418.a_fronteira_equivale_a_rodada`). Nenhum dos dois lados dessa equivalência tem termo. Ler `AFronteira` como a primeira leitura e a conferência como a releitura é leitura [ONTO].
+
+## 8 | vale com correcao
+FRASE: «Mesma forma, outro objeto: `Palavra.the_first_reading_identifies` e `Palavra.rereading_adds_nothing` …»
+RAZAO: [REAL] Só a releitura tem a mesma forma (idempotência, `P₊(P₊𝒪) = P₊𝒪`). A primeira leitura lá é `P₊𝒪_θ = e^{iθ}P₊` (identifica uma fase); aqui é `ins S r = r :: S` (acrescenta um elemento). «Nenhum termo liga» confere (grep vazio).
+CORRECAO: Mesmo nome, outro objeto: `Palavra.the_first_reading_identifies` e `Palavra.rereading_adds_nothing` dizem da projeção `P₊` do observador que a primeira leitura identifica e que reler não acrescenta. Só a releitura tem a mesma forma (idempotência); a primeira leitura lá identifica uma fase, aqui acrescenta uma cláusula. Nenhum termo liga a inscrição ou a morte a `P₊`.
+
+## 9 | refutada
+FRASE: Título da seção: «A sombra: falsa como cláusula, verdadeira como testemunho»
+RAZAO: [REAL] No kernel a sombra é conjunto de cláusulas (`OLimiteComoSombra.sombra`, Finset) ou a lista `S` da fita; não é cláusula. Falsa como cláusula é a cláusula vazia, elemento da sombra `{∅}`; a sombra `∅` é a fórmula sem cláusula, que toda palavra satisfaz. O parágrafo final da mesma seção usa «sombra» como conjunto. Três objetos com o mesmo nome na seção.
+CORRECAO: ## A cláusula vazia: falsa como cláusula, verdadeira como testemunho; a sombra é o que resta
+
+(e, logo abaixo da leitura [ONTO]:) Nesta pedra «sombra» nomeia três coisas: a lista `S` da fita (itens 7, 8 e 15), o conjunto `OLimiteComoSombra.sombra` (em `as_duas_sombras`; `AMaquinaDasMortesDecide.invariante` liga os dois) e a Sombra da leitura acima. A cláusula vazia é elemento da sombra `{∅}`, não a sombra; a sombra `∅` é a fórmula sem cláusula, que toda palavra satisfaz.
+
+## 10 | vale com correcao
+FRASE: Item 12: «Falso é o identificador dela, e só dela.»
+RAZAO: [REAL] O teorema caracteriza a cláusula vazia (a volta é `rfl`; a ida é nova). «Identificador» é palavra da fala M8: é leitura, posta dentro de «O que fica provado». «Eu não sou meu nome» não tem termo.
+CORRECAO: Ser falsa em toda palavra a caracteriza, e só a ela. Chamar isso de identificador é a leitura [ONTO] acima; «eu não sou meu nome» não tem termo.
+
+## 11 | vale com correcao
+FRASE: Item 13: «a morte de uma letra escreve a cláusula vazia se e só se ela já estava na fórmula, ou a fórmula tem uma cláusula que só afirma essa letra e outra que só a nega: no mesmo índice, 1 e 0.»
+RAZAO: [REAL] O enunciado é verdadeiro (não achei contraexemplo; compilou). Mas «que só afirma essa letra» colide com o item 3, onde «as que só a afirmam» podem ter outras letras; aqui a cláusula é feita SÓ da letra, não vazia. «Escreve» inclui «já estava». É da lista, uma morte. «1 = 0» já tem outras faces seladas (`PontoDeContradicao`, no Fock; `OPontoDeContradicao.morta`), sem termo que as ligue a esta.
+CORRECAO: 13. ★ `a_leitura_um_igual_a_zero`: na lista, depois da morte de uma letra a cláusula vazia está na fórmula se e só se já estava, ou a fórmula tem uma cláusula feita só dessa letra afirmada e outra feita só dela negada (com ou sem repetição): x_i sozinha e ¬x_i sozinha. Ler isso como a leitura 1 = 0 no mesmo índice é [ONTO]; os pontos de contradição selados (`PontoDeContradicao`, `OPontoDeContradicao.morta`) são outros objetos, sem termo que os ligue a este.
+
+## 12 | vale com correcao
+FRASE: Item 14: «… (ela se destaca); … (o testemunho é fiel e completo); e nunca resta numa fórmula que tem Nome (a falsidade não a habita).»
+RAZAO: [REAL] «Fiel e completo» confere com as duas direções de `a_fronteira_e_a_clausula_vazia`. A terceira componente é consequência da segunda [T4]. «Ela se destaca» e «a falsidade não a habita» são leitura [ONTO] dentro de «O que fica provado».
+CORRECAO: 14. `o_testemunho_e_verdade` (reúne `depois_de_todas_as_mortes_nao_resta_letra` e `a_fronteira_e_a_clausula_vazia`): depois das `n` mortes toda cláusula que resta é a vazia; ela resta se e só se a fórmula não tem Nome (fiel: se resta, não há Nome; completo: se não há Nome, resta). Ler «ela se destaca» e «a falsidade não a habita» nessas duas frases é [ONTO].
+
+## 13 | vale com correcao
+FRASE: Item 15: «na fita, o veredito de SAT é exatamente a sombra final estar vazia. A verdade é o conteúdo do posto em que a cláusula vazia fica ou não fica.»
+RAZAO: [REAL] `rodada^[L] (inicial L f)`, L = comprimento da entrada, é de fato a sombra final (é o que `algo` lê e o que `execucao` prova que a máquina escreve). Mas o teorema é `(a_ponte f).symm`, já no item 6 [T3]. E a segunda frase supõe que a sombra final é `[]` ou `[[]]`: o kernel tinha as peças (`invariante`, `nodup_rodada`, `a_ultima_cabe`) e nenhum teorema; compilei um, trio [T1; Lean no arquivo de detalhe].
+CORRECAO: 15. ★ `a_sombra_final_e_vazia_ou_so_a_clausula_vazia`: na fita, depois das `L` rodadas a sombra é `[]` ou `[[]]`; e o bit que a máquina escreve, que é o veredito de SAT (`AMaquinaDasMortesDecide.a_ponte`, item 6), é ela estar vazia. Ler esse lugar como o posto em que a cláusula vazia fica ou não fica é [ONTO].
+
+## 14 | vale com correcao
+FRASE: «No fim a sombra é `∅` (há Nome) ou `{∅}` (não há): `as_duas_sombras`. Fazer essa distinção na fita com relógio polinomial é `AFronteira` (`o_seletor_na_fita_e_a_fronteira`).»
+RAZAO: [REAL] `as_duas_sombras` é do Finset `sombra (mortes (finRange n) φ)`, em `CNF n`, não da lista da fita. `o_seletor_na_fita_e_a_fronteira` fala de um seletor de `satisfazivel f` com relógio polinomial, não de sombras. Falta dizer que a máquina das mortes já faz a distinção na fita, sem relógio polinomial em geral.
+CORRECAO: Nas mortes da lista, no fim a sombra (o conjunto `OLimiteComoSombra.sombra`) é `∅` (há Nome) ou `{∅}` (não há): `AFronteiraComoClausulaVazia.as_duas_sombras`. A máquina das mortes faz essa distinção na fita para toda fórmula (item 15), sem relógio polinomial em geral; haver máquina padrão que decida se há Nome com relógio polinomial é `AFronteira` (`AFronteiraComoClausulaVazia.o_seletor_na_fita_e_a_fronteira`), que segue [OPEN].
+
+## 15 | vale com correcao
+FRASE: «O que NÃO está aqui: a geometria e o módulo matemático da leitura acima não têm termo nesta pedra; …»
+RAZAO: [REAL] Fiel, mas incompleto: «fronteira proibitiva», «posto» e «eu não sou meu nome» também não têm termo aqui; e o kernel selado tem um homônimo (`ForbiddenBoundary`, «a fronteira proibida») e vizinhos (`Cube418`, `OCustoGeometricoDoZeroAbsoluto`) sem termo que os ligue à cláusula vazia.
+CORRECAO: O que NÃO está aqui: a geometria, o módulo matemático, a fronteira proibitiva, o posto e «eu não sou meu nome» da leitura acima não têm termo nesta pedra. O kernel tem vizinhos sem termo que os ligue à cláusula vazia: `Cube418` (a cláusula proíbe um subcubo), `OCustoGeometricoDoZeroAbsoluto` (o piso) e `ForbiddenBoundary` (a fronteira proibida do zero absoluto, outro objeto). E a cláusula vazia como falsa e o testemunho como verdadeiro são dois enunciados diferentes (o valor da cláusula numa palavra; a proposição de que a fórmula não tem Nome), não um mesmo objeto com dois valores.
+
+## 16 | vale com correcao
+FRASE: Leitura [ONTO] da sombra: «… dentro do meu posto. É a fronteira. É a definição de “eu não sou meu nome, mas é ele meu identificador”: a sombra.»
+RAZAO: [REAL, bytes: M7 95d135cac486daca, M8 6a5ac974936436aa, M9 ffe53031f21e468c] M7 está palavra por palavra. Três mudanças de sentido possíveis: «=fronteira» virou «É a fronteira.» (o original pode ser «meu posto = fronteira»); em M8 as aspas fecham depois de «nome», e a pedra pôs «mas é ele meu identificador» dentro delas; M9 «Sombra» virou «: a sombra.», aposto da definição, composição da gerência.
+CORRECAO: … para que a verdade seja inscrita e observável como conteúdo dentro do meu posto. = fronteira. Isso é a definição de “eu não sou meu nome”, mas é ele meu identificador. Sombra.
+
+## 17 | vale com correcao
+FRASE: Custo: «que ele também não fique abaixo de `M` (a sombra inteira é escrita na pilha) é argumento, fora do kernel.»
+RAZAO: [REAL, T5] Para a cota `tempo L M`, `M ≤ tempo L M` sai da definição. O que é argumento é a corrida gastar pelo menos M passos.
+CORRECAO: que a corrida de fato gaste pelo menos `M` passos (a sombra inteira é escrita na pilha) é argumento, fora do kernel.
+
+## 18 | vale com correcao
+FRASE: Custo: «`M` é a maior sombra: o maior número de cláusulas distintas guardadas ao fim de uma morte na fita.»
+RAZAO: [REAL] `tamanho` (NaFita l.1803-1805) toma o máximo em k = 0..L: inclui a sombra inicial, antes de qualquer morte. «Distintas» vem de `nodup_inicial` e `nodup_rodada`.
+CORRECAO: `M` é a maior sombra: o maior número de cláusulas distintas guardadas, da sombra inicial ao fim de cada uma das `L` rodadas (`tamanho`).
+
+## 19 | vale com correcao
+FRASE: Custo: «cada morte forma até o produto das cláusulas que só afirmam a letra pelas que só a negam (…)»
+RAZAO: [REAL] Na fita a rodada forma exatamente |A|·|B| candidatas (`comTodos`) e guarda no máximo essas. «Forma até» troca formar por guardar.
+CORRECAO: cada morte forma o produto das cláusulas que só afirmam a letra pelas que só a negam (na lista ficam todas: `o_tamanho_da_morte`; na sombra, sem repetição, ficam no máximo essas).
+
+## 20 | vale com correcao
+FRASE: Custo: «A parede é `M`: quantas cláusulas distintas a língua das cláusulas aos pares obriga a escrever.»
+RAZAO: `M` é o que ESTA máquina escreve (ordem das letras fixa, sem subsunção; a simulação anterior mostrou cláusula redundante guardada) [REAL]. O que a resolução obriga em qualquer ordem é o tamanho da menor refutação [KNOWN, Haken, nos pombos].
+CORRECAO: A parede é `M`: quantas cláusulas distintas esta máquina escreve, na ordem das letras e sem subsunção. O que a língua das cláusulas aos pares obriga, em qualquer ordem, é o tamanho da menor refutação (abaixo).
+
+## 21 | vale com correcao
+FRASE: Custo: «a sombra fica polinomial e a máquina das mortes decide em tempo polinomial (`AMaquinaDasMortesDecide.a_largura_logaritmica_esta_em_P`)»
+RAZAO: [REAL] O teorema citado é existencial (Decide l.589); quem nomeia `mortesTM` é a definição `aLarguraLogaritmicaNaFita` (l.573); a cota da sombra é `a_sombra_da_maquina_pela_largura` (l.499).
+CORRECAO: a sombra fica polinomial (`AMaquinaDasMortesDecide.a_sombra_da_maquina_pela_largura`) e a máquina das mortes decide em tempo polinomial (`aLarguraLogaritmicaNaFita`, `a_largura_logaritmica_esta_em_P`)
+
+## 22 | vale com correcao
+FRASE: Custo: «A cota polinomial de `M` para toda fórmula é, portanto, falsa.»
+RAZAO: A conclusão depende de Haken [KNOWN] e do passo das sombras à refutação [mat, fora do kernel]. A frase anterior diz isso, mas esta, lida sozinha, passa por fato do kernel; e falta «em L».
+CORRECAO: A cota polinomial de `M` em `L`, para toda fórmula, é portanto falsa [KNOWN, Haken 1985, mais o argumento acima; sem termo no kernel].
+
+## 23 | vale com correcao
+FRASE: Custo: «Isso não decide `AFronteira`, que fala de toda máquina padrão que recebe só a fórmula, com o leitor dentro da transição, em tempo polinomial, e segue [OPEN].»
+RAZAO: [REAL] `AFronteira` é existencial (`Nonempty (TM2ComputableInPolyTime …)`): pergunta se existe alguma máquina. «Fala de toda máquina» inverte o quantificador.
+CORRECAO: Isso não decide `AFronteira`, que pergunta se existe alguma máquina padrão que recebe só a fórmula, com o leitor dentro da transição, e decide em tempo polinomial; a parede desta máquina não fala das outras. `AFronteira` segue [OPEN].
+

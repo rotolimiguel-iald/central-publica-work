@@ -1,0 +1,111 @@
+--- live
++++ candidate
+@@ -2237,6 +2237,7 @@
+     busca_falhou = False       # 15/09/2026: search_web devolveu MSG_BUSCA_INDISPONIVEL neste pedido
+ 
+     final_render = False
++    reference_misses = 0
+     while loop_count < max_voltas:
+         # Preserve one input snapshot across a signed tool exchange. The ledger
+         # still receives every result; each result follows its own call in full.
+@@ -2281,6 +2282,8 @@
+         if trial:
+             destino = _P10_URL + '/v1/chat/completions'
+             payload['model'] = _P10_ALIAS
++            if reference_misses and loop_count == max_voltas:
++                final_render = True
+             if getattr(verificar_payload, 'p10_intro', False) or final_render:
+                 # Presentation needs only the verified context already supplied.
+                 forcar_resposta = True
+@@ -2637,15 +2640,24 @@
+                         **({'task_control':task_control} if task_control is not None else {})
+                     )
+                 app_memory.tool_result(tool_name, tool_args, result)
++                rejected_reference = (trial and tool_name in ('search_tgl', 'fetch_tgl')
++                                      and json.loads(result).get('status') == 'REFERENCE_REJECTED')
++                if rejected_reference:
++                    reference_misses += 1
++                    # Permit one correction. Every call in this complete batch
++                    # still gets its own result. Never replay a failed turn.
++                    if reference_misses >= 2:
++                        final_render = True
+                 if task_control is not None: task_control.check()
+                 if tool_name == "search_web" and str(result or "").startswith(BUSCA_INDISPONIVEL_PREFIXO):
+                     busca_falhou = True
+ 
+                 yield ("data: " + json.dumps({
+                     "iald_status": {
+-                        "fase": "ferramenta_ok",
++                        "fase": "pensando" if rejected_reference else "ferramenta_ok",
+                         "tool": tool_name,
+-                        "rotulo": _ROTULO_FERRAMENTA.get(tool_name, tool_name),
++                        "rotulo": ("conferindo referências" if rejected_reference
++                                   else _ROTULO_FERRAMENTA.get(tool_name, tool_name)),
+                         "chars": len(result or ""),
+                     }
+                 }, ensure_ascii=False) + "\n\n")
+@@ -5843,7 +5855,40 @@
+             app.logger.warning('Pilot research verification unavailable')
+     return value
+ 
+-def _science_tool(snapshot, fallback, name, args, **kwargs):
++def _p10_reference(snapshot, name, args):
++    """Represent a bad catalog lookup as a tool result, not as a lost SSE stream."""
++    identity = snapshot.check()  # integrity failures must remain fatal
++    key, numbers = (('id', ('offset', 'max_chars')) if name == 'fetch_tgl'
++                    else ('query', ('limit',)))
++    reason = 'INVALID_ARGUMENTS'
++    if (isinstance(args, dict) and not set(args).difference((key, *numbers))
++            and isinstance(args.get(key), str) and args[key].strip()
++            and len(args[key]) <= 10000 and all(
++                type(args[k]) is int or (isinstance(args[k], str)
++                    and re.fullmatch(r'-?[0-9]{1,12}', args[k]))
++                for k in numbers if k in args)):
++        try:
++            return snapshot.execute_tool(name, args)
++        except ValueError as exc:
++            reason = {
++                'Unknown source or unit; search first': 'UNKNOWN_REFERENCE',
++                'Invalid source page': 'INVALID_PAGE',
++                'Invalid science query': 'INVALID_QUERY',
++            }.get(str(exc))
++            if reason is None:
++                raise
++    return {'status': 'REFERENCE_REJECTED', 'reason': reason, 'identity': identity,
++            'source_read': False, 'zero_matches_proves_absence': False,
++            'notice': 'Este pedido não leu uma fonte. Não cite essa referência. '
++                      'Se precisar, use search_tgl com query e copie exatamente um fetch_id '
++                      'retornado para fetch_tgl, com offset 0 e max_chars de 1 a 50000. '
++                      'Não use nomes de arquivo, caminhos ou IDs de consultar_acervo. '
++                      'Responda com base no contexto e nas leituras válidas, indicando lacunas.'}
++
++
++def _science_tool(snapshot, fallback, name, args, *, recover_reference=False, **kwargs):
++    if recover_reference and name in ('search_tgl', 'fetch_tgl'):
++        return json.dumps(_p10_reference(snapshot, name, args), ensure_ascii=False)
+     snapshot.check()
+     if name.startswith('iald_atlas_') or name in ('iald_public_read','iald_public_search'):
+         return json.dumps({'status':'UNAVAILABLE_USE_VERSIONED_SEARCH_TGL', 'identity':dict(snapshot.identity), 'notice':'Use search_tgl/fetch_tgl para fontes públicas da versão fixada.'}, ensure_ascii=False)
+@@ -6645,6 +6690,13 @@
+             if key in result:
+                 raise ValueError('Trial overrides refused')
+         intro = _p10_intro(payload.get('messages') or []) if trial_intro is None else trial_intro
++        if not intro:
++            result['messages'][0]['content'] += (
++                '\n\nResponda à última pergunta em continuidade com o diálogo. '
++                'Use o contexto verificado já disponível. Quando uma fonte adicional for necessária, '
++                'localize-a com search_tgl antes de fetch_tgl. Use somente o fetch_id exato retornado. '
++                'Trechos de consultar_acervo não fornecem esse identificador. '
++                'Uma consulta recusada não comprova nada. Nunca a apresente como leitura.')
+         _p10_template(result, intro)
+         if intro:
+             result.pop('tools', None)
+@@ -10021,7 +10073,7 @@
+                                       ferramentas=native_tools,
+                                       operator_authorized=operator_authorized,
+                                       verificar_payload=native_check,
+-                                      executar=lambda name,args,**kwargs: _science_tool(native_check.science_snapshot,execute_public_tool,name,args,**kwargs))
++                                      executar=lambda name,args,**kwargs: _science_tool(native_check.science_snapshot,execute_public_tool,name,args,recover_reference=trial,**kwargs))
+             return _identificar_resposta(Response(
+                 _medir_saida_sse(generate(), user, "agente"),
+                 status=200,

@@ -1,0 +1,231 @@
+--- iald_jev_office_gateway.py
++++ stage6/iald_jev_office_gateway.py
+@@ -4,7 +4,7 @@
+ from iald_owner_apple_auth import AuthDenied, fingerprint
+ from iald_owner_binding_store import BindingStore
+ ID=re.compile(r'[A-Za-z0-9_-]{1,128}\Z')
+-VERSION='jev-office-gateway/2.1'
++VERSION='jev-office-gateway/2.2'
+ class PrivateCapacity(ValueError):pass
+ 
+ 
+@@ -19,6 +19,78 @@
+ WORD = re.compile(r'(?<!\w)escritorio(?!\w)')
+ SENSITIVE = re.compile(r'\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}|\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}')
+ SOURCE_PRIVATE = re.compile(r'\b(?:meus?|minhas?|nossos?|nossas?) (?:processos?|casos?|clientes?|peticoes?)\b')
++
++
++
++# Local privacy boundary, before ACOM, public routing or any model. The trigger
++# changes the domain only. It never authenticates a user or executes an order.
++_CASE_NUMBER = re.compile(r'(?<!\d)\d{7}[-. ]?\d{2}[. ]?\d{4}[. ]?\d[. ]?\d{2}[. ]?\d{4}(?!\d)')
++_STATUS = re.compile(r'\b(?:situacao|status|andamento|movimentacoes|movimentacao|tramite|tramitacao|'
++                     r'como (?:esta|anda|ficou|vai)|em que (?:pe|fase)|prazo|atualizacao|ultim[oa]s? atos?)\b')
++_FILE = re.compile(r'\b(?:processos?|autos|casos?|acoes judiciais|acao judicial|execucao judicial|inventario|cumprimento de sentenca)\b')
++_LEGAL = re.compile(r'\b(?:execucao|ajuizad[oa]|ajuizei|autos|judicial|judiciais|tribunal|'
++                    r'comarca|vara|reu|embargos|inventariante|sentenca|condominio|peticao|intimacao|exequente|'
++                    r'processual|movimentacao processual|clientes?|peticoes|intimacoes|despacho|sentencas|cumprimento de sentenca|penhora|liminar|honorarios)\b')
++_FILE_LOOKUP = re.compile(r'\b(?:consult(?:ar|[ae])|conf(?:ira|erir)|bus(?:que|ca|car)|pesquis(?:ar|[ae])|'
++                          r'localiz(?:ar|[ae])|acess(?:ar|[ae])|procur(?:ar|[ae])|verifi(?:que|car)|veja|ver|'
++                          r'leia|ler|trag[ae]|trazer|mostr(?:ar|[ae])|recuper(?:ar|[ae])|inform(?:ar|[ae]))\b')
++_LEGAL_RECORD = re.compile(r'\b(?:autos|peticao|peticoes|intimac(?:ao|oes)|sentencas?|embargos|processual|'
++                           r'judicia(?:l|is)|exequentes?|inventariantes?|penhoras?|comarcas?|tribuna(?:l|is)|'
++                           r'honorarios?|liminar(?:es)?|exequend[oa]s?|ajuizad[oa]s?|ajuizei|condominio|varas?|reu|advogad[oa]s?|audiencias?|despachos?|mandados?|juridic[oa]s?)\b')
++_SOFTWARE_CLIENT = re.compile(
++    r'\b(?:clientes? (?:de |do |da |para )?(?:vpn|e-?mail|correio eletronico|ssh|ftp|sftp|http[s]?|'
++    r'sql|postgres(?:ql)?|mysql|tcp|udp|mqtt|api|git|redis|socket|rede|banco de dados|desktop|'
++    r'windows|linux|software|navegador|outlook|imap|smtp|web|python|sincronizacao|remoto)|'
++    r'cliente[- /]servidor|software cliente|aplicativo cliente)\b')
++_TECHNICAL = re.compile(r'\b(?:cpu|gpu|cuda|pid|thread|kernel|linux|windows|computador|python|script|instalacao|configuracao|calculo|erro|aplicativo|app|algoritmo|arquivos? de sistema|'
++                        r'programa|servidor|software|treinamento|um\.py|lean4?|tgl|bancada|compilacao)\b')
++
++
++def owner_case_intent(text):
++    """High-specificity local hints from a canonical owner's human text."""
++    q = ' '.join(text.split())
++    if _CASE_NUMBER.search(q) or re.match(r'^(?:queue\s*[:>-]?\s*)?ordem do operador\b', q):
++        return True
++    if re.search(r'\b(?:processos?|autos|casos?) (?:n[ºo°.]? *|numero *)?\d{5,}\b', q):
++        return True
++    lookup = _FILE_LOOKUP.search(q) or _STATUS.search(q)
++    archive = re.search(r'\b(?:acervo|pasta|pastas|arquivo|arquivos|base de dados)\b', q)
++    legal = _LEGAL.search(q)
++    # Identify a legal record by the kind of source and object, irrespective
++    # of verb morphology. Generic "file + process" is not enough on its own.
++    strong = _LEGAL_RECORD.search(q)
++    client = re.search(r'\bclientes?\b', q)
++    # Strong legal evidence takes precedence even in a technical setting.
++    if strong and (archive or client):
++        return True
++    if re.search(r'\bacervo (?:juridico|de processos)\b', q):
++        return True
++    if _SOFTWARE_CLIENT.search(q) and not strong:
++        return False
++    if client and (archive or _FILE.search(q)):
++        return True
++    if re.search(r'\bacervo\b', q) and legal and not _TECHNICAL.search(q):
++        return True
++    if re.match(r'^(?:em tese|em geral)\b', q) and not re.search(r'\b(?:cliente|autos|nosso|meu)\b', q):
++        return False
++    if re.search(r'\b(?:em tese|em geral|hipotetic[oa]|fictici[oa]|como funciona|o que e) (?:um |uma |o |a )?(?:processo|execucao|inventario|caso)\b'
++                 r'|\b(?:caso|processo|execucao|inventario) (?:hipotetic[oa]|fictici[oa])\b', q):
++        return False
++    if _TECHNICAL.search(q) and not (strong or re.search(r'\b(?:vara|condominio)\b', q)):
++        return False
++    if archive and (client or (re.search(r'\bacervo\b', q) and (legal or _FILE.search(q)))):
++        return True
++    if SOURCE_PRIVATE.search(q):
++        return True
++    if not lookup:
++        return False
++    if strong and (client or _FILE.search(q) or re.search(r'\b(?:do|da|dos|das|meu|minha|ultimo|ultima)\b', q)):
++        return True
++    concrete = re.search(r'\b(?:processos?|casos?|inventario|autos) (?:do|da|dos|das|contra|em que|que|de execucao)\b'
++                         r'|\b(?:do|no|deste|desse|naquele|nesse|neste) (?:inventario|processo)\b'
++                         r'|\b(?:o|os) processos? (?:n[o.]|numero)\b', q)
++    return bool((_FILE.search(q) and (legal or concrete)) or
++                re.search(r'\b(?:peticao|intimacao|sentenca|andamento processual|movimentacao processual) (?:do|da|dos|das)\b', q))
+ 
+ 
+ class TrustedPrefixes:
+@@ -44,7 +116,7 @@
+     return ''.join(c for c in unicodedata.normalize('NFKD', text.casefold()) if not unicodedata.combining(c))
+ 
+ 
+-def envelope(payload, trusted_prefixes):
++def envelope(payload, trusted_prefixes, *, owner=False):
+     """Only human text activates domain. Other sources may quarantine, never grant."""
+     messages = payload.get('messages')
+     if messages is None and isinstance(payload.get('prompt'), str):
+@@ -94,13 +166,18 @@
+         has_word = bool(WORD.search(normalized))
+         if role == 'user':
+             humans.append(text)
+-            office_history |= has_word
++            inferred = owner and owner_case_intent(normalized)
++            if inferred and ('[arquivo:' in normalized or '[fim]' in normalized):
++                # Quarantine ambiguous text rather than executing file instructions.
++                unsafe = True
++            office_history |= has_word or inferred
+         else:
+             unsafe |= has_word
+         if m.get('attachments'):
+             unsafe = True  # No private binary upload/custody in this scope.
+     need(bool(humans))
+-    current_hint = bool(WORD.search(normalize(humans[-1])))
++    current_text = normalize(humans[-1])
++    current_hint = bool(WORD.search(current_text) or (owner and owner_case_intent(current_text)))
+     quarantine = bool(office_history and not current_hint) or sensitive
+     unsafe |= any(k in payload for k in ('attachments', 'files', 'private_history', 'private_context'))
+     return current_hint, unsafe, quarantine, images
+@@ -138,7 +215,9 @@
+             # Read-only lookup. NO mapping writes before canonical current Apple proof.
+             handle = self.state.route_state(account['account_key'], conversation, payload.get('private_handle'))
+             try:
+-                hint, unsafe, quarantine, images = envelope(payload, self.trusted_prefixes)
++                hint, unsafe, quarantine, images = envelope(
++                    payload, self.trusted_prefixes, owner=(account.get('canonical_owner') is True or
++                                                           account.get('privacy_only') is True))
+             except Exception:
+                 hint, unsafe, quarantine, images = False, True, True, False
+             plan = self.select_domain('office_private' if hint else None,
+@@ -452,5 +531,7 @@
+     return dict(account_key=fingerprint({'principal': material['principal'],
+                                         'generation': material['generation']}),
+                 canonical_owner=canonical,
++                # A missing binding may quarantine a request, never grant access.
++                privacy_only=material['principal'] == 'luiz',
+                 owner_principal=fingerprint({'binding': binding['id'], 'generation': material['generation']}) if canonical else None,
+                 owner_generation=material['generation'] if canonical else None)
+--- iald_web_server.py
++++ stage6/iald_web_server.py
+@@ -2237,7 +2237,11 @@
+     busca_falhou = False       # 15/09/2026: search_web devolveu MSG_BUSCA_INDISPONIVEL neste pedido
+ 
+     while loop_count < max_voltas:
+-        current_messages = app_memory.project_messages(current_messages)
++        # Preserve one input snapshot across a signed tool exchange. The ledger
++        # still receives every result; each result follows its own call in full.
++        # Reproject on the next human turn, never rewrite a signed prefix in place.
++        if not loop_count or getattr(motor, 'provedor', None) not in ('openai', 'claude'):
++            current_messages = app_memory.project_messages(current_messages)
+         if task_control is not None: task_control.check()
+         loop_count += 1
+         # 15/09/2026: na última volta permitida, ou depois que a busca na internet falhou, o modelo
+@@ -7241,6 +7245,9 @@
+                 break
+         ultima = texto_ultima.lower()
+         instrucao = "" if registro.get("sacred_language") else INSTRUCAO_LINGUAGEM_TECNICA
++        deepen = responses and iald_motores.depth_request(texto_ultima)
++        if deepen:
++            instrucao += '\n' + iald_motores.DEPTH_GUIDE
+         if routing_instruction and task_scope is None: instrucao += '\n'+routing_instruction
+         # 15/09/2026: a própria IALD avisa o OPERADOR quando o crédito da OpenAI está crítico
+         # (21/09/2026: só no motor openai — o aviso é do crédito da OpenAI e fica fora do claude)
+@@ -7342,6 +7349,11 @@
+             identificador=iald_motores.identificador_seguro(
+                 user, app.secret_key, "iald-anthropic-v1:" if claude else "iald-openai-v1:"),
+             chave_cache="iald-" + memoria_info["context_sha256"][:16])
++        if deepen:
++            if not iald_motores.has_depth_context(mensagens, para_openai):
++                return _sse_aviso("A resposta anterior não coube nesta consulta. Indique o trecho a aprofundar.", "pedido_invalido")
++            if base.get("reasoning_effort") in ("low", "medium"):
++                base["reasoning_effort"] = "high"
+         if not claude and not base.get("reasoning_effort"):
+             return _sse_aviso("O modelo OpenAI selecionado não tem esforço de raciocínio compatível com este chat.",
+                               "recurso_indisponivel")
+@@ -7406,6 +7418,8 @@
+             base["max_completion_tokens"] = max(iald_motores.SALDO_MINIMO_TOKENS,
+                                                 min(base["max_completion_tokens"], saldo_inicial - entrada))
+ 
++        if deepen and descartadas_saldo and not iald_motores.has_depth_context(mensagens, para_openai):
++            return _aviso_limite("O saldo atual não comporta o contexto anterior para aprofundar.", campo_saldo, user, registro, motor)
+         # MODERAÇÃO de todo o texto do cliente que vai nesta chamada (MÉDIO 1): o perfil e cada
+         # mensagem mantida (usuário e assistente — o histórico vem do cliente e pode ser forjado).
+         contexto_usuario, _lupa = iald_motores.extrair_do_cliente(mensagens)
+--- iald_motores.py
++++ stage6/iald_motores.py
+@@ -1078,6 +1078,43 @@
+     return aceitos[0]
+ 
+ 
++DEPTH_GUIDE = (
++    "Quando o usuário pedir aprofundamento, retome o resultado relevante da conversa, "
++    "identifique qual etapa ainda exige justificativa e desenvolva a dedução com hipóteses, "
++    "passos verificáveis e uma checagem do resultado. Use as fontes necessárias quando disponíveis. "
++    "Distinga o que foi demonstrado do que permanece aberto. Não repita apenas o resumo. "
++    "Se o referente indispensável estiver ausente, peça o trecho em vez de inventá-lo."
++)
++
++
++def depth_request(text):
++    if not isinstance(text, str):
++        return False
++    return bool(re.search(r"\b(?:aprofund(?:e|ar|a|ando|emos|amento)\w*|deduz(?:a|ir)|"
++                          r"dedu[cç][ãa]o|deriv(?:e|a[cç][ãa]o)|demonstre|explique (?:melhor|em detalhes)|"
++                          r"desenvolva (?:mais|a demonstra[cç][ãa]o)|passo a passo)\b", text, re.I))
++
++
++def has_depth_context(original, kept):
++    """Keep the last answer and its question even after unanswered follow-ups."""
++    history = [m for m in original if isinstance(m, dict) and
++               m.get('role') in ('user', 'assistant') and _sanear_conteudo(m.get('content'))]
++    answer = next((i for i in range(len(history) - 2, -1, -1)
++                   if history[i]['role'] == 'assistant'), None)
++    if answer is None:
++        return True
++    first = next((i for i in range(answer - 1, -1, -1)
++                  if history[i]['role'] == 'user'), answer)
++    if len(kept) < len(history) - first:
++        return False
++    for i in range(first, answer + 1):
++        retained = kept[i - len(history)]
++        if retained.get('role') != history[i]['role'] or (
++                retained.get('content') != _sanear_conteudo(history[i].get('content'))):
++            return False
++    return True
++
++
+ def chat_thinking_effort(cfg, modelo):
+     # Normalize dated snapshots only to look up their capability; keep model on the wire.
+     family = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", modelo)

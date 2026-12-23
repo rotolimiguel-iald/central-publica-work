@@ -1,0 +1,59 @@
+--- gpu.py
++++ maxgpu.py
+@@ -1,4 +1,10 @@
+ """Private P10 operator trial with managed rollback on controller exit."""
++from pathlib import Path
++import sys,hashlib
++delivery=Path(__file__).resolve().parent
++origin=Path('C:/IALD/Artigo/Treinamento_IALD_Nativa/teste_app_2212')
++if hashlib.sha256((origin/'runtime.py').read_bytes()).hexdigest()!='338f59d6c3b39f842c3e214490946f618eb9945b5ce84dd27fd3c4321f1ece94':raise RuntimeError('Runtime changed')
++sys.path.insert(0,str(origin))
+ from runtime import here,root,store,sha,read,check,now,port,listeners,handoff
+ import sys,os,subprocess,time,json,socket,psutil,urllib.request
+ from pathlib import Path
+@@ -17,8 +23,12 @@
+     return len(slots)==1 and slots[0].get('is_processing') is False
+ def main():
+     name=sys.argv[1]
+-    check(name in ['gpu01','gpu02','gpu03','gpu04'],'trial name')
+-    work=here/name
++    check(name in ['max01','max02','max03'],'trial name')
++    work=delivery/name
++    check(sha(delivery/'MAXIMO.txt')=='b16e909ec21fbc17a2bd1eed10c8927f12274caa8eebee25c250842af4ae2666','Context instruction')
++    check(sha(here/'gpu01/RUN.json')=='e950b42ff759dfa20ae4b8ba177ad0876ecf0117baa6151cdfbf9517c51cd692' and (here/'gpu01/RESTORED.json').is_file(),'Predecessor')
++    check(sha(here/'gpu.py')=='f2d0ff08c66d54523d107d928d3c5d06186f7ad1026bf5fd45f3bb0da5ef8172','Controller pin')
++    check(sha(Path(__file__))==read(delivery/'GPU_REVIEW.json')['controller_sha256'] and read(delivery/'GPU_REVIEW.json')['status']=='PASS','Review')
+     check(Path.cwd()==root and work.resolve()==work and not work.exists() and not listeners(port),'Already in use')
+     order=here/'ORDEM_GPU.txt'
+     check(order.read_text('utf8').strip()=='por favor, pode desativar a nativa anterior e colocar esse modelo em funcionamento, mesmo para testes eu tambem quero testar','Order')
+@@ -53,7 +63,7 @@
+     alias='iald-nativa-qwen4-v417-p10-'+info['tensors_sha256'][:16]
+     check(run['alias']==alias,'Alias')
+     argv=[str(exe),*base['weights']['arguments'][:4],'--host','127.0.0.1','--port',str(port),'--alias',alias,
+-          '--offline','--lora',str(gguf),'-c','131072','-np','1','--fit','off','-ngl','41','--n-cpu-moe','16',
++          '--offline','--lora',str(gguf),'-c','1048576','-np','1','--fit','off','-ngl','41','--n-cpu-moe',dict(max01='20',max02='28',max03='36')[name],
+           '-fa','on','-ctk','q8_0','-ctv','q8_0','--threads','14','--threads-batch','18','--jinja',
+           '--reasoning-format','deepseek','--no-context-shift','--no-webui','--metrics','--slots',
+           '--cache-ram','0','--no-cache-idle-slots','--no-warmup','--verbosity','2']
+@@ -62,7 +72,7 @@
+     with c.reserved(w.win32event,c.GUARD),c.reserved(w.win32event,c.SLOT):
+         server,parent,pins=w.identify()
+         check(pins==read(w.PINS)['identity'],'Native identity')
+-        store(work/'INTENT.json',dict(utc=now(),order=sha(order),audit=sha(audit),identity=sha(w.PINS),controller=os.getpid(),
++        store(work/'INTENT.json',dict(utc=now(),order=sha(order),max_order=sha(delivery/'MAXIMO.txt'),controller_pin=sha(Path(__file__)),audit=sha(audit),identity=sha(w.PINS),controller=os.getpid(),
+             created=psutil.Process().create_time(),previous=server.pid,parent=parent.pid,argv=argv,app='operator_only'))
+         check(conferir.weights()==base['weights'],'Weights')
+         check(w.file_sha(w.MODEL)==read(w.PINS)['model_sha256'],'Prior model')
+@@ -99,10 +109,10 @@
+                             identity(alias)
+                             check(listeners(port)==[('127.0.0.1',proc.pid)] and idle(),'Listener')
+                             props=get('/props')
+-                            check(props['default_generation_settings']['n_ctx']==131072 and props['modalities']['vision'],'Context')
++                            check(props['default_generation_settings']['n_ctx']==1048576 and props['modalities']['vision'],'Context')
+                             gpu=system/'System32/nvidia-smi.exe'
+                             check(str(proc.pid) in subprocess.check_output([str(gpu),'--query-compute-apps=pid','--format=csv,noheader'],text=True,timeout=15).split(),'GPU unavailable')
+-                            store(work/'READY.json',dict(time=now(),run=sha(work/'RUN.json'),alias=alias,gpu=True,context=131072,adapter=sha(gguf)))
++                            store(work/'READY.json',dict(time=now(),run=sha(work/'RUN.json'),alias=alias,gpu=True,context=1048576,adapter=sha(gguf)))
+                             while True:
+                                 check(proc.poll() is None and parent.is_running(),'Service ended')
+                                 stop=work/'STOP.request'

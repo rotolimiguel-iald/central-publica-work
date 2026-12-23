@@ -1,0 +1,105 @@
+import sys,ast,os,json,time,threading,math,re,queue,uuid,traceback,hashlib,unicodedata
+from pathlib import Path
+from unittest.mock import Mock
+from types import SimpleNamespace as NS
+app=Path('C:/IALD/projetos_pyhton/IALD')
+w=Path(__file__).resolve().parent
+sys.path[:0]=[str(app),'C:/IALD/MEMORIA_IALD/lib']
+import requests as req_lib, iald_native_memory as native_memory, iald_core_indexado,iald_kernel,iald_pilot
+import iald_app_memory as app_memory,iald_task_session as task_session,iald_wallet_runtime as wallet_runtime
+from iald_science_snapshot import ScienceSnapshot,SCIENCE_TOOLS
+code=(app if sys.argv[1]=='live' else w/sys.argv[1])/'iald_web_server.py'
+mode=sys.argv[2]
+def include(file,names):
+    obj=ast.parse(file.read_bytes())
+    collected=[n for n in obj.body if (isinstance(n,ast.FunctionDef) and (n.name in names or n.name.startswith('_p10_'))) or (isinstance(n,ast.Assign) and isinstance(n.targets[0],ast.Name) and (n.targets[0].id in names or n.targets[0].id.startswith('_P10_')))]
+    exec(compile(ast.Module(body=collected,type_ignores=[]),str(file),'exec'),globals())
+include(code,"_set_native_chat_thinking _prepare_native_payload _modelo_nativo_resposta _opcoes_manuais NATIVA_MAX_SAIDA PUBLIC_TOOLS CORRECTION_TOOL NEEDS_TOOLS_PATTERNS _PADROES_COMPILADOS _sem_acento _precisa_ferramentas FERRAMENTAS_FORA_DA_LOJA _ferramentas_para _ROTULO_FERRAMENTA MAX_AGENT_LOOPS AGENT_MAX_RESULT_CHARS AGENT_KEEPALIVE_SEC agent_loop _linhas_do_stream _com_keepalive _science_tool execute_public_tool _acervo_cache _acervo_load _acervo_tokens acervo_search BM25_K1 BM25_B".split())
+PUBLIC_TOOLS.append(CORRECTION_TOOL)
+include(app/'iald_operator_bench.py',['is_operator'])
+operator_bench=NS(is_operator=is_operator)
+app_router=NS(manual_allowed=lambda r,u:u=='luiz' and r.get('ok',False))
+iald_motores=NS(NATIVA='nativa')
+_caminho_nativo_permitido=lambda r:r.get('native')
+owner={'admin':True,'classe_usuario':'operador','ok':True,'native':True,'motor':'nativa'}
+_motor_do_usuario=lambda user:('nativa',owner)
+_r2_allowed=lambda r,u:False
+MEMORIA_EXTERNA=NS(nucleus_manifest=True)
+ACERVO_INDEX_PATH=app/'acervo_index.json'
+auth_log=log_request=Mock()
+LLAMA_URL='http://127.0.0.1:8081'
+
+import tempfile,iald_chat_jobs as jobs
+serial=sys.argv[1][5:]
+cases=[]
+def expect(name,ok):
+    if not ok:raise AssertionError(name)
+    cases.append(name)
+def hashfile(f):return hashlib.sha256(f.read_bytes()).hexdigest()
+question='IALD, apresente-se.'
+expect('intro does not match compound',_p10_intro([dict(role='user',content=question)]) and not _p10_intro([dict(role='user',content=question+' Carregue a memória e derive as equações.')]))
+expect('only human role',not _p10_intro([dict(role='assistant',content=question)]))
+expect('private owner only',_p10_selected(owner,'luiz','nativa') and not _p10_selected(owner,'outro','nativa') and not _p10_selected(owner,'luiz','auto') and all(not _p10_selected(u,'luiz','nativa') for u in [dict(owner,native=False),dict(owner,bloqueado=True),dict(owner,ok=False),dict(owner,admin=False)]))
+expect('release untouched', _P10_RELEASE==json.loads((w/'max01/RUN.json').read_bytes())['science']['manifest_sha256'])
+expect('max window',_p10_verified_props()['default_generation_settings']['n_ctx']==1048576 and _P10_WINDOW==1048576 and json.loads((w/'COUNT.json').read_bytes())['tests'][1]['input_tokens']>10**6)
+expect('typed overflow',json.loads((w/'COUNT.json').read_bytes())['tests'][2]['result']=='refused_overflow')
+p={'max_tokens':8192,'thinking_budget_tokens':0,'chat_template_kwargs':{'enable_thinking':False}}
+_p10_template(p,False)
+expect('thinking retained',p['chat_template_kwargs']['enable_thinking'] is True and p['reasoning_budget_tokens']>0)
+def frame(delta,finish='stop',done=True,tail=True):
+    return ('data: '+json.dumps(dict(choices=[dict(index=0,finish_reason=finish,delta=delta)]))+'\n\n'+('data: [DONE]\n\n' if done else '')+(': tail\n\n' if tail else '')).encode()
+def tool(arguments=json.dumps(dict(query='apresentacao iald')),name='consultar_acervo',finish='tool_calls',done=True):
+    return frame(dict(tool_calls=[dict(index=0,id='call_probe',type='function',function=dict(name=name,arguments=arguments))]),finish,done)
+def simulate(seq,intro=False):
+    global _p10_post
+    with tempfile.TemporaryDirectory(prefix='qn') as d:
+        home=Path(d)
+        app_memory._SHARED_ROOT=home/'state'
+        messages=[dict(role='system',content='Fixture'),dict(role='user',content=question if intro else 'Consulte o acervo da IALD.')]
+        binding=app_memory.begin(home,'synthetic','syntheticconv',messages,'job_'+uuid.uuid4().hex)
+        calls=[];tools=[];tails=[]
+        def guard(payload,finalize=False):
+            _p10_template(payload,intro,finalize)
+        guard.p10_trial=True;guard.p10_intro=intro
+        def _p10_post(url,**kw):
+            calls.append(kw['json'])
+            res=req_lib.Response();res.status_code=200;res.headers['Content-Type']='text/event-stream'
+            res._content_consumed=True;res._content=seq[len(calls)-1]
+            old=res.iter_lines
+            def slow(*args,**kwargs):
+                for line in old(*args,**kwargs):
+                    yield line
+                    if line==b'data: [DONE]':time.sleep(.07)
+                tails.append(1)
+            res.iter_lines=slow
+            return res
+        def local(name,args,**kwargs):
+            assert len(tails)==len(calls)
+            assert name=='consultar_acervo'
+            tools.append(name)
+            return _science_tool(NS(check=lambda:True),execute_public_tool,name,args,**kwargs)
+        with app_memory.bound(binding):
+            flow=agent_loop(messages,user='luiz',max_tokens=8192,temperature=.7,ferramentas=_ferramentas_para('app'),verificar_payload=guard,executar=local)
+            frames=list(jobs.sse_events(flow))
+            assert frames[-1]=='[DONE]' and frames.count('[DONE]')==1
+            events=[json.loads(s) for s in frames[:-1]]
+            text=''.join(ch['delta'].get('content','') for e in events for ch in e.get('choices',[]))
+            return calls,tools,text,any(jobs.stream_issue(e) for e in events)
+ok=frame(dict(content='Texto válido.'))
+blank=frame(dict(reasoning_content='pensamento privado'))
+c,t,o,f=simulate([tool(),ok])
+expect('tool barrier',len(c)==2 and len(t)==1 and not f and o=='Texto válido.' and c[-1]['messages'][-1]['role']=='tool')
+for name,chunk in [('no repeat on disconnect',tool(done=False)),('bad json',tool(arguments='{')),('array',tool(arguments='[]')),('unlisted',tool(name='inventada')),('length',tool(finish='length')),('missing finish',tool(finish=None))]:
+    c,t,o,f=simulate([chunk])
+    expect(name,f and not t and not o and len(c)==1)
+c,t,o,f=simulate([blank,ok],True)
+expect('no markup dispatch',not t and not f and o=='Texto válido.' and not any(x.get('tools') for x in c) and len(c)==2 and c[0]['chat_template_kwargs']['enable_thinking'])
+c,t,o,f=simulate([blank,blank])
+expect('blank is not success',len(c)==2 and not t and not o and f)
+c,t,o,f=simulate([tool(),blank,ok])
+expect('render without tool replay',len(c)==3 and len(t)==1 and not f and not c[-1].get('tools') and o=='Texto válido.')
+c,t,o,f=simulate([frame(dict(content='Partial'),finish='length')])
+expect('truncated text refused',f and len(c)==1 and not t)
+report=dict(status='PASS',n=len(cases),target=sys.argv[1],stage_sha256=hashfile(w/(sys.argv[1]+'.json')),suite_sha256=hashfile(Path(__file__)),tests=cases,scope='Isolated ACOM, simulated transport and real HTTP reader, actual GPU profile and loopback counters')
+with (w/('VERIFIED'+serial+'.json')).open('x',encoding='utf-8') as f:json.dump(report,f,ensure_ascii=False,indent=2)
+print(report['n'],'passed')
