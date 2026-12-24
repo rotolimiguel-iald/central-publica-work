@@ -1,0 +1,22 @@
+--- a/tools/custodia_g1/leitura_ia.py
++++ b/tools/custodia_g1/leitura_ia.py
+@@ -773,6 +773,19 @@
+             if p.is_file() and p not in alvo and p.name not in ("PORTA.md", "PORTA.json"):
+                 p.unlink()
+                 removidos += 1
++        # AO LADO (24/12/2026, claude-site-custodia, custódia v420): uma pasta que a geração já não produz sai inteira, com as portas. O texto
++        # público da v420 cabe numa leitura e não se corta; a pasta textos/texto_publico da v419 perdia as partes e ficava só com PORTA.md e
++        # PORTA.json, que listavam as partes removidas, e o E09 reprovava as portas. A porta de pasta que segue gerada continua do gerar_portas.py.
++        vivas = {q for p in alvo for q in p.parents}
++        for d in sorted((x for x in saida.rglob("*") if x.is_dir()), key=lambda x: len(x.parts), reverse=True):
++            if d in vivas:
++                continue
++            resto = list(d.iterdir())
++            if all(x.is_file() and x.name in ("PORTA.md", "PORTA.json") for x in resto):
++                for x in resto:
++                    x.unlink()
++                    removidos += 1
++                d.rmdir()
+     return escritos, iguais, removidos
+ 
+ 

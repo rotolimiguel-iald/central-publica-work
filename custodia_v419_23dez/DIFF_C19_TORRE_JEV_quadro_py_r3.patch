@@ -1,0 +1,86 @@
+diff --git a/tools/custodia_g1/quadro.py b/tools/custodia_g1/quadro.py
+index 0b33a70fb..8434e97e8 100644
+--- a/tools/custodia_g1/quadro.py
++++ b/tools/custodia_g1/quadro.py
+@@ -202,6 +202,58 @@ def _ja_c19(ctx):
+                                             ("; %d do operador à parte (app, Zenodo, painel)" % len(ops)) if ops else ""))
+ 
+ 
++TORRE_DIR = "C:/IALD/TORRE_IALD"
++PINOS_DO_JEV = ("jev.contrato.sha256", "jev.release")
++
++
++def _pino_mudado(item):
++    m = re.match(r"pino (\S+) igual ao contrato", item.get("item") or "")
++    return m.group(1) if m else "?"
++
++
++def torre_regenerar_se_so_o_jev(versao, python, torre_dir=TORRE_DIR, rodar=None):
++    """[23/12/2026, claude-site-custodia; lição 13 da custódia v419, recibo work\\custodia_v419_23dez\\RECIBO_TORRE_REGENERADA_v419.json]
++    O C19 gera TORRE_<vNNN>.json só quando ele falta. Se o contrato nasceu ANTES do contrato do JEV da versão, os dois pinos do JEV ficam em
++    None e, quando o JEV chega, a medida da Torre pede “regenerar”. Regenera SÓ neste caso: (1) o contrato tem os dois pinos do JEV em None;
++    (2) o ensaio `torre.py medir` não tem FALHA nem código fora de 0/1, e a MEDIDA_ULTIMA.json lida é DESTE ensaio (o carimbo medido_em não
++    é anterior ao começo da chamada; leitura da gerência c1, 23/12/2026); (3) os pinos mudados são EXATAMENTE os dois do JEV. Depois de
++    `torre.py gerar` (que guarda os bytes do contrato anterior), confere que o contrato novo fixa o arquivo do JEV que a própria Torre
++    escolheu; se não fixar, Parar. Devolve None quando não há o que fazer (pinos já fixados, ou o JEV da versão ainda não chegou);
++    {"regenerou": False, "motivo": ...} quando há mudança que não é só do JEV (a Torre fica como está e o quadro mostra o resto)."""
++    rodar = rodar or util.rodar
++    cp = os.path.join(torre_dir, "TORRE_%s.json" % versao)
++    pin = util.ler_json(cp)["pinos"]["pinados"]
++    if any(pin.get(k) is not None for k in PINOS_DO_JEV):
++        return None
++    t0 = int(time.time())
++    r = rodar([str(python), "-X", "utf8", os.path.join(torre_dir, "torre.py"), "medir"], cwd=torre_dir, timeout=300)
++    med = util.ler_json(os.path.join(torre_dir, "MEDIDA_ULTIMA.json"))
++    try:
++        carimbo = int(time.mktime(time.strptime(str(med.get("medido_em")), "%Y-%m-%d %H:%M:%S")))
++    except (TypeError, ValueError, OverflowError):
++        carimbo = None
++    if carimbo is None or carimbo < t0:
++        return {"regenerou": False, "motivo": ("a MEDIDA_ULTIMA.json não é deste ensaio (medido_em %s; o ensaio começou em %s; código do medir %s): "
++                                               "a Torre fica como está") % (med.get("medido_em"), time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0)), r.get("rc"))}
++    itens = med.get("itens") or []
++    falhas = [i for i in itens if i.get("estado") == "FALHA"]
++    mudados = sorted({_pino_mudado(i) for i in itens if i.get("superficie") == "Pinos" and i.get("estado") == "DEFASADO"})
++    if not mudados and not falhas and r.get("rc") in (0, 1):
++        return None
++    if r.get("rc") not in (0, 1) or falhas or mudados != sorted(PINOS_DO_JEV):
++        return {"regenerou": False, "motivo": "ensaio torre.py medir (código %s): %d FALHA, pinos mudados %s; não é só o JEV: a Torre fica como está"
++                % (r.get("rc"), len(falhas), mudados)}
++    antes = util.sha256_arquivo(cp)
++    g = rodar([str(python), "-X", "utf8", os.path.join(torre_dir, "torre.py"), "gerar"], cwd=torre_dir, timeout=300)
++    novo = util.ler_json(cp)
++    pn = novo["pinos"]["pinados"]
++    arq = ((novo.get("jev") or {}).get("contrato") or {}).get("arquivo")
++    if not arq or not os.path.isfile(arq) or pn.get("jev.release") != versao or pn.get("jev.contrato.sha256") != util.sha256_arquivo(arq):
++        raise Parar("torre.py gerar (código %s) não fixou o contrato do JEV da versão em TORRE_%s.json" % (g.get("rc"), versao))
++    return {"regenerou": True, "ensaio_rc": r.get("rc"), "gerar_rc": g.get("rc"), "contrato_anterior_sha256": antes,
++            "contrato_novo_sha256": util.sha256_arquivo(cp), "jev_contrato": arq, "jev_sha256": pn.get("jev.contrato.sha256")}
++
++
+ def _ap_c19(ctx):
+     c = ctx.c
+     r1 = util.rodar([str(c.PYTHON), "-X", "utf8", str(c.NOS_VIVO / "construir.py")], cwd=c.NOS_VIVO, timeout=300)
+@@ -213,13 +265,19 @@ def _ap_c19(ctx):
+         util.rodar([str(c.PYTHON), "-X", "utf8", "C:/IALD/TORRE_IALD/torre.py", "gerar"], cwd="C:/IALD/TORRE_IALD", timeout=300)
+         if not os.path.isfile(torre):
+             raise Parar("torre.py gerar não criou %s" % os.path.basename(torre))
++    # 23/12/2026 (claude-site-custodia; lição 13 da custódia v419): o contrato pode ter nascido antes do contrato do JEV da versão
++    torre_jev = torre_regenerar_se_so_o_jev(ctx.versao, c.PYTHON)
+     q = remedir(ctx)
+     defas, falhas, ops = classificar(q)
++    nota = ["Torre: %s" % torre_jev["motivo"]] if torre_jev and not torre_jev.get("regenerou") else []
+     if falhas:
+-        raise Parar("o quadro tem %d FALHA(s) de leitura em superfícies de G1" % len(falhas), [_txt_item(i) for i in falhas[:12]])
++        raise Parar("o quadro tem %d FALHA(s) de leitura em superfícies de G1" % len(falhas), [_txt_item(i) for i in falhas[:12]] + nota)
+     if defas:
+-        raise Parar("o quadro tem %d itens DEFASADOS (fora os do operador): a custódia não está completa" % len(defas), [_txt_item(i) for i in defas[:12]])
+-    return {"resumo": q.get("resumo", {}), "pendente_do_operador": [_txt_item(i) for i in ops]}
++        raise Parar("o quadro tem %d itens DEFASADOS (fora os do operador): a custódia não está completa" % len(defas), [_txt_item(i) for i in defas[:12]] + nota)
++    saida = {"resumo": q.get("resumo", {}), "pendente_do_operador": [_txt_item(i) for i in ops]}
++    if torre_jev:
++        saida["torre_jev"] = torre_jev
++    return saida
+ 
+ 
+ # =================================================================== C20 — as pernas que o selo já puxa (só conferir)

@@ -1,0 +1,18 @@
+ferramentas(24/12): a custodia da v420 - o C19 regenera a Torre quando o contrato da versao foi gerado antes do contrato do JEV
+
+- tools/custodia_g1/quadro.py: torre_regenerar_se_so_o_jev, chamada pelo C19 antes do remedir. O caso da v419 (23/12): o C19 da
+  rodada de publicacao gerou TORRE_v419.json as 17:00, antes de existir o contrato do JEV da versao (22:08); a rodada seguinte
+  parou com dois DEFASADO da Torre, e a custodia regenerou a Torre a mao (work/custodia_v419_23dez/RECIBO_TORRE_REGENERADA_v419.json,
+  sha16 a0337be82eeaae01). Agora, se o contrato da versao nao pina o JEV (os dois pinos em null), o C19 roda o torre.py medir como ensaio e so
+  regenera (torre.py gerar) quando a medida e deste ensaio (medido_em nao anterior ao inicio dele), sem FALHA, com codigo 0 ou 1,
+  e os pinos mudados sao exatamente jev.contrato.sha256 e jev.release; depois confere que o contrato novo pina o JEV da versao
+  pelo sha256 do arquivo, e para se nao pinar. Em qualquer outro caso a Torre fica como esta, e o motivo (com o codigo do medir)
+  vai para os detalhes da parada; o resultado vai em saida["torre_jev"]. Contrato que ja pina o JEV: nada muda, nenhuma chamada.
+- Teste: work/custodia_v419_23dez/teste_remendo_c19_torre_jev.py (sha16 2f5e721cfd2e7911), 10 casos em Torres sinteticas com um rodar falso,
+  10 de 10; na Torre real da v419 a funcao devolve None, sem chamada.
+Diff: work/custodia_v419_23dez/DIFF_C19_TORRE_JEV_quadro_py_r3.patch (sha16 989d5fdd33dfbf0e; +61 -3). Lido pela gerencia c1 em tres rodadas,
+por mensagem entre sessoes: o r1 e o r2 em 23/12, e o diff inteiro do r3 em 24/12 (blob 8434e97e8), sem achado que bloqueie; construtor
+diferente do revisor. Fim de linha CRLF preservado.
+Nenhuma destas mudancas move o gate.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

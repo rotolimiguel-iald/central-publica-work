@@ -1,0 +1,27 @@
+--- quadro.py (r1 31f3c60a62c304db)
++++ quadro.py (r2 a791977b38ccb63d)
+@@ -216,5 +216,6 @@
+     O C19 gera TORRE_<vNNN>.json só quando ele falta. Se o contrato nasceu ANTES do contrato do JEV da versão, os dois pinos do JEV ficam em
+     None e, quando o JEV chega, a medida da Torre pede “regenerar”. Regenera SÓ neste caso: (1) o contrato tem os dois pinos do JEV em None;
+-    (2) o ensaio `torre.py medir` não tem FALHA nem código fora de 0/1; (3) os pinos mudados são EXATAMENTE os dois do JEV. Depois de
++    (2) o ensaio `torre.py medir` não tem FALHA nem código fora de 0/1, e a MEDIDA_ULTIMA.json lida é DESTE ensaio (o carimbo medido_em não
++    é anterior ao começo da chamada; leitura da gerência c1, 23/12/2026); (3) os pinos mudados são EXATAMENTE os dois do JEV. Depois de
+     `torre.py gerar` (que guarda os bytes do contrato anterior), confere que o contrato novo fixa o arquivo do JEV que a própria Torre
+     escolheu; se não fixar, Parar. Devolve None quando não há o que fazer (pinos já fixados, ou o JEV da versão ainda não chegou);
+@@ -225,6 +226,15 @@
+     if any(pin.get(k) is not None for k in PINOS_DO_JEV):
+         return None
++    t0 = int(time.time())
+     r = rodar([str(python), "-X", "utf8", os.path.join(torre_dir, "torre.py"), "medir"], cwd=torre_dir, timeout=300)
+-    itens = util.ler_json(os.path.join(torre_dir, "MEDIDA_ULTIMA.json")).get("itens") or []
++    med = util.ler_json(os.path.join(torre_dir, "MEDIDA_ULTIMA.json"))
++    try:
++        carimbo = int(time.mktime(time.strptime(str(med.get("medido_em")), "%Y-%m-%d %H:%M:%S")))
++    except (TypeError, ValueError, OverflowError):
++        carimbo = None
++    if carimbo is None or carimbo < t0:
++        return {"regenerou": False, "motivo": "a MEDIDA_ULTIMA.json não é deste ensaio (medido_em %s; o ensaio começou em %s): a Torre fica como está"
++                % (med.get("medido_em"), time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0)))}
++    itens = med.get("itens") or []
+     falhas = [i for i in itens if i.get("estado") == "FALHA"]
+     mudados = sorted({_pino_mudado(i) for i in itens if i.get("superficie") == "Pinos" and i.get("estado") == "DEFASADO"})
